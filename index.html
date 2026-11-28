@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1795756691663"></script>
+<script src="sbweb.js?v=1795888966698"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -53,6 +53,15 @@ button,select,input,textarea{font:inherit;color:inherit}
 .side{position:fixed;top:var(--head);bottom:0;left:0;width:var(--side);background:var(--card);border-right:1px solid var(--line);overflow-y:auto;padding:10px 8px 24px;z-index:25;transition:transform .2s}
 .grp{margin:16px 8px 6px;font-size:12px;font-weight:600;color:var(--sub);display:flex;align-items:center;gap:8px}
 .grp{white-space:nowrap}
+.grp.gh{width:calc(100% - 8px);margin:12px 4px 2px;padding:6px 8px;border:0;background:none;border-radius:8px;cursor:pointer;font:inherit;font-size:12px;font-weight:600;color:var(--sub);text-align:left}
+.grp.gh:hover{background:var(--line2);color:var(--ink2)}
+.grp .cnt{font-size:11px;font-weight:500;background:var(--line2);border-radius:20px;padding:0 7px}
+.grp .chev{margin-left:auto;flex:none;width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;transition:transform .15s}
+.gw.open .chev{transform:rotate(90deg)}
+.gw:not(.open) .sub .nav:not(.on){display:none}
+.fly{position:fixed;z-index:40;min-width:230px;max-height:80vh;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.16);padding:6px;display:none}
+.fly.show{display:block}
+.fly .ft{font-size:12px;font-weight:600;color:var(--sub);padding:4px 10px 6px}
 .grp .tag{flex:none;font-size:11px;font-weight:500;background:var(--line2);color:var(--sub);border-radius:20px;padding:1px 8px}
 .nav{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:8px;cursor:pointer;color:var(--ink2)}
 .nav svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7}
@@ -732,23 +741,74 @@ var MODULES = [
 var S = { pack: null, page: 'pvt/dashvt', F: {}, charts: [] };
 function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem('pvt_' + k)); localStorage.setItem('pvt_' + k, JSON.stringify(v)); } catch (e) { return null; } }
 
-function buildNav() {
-  var h = '';
-  MODULES.forEach(function (mo) {
-    if (mo.id === 'ai' && !S.ai) return;   // shown when at least one AI key is set (AiFree.gs)
-    if (mo.id === 'pkte' && !S.tc) return;   // Kế toán: only emails in TCKT_ALLOWED (Tckt.gs)
+// Menu: department names + their dashboards (and the current page) stay visible; the other pages open on hover
+// (desktop flyout) or on click/tap of the department name (inline, remembered). Keeps the menu short as pages grow.
+var CHEV = '<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+function navBtn(mo, pg) {
+  var id = mo.id + '/' + pg.id, soon = mo.soon || pg.soon;
+  return '<button class="nav' + (soon ? ' soon' : '') + (S.page === id ? ' on' : '') + '" data-p="' + id + '"' + (soon ? ' disabled' : '') + '>' + (ICON[pg.icon] || '') + '<span>' + esc(pg.name) + '</span>' + (soon && !mo.soon ? '<span class="s">Sắp có</span>' : '') + '</button>';
+}
+function navGo(id) { S.page = id; store('page', S.page); document.body.classList.remove('menu'); navFly(null); buildNav(); render(); }
+function navGroups() {
+  return MODULES.map(function (mo) {
+    if (mo.id === 'ai' && !S.ai) return null;   // shown when at least one AI key is set (AiFree.gs)
+    if (mo.id === 'pkte' && !S.tc) return null;   // Kế toán: only emails in TCKT_ALLOWED (Tckt.gs)
     var pgs = mo.pages.filter(function (pg) { return canSee(mo.id + '/' + pg.id); });
-    if (!pgs.length) return;
-    h += '<div class="grp">' + esc(mo.name) + (mo.soon ? '<span class="tag">Sắp có</span>' : '') + '</div>';
-    pgs.forEach(function (pg) {
-      var id = mo.id + '/' + pg.id, soon = mo.soon || pg.soon;
-      h += '<button class="nav' + (soon ? ' soon' : '') + (S.page === id ? ' on' : '') + '" data-p="' + id + '"' + (soon ? ' disabled' : '') + '>' + (ICON[pg.icon] || '') + '<span>' + esc(pg.name) + '</span>' + (soon && !mo.soon ? '<span class="s">Sắp có</span>' : '') + '</button>';
-    });
+    if (!pgs.length) return null;
+    var pin = pgs.filter(function (pg) { return pgs.length === 1 || /^dash/.test(pg.id); });
+    return { mo: mo, pin: pin, rest: pgs.filter(function (pg) { return pin.indexOf(pg) < 0; }) };
+  }).filter(Boolean);
+}
+function buildNav() {
+  var h = '', open = S.navOpen || (S.navOpen = store('navOpen') || {}), G = navGroups();
+  S.navG = G;
+  G.forEach(function (g) {
+    var mo = g.mo;
+    if (mo.soon) { h += '<div class="grp">' + esc(mo.name) + '<span class="tag">Sắp có</span></div>'; return; }
+    var isOpen = !!(g.rest.length && open[mo.id]);
+    h += '<div class="gw' + (isOpen ? ' open' : '') + '" data-g="' + mo.id + '">';
+    h += g.rest.length
+      ? '<button class="grp gh" data-g="' + mo.id + '" aria-expanded="' + isOpen + '" aria-label="' + esc(mo.name) + (isOpen ? ' (thu gọn)' : ', xem ' + g.rest.length + ' trang khác') + '">' + esc(mo.name) + (isOpen ? '' : '<span class="cnt">+' + g.rest.length + '</span>') + CHEV + '</button>'
+      : '<div class="grp">' + esc(mo.name) + '</div>';
+    g.pin.forEach(function (pg) { h += navBtn(mo, pg); });
+    if (g.rest.length) h += '<div class="sub">' + g.rest.map(function (pg) { return navBtn(mo, pg); }).join('') + '</div>';
+    h += '</div>';
   });
   h += cfgNavHTML() + verHTML();
   var side = document.getElementById('side'); side.innerHTML = h;
-  side.querySelectorAll('.nav:not(.soon)').forEach(function (b) { b.onclick = function () { S.page = b.dataset.p; store('page', S.page); document.body.classList.remove('menu'); buildNav(); render(); }; });
+  side.querySelectorAll('.nav:not(.soon)').forEach(function (b) { b.onclick = function () { navGo(b.dataset.p); }; });
+  side.querySelectorAll('.gh').forEach(function (b) {
+    b.onclick = function () { open[b.dataset.g] = !open[b.dataset.g]; store('navOpen', open); navFly(null); buildNav(); };
+  });
+  side.querySelectorAll('.gw').forEach(function (w) {
+    w.onmouseenter = function () { if (!w.classList.contains('open') && navHover()) navFly(w); };
+    w.onmouseleave = function () { navFlyLater(); };
+  });
+  side.onscroll = function () { navFly(null); };
 }
+function navHover() { return window.matchMedia && matchMedia('(hover: hover) and (min-width: 761px)').matches; }
+/** Desktop flyout beside the sidebar for a collapsed department (fixed, so the scrolling sidebar does not clip it). */
+function navFly(w) {
+  var f = document.getElementById('fly');
+  clearTimeout(S.flyT);
+  if (!w) { if (f) f.className = 'fly'; return; }
+  var g = (S.navG || []).filter(function (x) { return x.mo.id === w.dataset.g; })[0];
+  if (!g || !g.rest.length) { if (f) f.className = 'fly'; return; }
+  if (!f) {
+    f = document.createElement('div'); f.id = 'fly'; document.body.appendChild(f);
+    f.onmouseenter = function () { clearTimeout(S.flyT); };
+    f.onmouseleave = function () { navFlyLater(); };
+  }
+  f.innerHTML = '<div class="ft">' + esc(g.mo.name) + '</div>' + g.rest.map(function (pg) { return navBtn(g.mo, pg); }).join('');
+  f.querySelectorAll('.nav:not(.soon)').forEach(function (b) { b.onclick = function () { navGo(b.dataset.p); }; });
+  var r = w.getBoundingClientRect(), side = document.getElementById('side').getBoundingClientRect();
+  f.style.left = (side.right - 4) + 'px';
+  f.style.top = Math.max(r.top, 60) + 'px';
+  f.className = 'fly show';
+  var fr = f.getBoundingClientRect();
+  if (fr.bottom > window.innerHeight - 8) f.style.top = Math.max(8, window.innerHeight - 8 - fr.height) + 'px';
+}
+function navFlyLater() { clearTimeout(S.flyT); S.flyT = setTimeout(function () { navFly(null); }, 220); }
 // Web (logxnk.github.io): window.SBW (sbweb.js) filters pages/tabs by the user's permissions; absent on Apps Script.
 function canSee(id) { return !window.SBW || SBW.can(id); }
 function tabsFor(pid, tabs) { return window.SBW ? tabs.filter(function (t) { return SBW.can(pid + '/' + t[0]); }) : tabs; }
@@ -1878,7 +1938,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"27/11/2026 12:18","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"29/11/2026 01:02","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
