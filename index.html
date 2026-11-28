@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1795897099092"></script>
+<script src="sbweb.js?v=1795904899887"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -62,6 +62,31 @@ button,select,input,textarea{font:inherit;color:inherit}
 .fly{position:fixed;z-index:40;min-width:230px;max-height:80vh;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.16);padding:6px;display:none}
 .fly.show{display:block}
 .fly .ft{font-size:12px;font-weight:600;color:var(--sub);padding:4px 10px 6px}
+.rawbar .rawq{flex:1 1 220px}
+.rawbar input[type=search]{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;color:var(--ink);width:100%}
+.rawbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rawst{font-size:12.5px;color:var(--sub);margin-right:4px}
+.rawwrap{overflow:auto;max-height:calc(100vh - 250px);border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.rawt th{position:sticky;top:0;z-index:2;vertical-align:top;background:var(--card)}
+.rawt th small{display:block;font-size:10.5px;color:var(--sub);font-weight:400;white-space:normal;max-width:180px;line-height:1.25;margin-top:2px}
+.rawt th:first-child,.rawt td:first-child{position:sticky;left:0;z-index:1;background:var(--card)}
+.rawt th:first-child{z-index:3}
+.rawt .rh{display:flex;align-items:center;gap:4px}
+.rawt .rn{cursor:pointer;font-weight:600;color:var(--ink2)}
+.rfb{border:0;background:none;color:var(--sub);cursor:pointer;padding:0 4px;border-radius:4px;font-size:11px}
+.rfb:hover{background:var(--line2)} .rfb.on{color:var(--pri);background:var(--priSoft)}
+.rpop{position:fixed;z-index:60;width:300px;max-width:calc(100vw - 16px);background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:10px;font-size:13px}
+.rpop .rpt small{display:block;color:var(--sub);font-size:11.5px}
+.rpop .rpsort{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
+.rpop .rps,.rpop input[type=number],.rpop input[type=date]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;color:var(--ink)}
+.rpop .rprange{display:flex;flex-direction:column;gap:6px}
+.rpop .rpall{display:flex;gap:6px;font-size:12px;margin:6px 0}.rpop .rpall span{margin-left:auto;color:var(--sub)}
+.rpop .rplist{max-height:260px;overflow:auto;border:1px solid var(--line2);border-radius:6px;padding:4px}
+.rpop .rplist label{display:flex;align-items:center;gap:6px;padding:3px 4px;cursor:pointer}
+.rpop .rplist label span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rpop .rplist small{color:var(--sub);font-size:11px}
+.rpop .rpok{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}
+.btn.pri{background:var(--pri);color:#fff;border-color:var(--pri)}
 .aideep{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);margin:8px 2px 0;cursor:pointer}
 .grp .tag{flex:none;font-size:11px;font-weight:500;background:var(--line2);color:var(--sub);border-radius:20px;padding:1px 8px}
 .nav{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:8px;cursor:pointer;color:var(--ink2)}
@@ -725,13 +750,15 @@ var MODULES = [
     { id: 'vongpt', name: 'Phân tích vòng xe', icon: 'loop', render: renderVongPT },
     { id: 'vongdata', name: 'Dữ liệu vòng xe', icon: 'list', render: renderVongData },
     { id: 'hqvt', name: 'Hiệu quả VT', icon: 'route', render: function (el, P) { if (typeof renderHQVT === 'function') renderHQVT(el, P); else el.innerHTML = '<div class="err">Thiếu HqvtUi.html.</div>'; } },
-    { id: 'csvt', name: 'Chính sách VT', icon: 'gear', render: function (el, P) { if (typeof renderCSVT === 'function') renderCSVT(el, P); } }
+    { id: 'csvt', name: 'Chính sách VT', icon: 'gear', render: function (el, P) { if (typeof renderCSVT === 'function') renderCSVT(el, P); } },
+    { id: 'raw', name: 'Dữ liệu gốc', icon: 'table', render: renderRaw }
   ] },
   { id: 'pkd', name: 'Kinh doanh – Điều vận', soon: true, pages: [
     { id: 'kd', name: 'Kinh doanh', icon: 'bag', soon: true }, { id: 'dv', name: 'Điều vận', icon: 'route', soon: true }] },
   { id: 'pkt', name: 'Phòng Kỹ thuật', pages: [
     { id: 'dashkt', name: 'Dashboard Kỹ thuật', icon: 'wrench', render: renderDashKT },
-    { id: 'bc56', name: 'BC5–6 CF SC theo PT', icon: 'table', render: renderBC56 }
+    { id: 'bc56', name: 'BC5–6 CF SC theo PT', icon: 'table', render: renderBC56 },
+    { id: 'raw', name: 'Dữ liệu gốc', icon: 'table', render: renderRaw }
   ] },
   { id: 'pkte', name: 'Phòng Kế toán', pages: [{ id: 'cn', name: 'Công nợ & dòng tiền', icon: 'coin', render: renderTCKT }] },
   { id: 'hcns', name: 'Phòng HCNS', soon: true, pages: [{ id: 'home', name: 'Nhân sự & lái xe', icon: 'people', soon: true }] },
@@ -1859,6 +1886,223 @@ function md(s) {
   flush();
   return out.join('');
 }
+// <rawcalc>
+/** Raw ELSA tables (docs/27): pure helpers for the filter grid (tested in Node). Values: number, 'yyyy-mm-dd[ HH:mm]', text, boolean. */
+function rawBlank(v) { return v === '' || v === null || v === undefined; }
+function rawKey(v) { return rawBlank(v) ? '(Trống)' : String(v); }
+/** Column kinds: 'n' number, 'd' date, 't' text (mixed → text). Looks at up to 400 non-blank values. */
+function rawKinds(cols, rows) {
+  return cols.map(function (c, j) {
+    var n = 0, d = 0, t = 0;
+    for (var i = 0; i < rows.length && n + d + t < 400; i++) {
+      var v = rows[i][j]; if (rawBlank(v)) continue;
+      if (typeof v === 'number') n++; else if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v)) d++; else t++;
+    }
+    return t || (!n && !d) ? 't' : (d && !n ? 'd' : (n && !d ? 'n' : 't'));
+  });
+}
+/** Row indices that pass the search and the column filters, in sort order.
+ *  F = {q, f: {col: {set: [keys]} | {min, max}}, sort: {j, dir: 1 | -1}}; min/max compare numbers, or date strings by prefix. */
+function rawApply(rows, kinds, F) {
+  var q = String(F.q || '').trim().toLowerCase(), fs = F.f || {}, keys = Object.keys(fs), sets = {}, out = [], i, k;
+  keys.forEach(function (j) { if (fs[j].set) { var s = {}; fs[j].set.forEach(function (v) { s[v] = 1; }); sets[j] = s; } });
+  for (i = 0; i < rows.length; i++) {
+    var r = rows[i], ok = true;
+    for (k = 0; k < keys.length && ok; k++) {
+      var j = keys[k], x = fs[j], v = r[+j];
+      if (x.set) { ok = !!sets[j][rawKey(v)]; continue; }
+      if (rawBlank(v)) { ok = false; continue; }
+      if (kinds[+j] === 'n') { if (x.min !== undefined && x.min !== '' && v < +x.min) ok = false; if (x.max !== undefined && x.max !== '' && v > +x.max) ok = false; }
+      else { var s2 = String(v).slice(0, 10); if (x.min && s2 < x.min) ok = false; if (x.max && s2 > x.max) ok = false; }
+    }
+    if (ok && q) { ok = false; for (k = 0; k < r.length && !ok; k++) if (!rawBlank(r[k]) && String(r[k]).toLowerCase().indexOf(q) >= 0) ok = true; }
+    if (ok) out.push(i);
+  }
+  var so = F.sort;
+  if (so && so.j !== undefined && so.j !== null) {
+    var j2 = so.j, dir = so.dir || 1, num = kinds[j2] === 'n';
+    out.sort(function (a, b) {
+      var x = rows[a][j2], y = rows[b][j2], bx = rawBlank(x), by = rawBlank(y);
+      if (bx || by) return bx === by ? a - b : (bx ? 1 : -1);   // blanks last in both directions
+      var c = num ? x - y : String(x).localeCompare(String(y), 'vi', { numeric: true });
+      return c ? c * dir : a - b;
+    });
+  }
+  return out;
+}
+/** Distinct values of column j among rows idx → [{v, n}] by count, then value. */
+function rawDistinct(rows, j, idx) {
+  var m = {}, order = [];
+  (idx || rows.map(function (r, i) { return i; })).forEach(function (i) { var k = rawKey(rows[i][j]); if (!(k in m)) { m[k] = 0; order.push(k); } m[k]++; });
+  return order.map(function (k) { return { v: k, n: m[k] }; }).sort(function (a, b) { return b.n - a.n || a.v.localeCompare(b.v, 'vi', { numeric: true }); });
+}
+/** CSV (comma, quoted when needed, UTF-8 BOM added by the caller) of the visible columns vis for rows idx. */
+function rawCsv(cols, rows, idx, vis) {
+  function q(v) { v = rawBlank(v) ? '' : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  return [vis.map(function (j) { return q(cols[j]); }).join(',')].concat(idx.map(function (i) { return vis.map(function (j) { return q(rows[i][j]); }).join(','); })).join('\r\n');
+}
+/** Months 'yyyy-mm' from `from` to `to` inclusive. */
+function rawMonths(from, to) {
+  var out = [], y = +from.slice(0, 4), m = +from.slice(5, 7);
+  while (out.length < 120) { var s = y + '-' + (m < 10 ? '0' : '') + m; if (s > to) break; out.push(s); if (++m > 12) { m = 1; y++; } }
+  return out;
+}
+/** Months of several packs joined by column name (a new ELSA field appended later stays aligned). */
+function rawJoin(parts) {
+  var cols = [], labels = [], rows = [];
+  parts.forEach(function (p) {
+    if (!p || !p.cols) return;
+    var map = p.cols.map(function (c, j) { var k = cols.indexOf(c); if (k < 0) { k = cols.length; cols.push(c); labels.push((p.labels || [])[j] || ''); } return k; });
+    p.rows.forEach(function (r) { var o = []; map.forEach(function (k, j) { o[k] = r[j]; }); rows.push(o); });
+  });
+  rows.forEach(function (r) { for (var k = 0; k < cols.length; k++) if (r[k] === undefined) r[k] = ''; });
+  return { cols: cols, labels: labels, rows: rows };
+}
+// </rawcalc>
+
+/** Raw data page per department: ELSA tables as loaded (row 1 names, row 2 explanations), filters like Google Sheets. */
+var RAW_TABS = { pvt: [['qlvt', 'Chuyến xe (QLVT)', 'QLVT'], ['bcc', 'Xe check-in (BCC)', 'BCC']], pkt: [['qlkt', 'Sửa chữa (QLKT)', 'QLKT']] };
+var RAW_FROM = '2024-12', RAW_MAX_MONTHS = 6, RAW_PAGE = 200;
+function rawNowYm() { var t = new Date(Date.now() + 7 * 3600e3); return t.getUTCFullYear() + '-' + ('0' + (t.getUTCMonth() + 1)).slice(-2); }
+function rawFmt(v, kind) {
+  if (rawBlank(v)) return '';
+  if (kind === 'n') return Number(v).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+  if (kind === 'd') { var s = String(v); return s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) + (s.length > 10 ? ' ' + s.slice(11, 16) : ''); }
+  if (v === true) return '✓'; if (v === false) return '';
+  return String(v);
+}
+function renderRaw(el) {
+  var dept = S.page.split('/')[0], tabs = tabsFor(S.page, RAW_TABS[dept] || []);
+  if (!tabs.length) { el.innerHTML = '<div class="err">Bạn chưa được cấp quyền xem dữ liệu gốc của phòng này.</div>'; return; }
+  S.rawF = S.rawF || {}; S.rawD = S.rawD || {};
+  var now = rawNowYm(), F = S.rawF[dept] || (S.rawF[dept] = { tab: tabs[0][0], from: now, to: now, q: '', f: {}, sort: null, hide: {}, lim: RAW_PAGE });
+  if (!tabs.some(function (t) { return t[0] === F.tab; })) F.tab = tabs[0][0];
+  var tb = tabs.filter(function (t) { return t[0] === F.tab; })[0], table = tb[2];
+  var months = rawMonths(F.from <= F.to ? F.from : F.to, F.to >= F.from ? F.to : F.from).slice(-RAW_MAX_MONTHS);
+  var missing = months.filter(function (ym) { return !S.rawD[table + ym]; });
+  var allM = rawMonths(RAW_FROM, now).reverse();
+  var opt = function (sel) { return allM.map(function (m) { return '<option value="' + m + '"' + (m === sel ? ' selected' : '') + '>' + m.slice(5) + '/' + m.slice(0, 4) + '</option>'; }).join(''); };
+  var h = '<div class="tctabs" role="tablist">' + tabs.map(function (t) { return '<button role="tab" data-rt="' + t[0] + '" class="' + (F.tab === t[0] ? 'on' : '') + '">' + esc(t[1]) + '</button>'; }).join('') + '</div>';
+  h += '<div class="filters rawbar"><div class="f"><label>Từ tháng</label><select id="rawFrom">' + opt(F.from) + '</select></div><div class="f"><label>Đến tháng</label><select id="rawTo">' + opt(F.to) + '</select></div>' +
+    '<div class="f rawq"><label>Tìm trong mọi cột</label><input id="rawQ" type="search" placeholder="Biển số, tài xế, số chuyến…" value="' + esc(F.q) + '"></div><div class="rawbtns" id="rawBtns"></div></div>';
+  h += '<div id="rawBody"></div>';
+  el.innerHTML = h;
+  el.querySelectorAll('[data-rt]').forEach(function (b) { b.onclick = function () { F.tab = b.dataset.rt; F.f = {}; F.sort = null; F.hide = {}; F.lim = RAW_PAGE; render(); }; });
+  document.getElementById('rawFrom').onchange = function (e) { F.from = e.target.value; F.lim = RAW_PAGE; render(); };
+  document.getElementById('rawTo').onchange = function (e) { F.to = e.target.value; F.lim = RAW_PAGE; render(); };
+  var body = document.getElementById('rawBody');
+  if (F.from > F.to || rawMonths(F.from, F.to).length > RAW_MAX_MONTHS) body.innerHTML = '<div class="hqwarn">Xem tối đa ' + RAW_MAX_MONTHS + ' tháng một lần; đang hiện ' + months[0].slice(5) + '/' + months[0].slice(0, 4) + ' – ' + months[months.length - 1].slice(5) + '/' + months[months.length - 1].slice(0, 4) + '.</div>';
+  if (missing.length) {
+    body.innerHTML += '<div class="load"><div class="spin"></div>Đang tải ' + esc(table) + ' ' + missing.length + ' tháng…</div>';
+    var my = S.rawReq = (S.rawReq || 0) + 1;
+    Promise.all(missing.map(function (ym) { return gs('webRawMonth', table, ym).then(function (p) { S.rawD[table + ym] = p; }); })).then(function () {
+      if (my === S.rawReq && S.page === dept + '/raw') render();
+    }, function (e) { if (my === S.rawReq) body.innerHTML = '<div class="err" role="alert">Không tải được dữ liệu gốc: ' + esc((e && e.message) || e) + '</div>'; });
+    return;
+  }
+  var key = table + months.join(',');
+  if (S.rawCache !== key) { S.rawJ = rawJoin(months.map(function (ym) { return S.rawD[table + ym]; })); S.rawK = rawKinds(S.rawJ.cols, S.rawJ.rows); S.rawCache = key; }
+  var none = months.filter(function (ym) { return S.rawD[table + ym] && S.rawD[table + ym].none; });
+  var warn = none.length ? '<div class="hqwarn">Chưa có dữ liệu ' + esc(table) + ' tháng ' + none.map(function (m) { return m.slice(5) + '/' + m.slice(0, 4); }).join(', ') + ' trên bản web (dữ liệu được đẩy lên mỗi giờ).</div>' : '';
+  F.warn = warn;
+  rawGrid(body, S.rawJ, S.rawK, F, table, months);
+  var qi = document.getElementById('rawQ'), qt = null;
+  qi.oninput = function () { clearTimeout(qt); qt = setTimeout(function () { F.q = qi.value; F.lim = RAW_PAGE; rawGrid(body, S.rawJ, S.rawK, F, table, months); }, 250); };
+}
+function rawGrid(body, D, K, F, table, months) {
+  var cols = D.cols, rows = D.rows, vis = cols.map(function (c, j) { return j; }).filter(function (j) { return !F.hide[cols[j]]; });
+  var idx = rawApply(rows, K, F), nF = Object.keys(F.f).length, nH = cols.length - vis.length;
+  document.getElementById('rawBtns').innerHTML = '<span class="rawst"><b>' + idx.length.toLocaleString('vi-VN') + '</b> / ' + rows.length.toLocaleString('vi-VN') + ' dòng</span>' +
+    '<button class="btn sm" id="rawCols">Cột' + (nH ? ' (ẩn ' + nH + ')' : '') + '</button>' +
+    (nF || F.q || F.sort ? '<button class="btn sm" id="rawClr">Bỏ lọc' + (nF ? ' (' + nF + ')' : '') + '</button>' : '') +
+    '<button class="btn sm" id="rawCsv"' + (idx.length ? '' : ' disabled') + '>Tải CSV</button>';
+  var h = '<div class="rawwrap"><table class="tbl rawt"><thead><tr><th class="c">#</th>' + vis.map(function (j) {
+    var on = F.f[j] !== undefined, so = F.sort && F.sort.j === j ? (F.sort.dir > 0 ? ' ▲' : ' ▼') : '';
+    return '<th class="' + (K[j] === 'n' ? 'n' : '') + '"><div class="rh"><span class="rn" data-so="' + j + '" title="Bấm để sắp xếp">' + esc(cols[j]) + so + '</span>' +
+      '<button class="rfb' + (on ? ' on' : '') + '" data-fj="' + j + '" aria-label="Lọc cột ' + esc(cols[j]) + '">' + (on ? '▼' : '▾') + '</button></div><small>' + esc(D.labels[j] || '') + '</small></th>';
+  }).join('') + '</tr></thead><tbody>';
+  idx.slice(0, F.lim).forEach(function (i, n) {
+    var r = rows[i];
+    h += '<tr><td class="c">' + (n + 1) + '</td>' + vis.map(function (j) { return '<td' + (K[j] === 'n' ? ' class="n"' : '') + '>' + esc(rawFmt(r[j], K[j])) + '</td>'; }).join('') + '</tr>';
+  });
+  h += '</tbody></table></div>';
+  if (!idx.length) h += '<div class="tcnote" style="margin-top:8px">Không có dòng nào khớp bộ lọc.</div>';
+  if (idx.length > F.lim) h += '<div style="margin-top:8px"><button class="btn sm" id="rawMore">Xem thêm ' + Math.min(RAW_PAGE * 5, idx.length - F.lim).toLocaleString('vi-VN') + ' dòng (đang hiện ' + F.lim.toLocaleString('vi-VN') + ')</button></div>';
+  h += '<div class="tcnote" style="margin-top:6px">Nguyên bản ELSA (file API_VT_KT, tab ' + esc(table) + '): dòng tên trường + dòng giải thích; tháng theo ' + esc(RAW_DATE[table] || 'ngày') + '. Bấm tên cột để sắp xếp, ▾ để lọc.</div>';
+  body.innerHTML = (F.warn || '') + h;
+  var redraw = function () { rawGrid(body, D, K, F, table, months); };
+  body.querySelectorAll('[data-so]').forEach(function (s) { s.onclick = function () { var j = +s.dataset.so; F.sort = F.sort && F.sort.j === j ? (F.sort.dir > 0 ? { j: j, dir: -1 } : null) : { j: j, dir: 1 }; redraw(); }; });
+  body.querySelectorAll('[data-fj]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); rawPop(b, +b.dataset.fj, D, K, F, redraw); }; });
+  var more = document.getElementById('rawMore'); if (more) more.onclick = function () { F.lim += RAW_PAGE * 5; redraw(); };
+  var clr = document.getElementById('rawClr'); if (clr) clr.onclick = function () { F.f = {}; F.q = ''; F.sort = null; document.getElementById('rawQ').value = ''; F.lim = RAW_PAGE; redraw(); };
+  document.getElementById('rawCols').onclick = function (e) { e.stopPropagation(); rawColPop(e.currentTarget, D, F, redraw); };
+  document.getElementById('rawCsv').onclick = function () {
+    var csv = '﻿' + rawCsv(cols, rows, idx, vis), a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = table + '_' + months[0] + (months.length > 1 ? '_' + months[months.length - 1] : '') + '.csv';
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  };
+}
+var RAW_DATE = { QLVT: 'DEPARTURE_YMD (ngày đi)', QLKT: 'RE_REQUESTDATE (ngày yêu cầu)', BCC: 'CHK_YMD (ngày check-in)' };
+function rawPopBox(anchor, html) {
+  var p = document.getElementById('rawPop'); if (p) p.remove();
+  p = document.createElement('div'); p.id = 'rawPop'; p.className = 'rpop'; p.innerHTML = html; document.body.appendChild(p);
+  var r = anchor.getBoundingClientRect(), w = p.offsetWidth;
+  p.style.top = Math.min(r.bottom + 4, window.innerHeight - p.offsetHeight - 8) + 'px';
+  p.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+  setTimeout(function () {
+    document.addEventListener('mousedown', function off(e) { if (!p.contains(e.target)) { p.remove(); document.removeEventListener('mousedown', off); } });
+  }, 0);
+  return p;
+}
+/** Filter popup of one column: sort, value list (text) or from/to (number, date), like the Google Sheets filter. */
+function rawPop(anchor, j, D, K, F, redraw) {
+  var cur = F.f[j], kind = K[j];
+  // values among rows that pass the OTHER filters (as in Google Sheets)
+  var other = {}; Object.keys(F.f).forEach(function (k) { if (+k !== j) other[k] = F.f[k]; });
+  var base = rawApply(D.rows, K, { q: F.q, f: other }), vals = rawDistinct(D.rows, j, base);
+  var h = '<div class="rpt"><b>' + esc(D.cols[j]) + '</b><small>' + esc(D.labels[j] || '') + '</small></div>' +
+    '<div class="rpsort"><button class="btn sm" data-sd="1">Sắp xếp A→Z / nhỏ→lớn</button><button class="btn sm" data-sd="-1">Z→A / lớn→nhỏ</button></div>';
+  if (kind === 'n' || kind === 'd') {
+    var ty = kind === 'd' ? 'date' : 'number';
+    h += '<div class="rprange"><label>Từ <input id="rpMin" type="' + ty + '" value="' + esc(cur && cur.min !== undefined ? cur.min : '') + '"></label><label>Đến <input id="rpMax" type="' + ty + '" value="' + esc(cur && cur.max !== undefined ? cur.max : '') + '"></label></div>';
+  } else {
+    var sel = cur && cur.set ? cur.set : null;
+    h += '<input id="rpS" type="search" placeholder="Tìm giá trị…" class="rps"><div class="rpall"><a href="#" id="rpAll">Chọn hết</a> · <a href="#" id="rpNone">Bỏ hết</a><span>' + vals.length.toLocaleString('vi-VN') + ' giá trị</span></div><div class="rplist" id="rpL">' +
+      vals.slice(0, 1000).map(function (x) { return '<label data-v="' + esc(x.v.toLowerCase()) + '"><input type="checkbox" value="' + esc(x.v) + '"' + (!sel || sel.indexOf(x.v) >= 0 ? ' checked' : '') + '> <span>' + esc(x.v) + '</span><small>' + x.n + '</small></label>'; }).join('') +
+      (vals.length > 1000 ? '<div class="tcnote">… chỉ hiện 1.000 giá trị đầu, dùng ô tìm để thu hẹp.</div>' : '') + '</div>';
+  }
+  h += '<div class="rpok"><button class="btn sm" id="rpClr">Xoá lọc cột</button><button class="btn sm pri" id="rpOk">Áp dụng</button></div>';
+  var p = rawPopBox(anchor, h);
+  p.querySelectorAll('[data-sd]').forEach(function (b) { b.onclick = function () { F.sort = { j: j, dir: +b.dataset.sd }; p.remove(); redraw(); }; });
+  var s = p.querySelector('#rpS');
+  if (s) {
+    s.oninput = function () { var q = s.value.trim().toLowerCase(); p.querySelectorAll('#rpL label').forEach(function (l) { l.style.display = !q || l.dataset.v.indexOf(q) >= 0 ? '' : 'none'; }); };
+    var tick = function (on) { return function (e) { e.preventDefault(); p.querySelectorAll('#rpL label').forEach(function (l) { if (l.style.display !== 'none') l.querySelector('input').checked = on; }); }; };
+    p.querySelector('#rpAll').onclick = tick(true); p.querySelector('#rpNone').onclick = tick(false);
+    s.focus();
+  }
+  p.querySelector('#rpClr').onclick = function () { delete F.f[j]; F.lim = RAW_PAGE; p.remove(); redraw(); };
+  p.querySelector('#rpOk').onclick = function () {
+    if (kind === 'n' || kind === 'd') {
+      var mn = p.querySelector('#rpMin').value, mx = p.querySelector('#rpMax').value;
+      if (mn === '' && mx === '') delete F.f[j]; else F.f[j] = { min: mn, max: mx };
+    } else {
+      var boxes = Array.prototype.slice.call(p.querySelectorAll('#rpL input')), on = boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.value; });
+      if (on.length === vals.length) delete F.f[j]; else F.f[j] = { set: on };   // all ticked = no filter
+    }
+    F.lim = RAW_PAGE; p.remove(); redraw();
+  };
+}
+function rawColPop(anchor, D, F, redraw) {
+  var h = '<div class="rpt"><b>Hiện / ẩn cột</b></div><div class="rpall"><a href="#" id="rcAll">Hiện hết</a></div><div class="rplist">' + D.cols.map(function (c, j) {
+    return '<label><input type="checkbox" data-c="' + esc(c) + '"' + (F.hide[c] ? '' : ' checked') + '> <span>' + esc(c) + '</span><small>' + esc(D.labels[j] || '') + '</small></label>';
+  }).join('') + '</div>';
+  var p = rawPopBox(anchor, h);
+  p.querySelectorAll('[data-c]').forEach(function (b) { b.onchange = function () { if (b.checked) delete F.hide[b.dataset.c]; else F.hide[b.dataset.c] = 1; redraw(); }; });
+  p.querySelector('#rcAll').onclick = function (e) { e.preventDefault(); F.hide = {}; p.remove(); redraw(); };
+}
+
 // <aicalc>
 /** Codes for identities sent to the AI: X001 = vehicle, TX001 = driver. The map stays in the browser. */
 function aiAnon(P) {
@@ -2108,7 +2352,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"29/11/2026 03:18","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"29/11/2026 05:28","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
