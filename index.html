@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796177257314"></script>
+<script src="sbweb.js?v=1796180675305"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -446,7 +446,7 @@ var PVTCalc = (function () {
     var M = { sl: z12(), dt: z12(), cp: z12(), dau: z12(), vetc: z12(), luong: z12(), khac: z12(), xe: [] }, i, m;
     for (m = 0; m < 12; m++) M.xe.push({});
     var G = {}, DAU = 0, VETC = 0;
-    GV2.concat([['khac', 'Tuyến khác', []]]).forEach(function (x) { G[x[0]] = { key: x[0], name: x[1], sl: 0, dt: 0, c45: 0, noDT: 0, noDC: 0, diLao: 0, other: {} }; });
+    GV2.concat([['khac', 'Tuyến khác', []]]).forEach(function (x) { G[x[0]] = { key: x[0], name: x[1], sl: 0, dt: 0, c45: 0, noDT: 0, noDC: 0, diLao: 0, hn: 0, other: {} }; });
     var gOf = {};
     GV2.forEach(function (x) { x[2].forEach(function (r) { gOf[r] = x[0]; }); });
     var grpOfR = D.route.map(function (r) { return gOf[String(r).toLowerCase()] || 'khac'; });
@@ -472,6 +472,7 @@ var PVTCalc = (function () {
       if (f & (1 << (cold ? 18 : 17))) gg.c45++;   // cold groups count 45RF, others 45+
       if (!(vt.dt[i] > 0)) gg.noDT++;
       if (f & (1 << 16)) gg.noDC++;               // delivered without approval date, any DT
+      if (f & (1 << 8)) G.veLao.hn++;             // Hàng ngắn (inside Về Lào)
       if (f & (1 << 12)) G.lanhLao.diLao++;       // Đi Lào trips on a reefer container (counted in Đi Lào; shown under Lạnh Lào)
       if (f & (1 << 14)) G.lanhNB.diLao++;        // CPC / Đi BN / Đi MT trips on a reefer container (counted in Đi CPC; shown under Lạnh NB)
       for (var b = 0; b < 13; b++) if (f & (1 << (3 + b))) g[GRP[b]]++;
@@ -981,13 +982,13 @@ function dashVtGroups(R) {
   function row(x, tot) {
     var cold = x.key === 'lanhLao' || x.key === 'lanhNB', note = x.key === 'lanhLao' ? 'Đi Lào cont lạnh (trong Đi Lào): ' + fmt.i(x.diLao) : x.key === 'lanhNB' ? 'Đi NB cont lạnh (trong Đi CPC): ' + fmt.i(x.diLao) :
       x.key === 'cpc' ? 'CPC + Đi BN + Đi MT + Lạnh BN' :
-      x.key === 'veLao' ? 'gồm Hàng ngắn · Về/Đi Lào: ' + fmt.p(div(x.sl, slDiLao)) : x.key === 'veNB' ? 'gồm Về MT' : x.key === 'khac' ? Object.keys(x.other || {}).map(function (k) { return k + ': ' + x.other[k]; }).join(' · ') : '';
+      x.key === 'veLao' ? 'H.Ngắn: ' + fmt.i(x.hn) + ' · Về/Đi Lào: ' + fmt.p(div(x.sl, slDiLao)) : x.key === 'veNB' ? 'gồm Về MT' : x.key === 'khac' ? Object.keys(x.other || {}).map(function (k) { return k + ': ' + x.other[k]; }).join(' · ') : '';
     var c45 = tot || !x.sl ? '—' : fmt.i(x.c45) + ' (' + fmt.p(div(x.c45, x.sl)) + ')';   // cold groups count 45RF (calc), shown the same way
     return '<tr' + (tot ? ' class="sum"' : '') + '><td class="g"><b>' + esc(x.name) + '</b>' + (note ? '<span class="gs">' + esc(note) + '</span>' : '') + '</td><td class="n">' + fmt.i(x.sl) +
-      '</td><td class="bar">' + (tot ? '' : '<i style="width:' + (100 * Math.abs(x.dt) / mx).toFixed(1) + '%;background:#9CC8DF"></i>') + '<b>' + fmt.k(x.dt) + '</b></td><td class="n">' + (x.sl ? fmt.k(div(x.dt, x.sl)) : '—') +
-      '</td><td class="n">' + c45 + '</td>' + warn(x.noDT) + warn(x.noDC) + '</tr>';
+      '</td><td class="bar">' + (tot ? '' : '<i style="width:' + (100 * Math.abs(x.dt) / mx).toFixed(1) + '%;background:#9CC8DF"></i>') + '<b>' + fmt.k(x.dt) + '</b></td><td class="n">' + (tot ? '100%' : fmt.p(div(x.dt, T.dt))) + '</td><td class="n">' + (x.sl ? fmt.k(div(x.dt, x.sl)) : '—') +
+      '</td><td class="n">' + c45 + '</td>' + warn(x.noDC) + warn(x.noDT) + '</tr>';
   }
-  var t = '<div class="card dvg"><div class="scroll"><table class="tbl"><tr><th>Nhóm</th><th class="n">SL (đơn)</th><th>Doanh thu</th><th class="n">BQ DT/đơn</th><th class="n">Cont 45+ (TL)</th><th class="n">Chưa có DT</th><th class="n">Chưa duyệt chi</th></tr>' +
+  var t = '<div class="card dvg"><div class="scroll"><table class="tbl"><tr><th>Nhóm</th><th class="n">SL (đơn)</th><th>Doanh thu</th><th class="n">% DT</th><th class="n">BQ DT/đơn</th><th class="n">Cont 45+ (TL)</th><th class="n">Chưa duyệt chi</th><th class="n">Chưa có DT</th></tr>' +
     row({ key: 'tot', name: 'Tổng', sl: T.sl, dt: T.dt, noDT: T.noDT, noDC: T.noDC }, true) + R.grp.map(function (x) { return row(x); }).join('') + '</table></div></div>';
   var u = '<div class="card dvu"><div class="uh">Upcoming <span class="tag">không theo bộ lọc</span></div><div class="ud">Tại ' + fmt.date(R.today) + ': đơn đã đến điểm bốc ≤ 30 ngày, chưa trả hàng</div>' +
     '<div class="uv">' + fmt.k(R.upc) + '</div><div class="ud">Doanh thu dự kiến</div><div class="ur"><span>Số đơn</span><b>' + fmt.i(R.upcN) + '</b></div>' +
@@ -2389,7 +2390,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"02/12/2026 09:07","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"02/12/2026 10:04","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
