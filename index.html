@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796240322824"></script>
+<script src="sbweb.js?v=1796241129295"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1476,7 +1476,7 @@ function vgTabData(el, P) {
         k1(G.dtd[i]), k1(G.cfd[i]), k1(G.dtv[i]), k1(G.cfv[i]), k1(dt), k1(cf), k1(ln), ok && dd ? k1(ln / dd) : '', G.row[i], G.note ? G.note[i] : ''];
     });
     var labels = ['', 'gần nhất của vòng', 'Đi + các chuyến về', '', 'ngày kết thúc chuyến cuối', hd ? 'Ngày đi + Ngày về' : 'đến chuyến mở vòng kế', '', '', 'theo cách tính ngày đang chọn',
-      'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ / ngày', 'dòng chuyến Đi', 'mã đơn các chuyến'];
+      'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ / ngày', 'dòng chuyến Đi', 'mã đơn (loại cont) các chuyến'];
     S.vgG = { key: key, D: { cols: cols, labels: labels, rows: rows }, K: rawKinds(cols, rows), gi: R.idx };
   }
   var GF = S.vgGF || (S.vgGF = { q: '', f: {}, sort: null, hide: {}, lim: RAW_PAGE });
@@ -2717,7 +2717,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"03/12/2026 02:38","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"03/12/2026 02:52","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
