@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796185234660"></script>
+<script src="sbweb.js?v=1796189775301"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -344,6 +344,26 @@ select.cf-in{width:auto;min-width:120px}
 .tcm i{display:block;width:11px;border-radius:3px 3px 0 0}
 .tcm span{font-size:10.5px;color:var(--sub)}
 .tbl td.neg{color:var(--neg)}
+.cidot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:baseline}
+.lane h2 small{font-weight:400;font-size:12px}
+.citbl td,.citbl th{padding:4px 7px}.citbl td.n{line-height:1.15}.citbl .cibq{display:block;font-size:10.5px;color:var(--sub);font-weight:400}.citbl td.cig{font-weight:700;background:var(--hi)}
+.ciz{color:var(--grey)}
+.cistk{display:flex;height:12px;min-width:160px;border-radius:3px;overflow:hidden;background:var(--line2)}.cistk i{display:block;height:100%}
+.cileg{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--sub);margin:0 0 6px}.cileg span{display:inline-flex;align-items:center;gap:4px}.cileg b{display:inline-block;width:13px;height:13px;border-radius:3px}
+.cigw{max-height:70vh}
+.cim{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:12px}
+.cim th{position:sticky;top:0;z-index:2;background:var(--card);color:var(--sub);font-weight:500;padding:4px 3px;border-bottom:1px solid var(--line)}
+.cim td{border-bottom:1px solid var(--line2);padding:1px;white-space:nowrap}.cim td.n,.cim th.n{text-align:right;padding:1px 6px}
+.cim .cix{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;padding:2px 8px;min-width:96px}.cim th.cix{z-index:3}
+.cim .cid{width:22px;min-width:22px;text-align:center}.cim .cisun{background:var(--hi)}
+.cim td.cid i{display:block;height:17px;border-radius:3px;font-style:normal;font-size:9px;line-height:17px;color:#fff;font-weight:600}
+.cibl{background:repeating-linear-gradient(45deg,var(--card),var(--card) 3px,var(--line) 3px,var(--line) 6px)!important}.cim td.cid i.cifut{background:none}
+.cim tr.ciop td{background:var(--line2);font-weight:700;padding:3px 8px;position:sticky;left:0}
+.cim tr.cibld td{font-size:11px;color:var(--sub)}.cim td.neg{color:var(--neg);font-weight:700}.cim td.cikh{color:var(--blueTx)}.cim td.civt{color:var(--neg)}
+.cichl{font-size:12px;color:var(--sub);margin-bottom:4px}.cichips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.cichip{border:1px solid var(--line);border-radius:14px;padding:3px 10px;background:var(--card);color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer}.cichip.on{background:var(--pri2);border-color:var(--pri2);color:#fff}.cichip.cipre{border-style:dashed}
+.cicard{margin:0}
+
 .dvx{min-width:0}.dvw{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:10px;align-items:start}
 .dvg .tbl th{white-space:normal;vertical-align:bottom;padding:5px 6px}.dvg .tbl td{padding:3px 6px;line-height:1.3}
 .dvg .tbl td.g{white-space:nowrap}.dvg .tbl td.g .gs{line-height:1.2}
@@ -770,6 +790,7 @@ var ICON = {
   list: '<svg viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg>',
   sun: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   moon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M8.5 15l2.5 2.5 4.5-5"/></svg>',
   ai: '<svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>'
 };
 var MODULES = [
@@ -781,6 +802,7 @@ var MODULES = [
     { id: 'vongdata', name: 'Dữ liệu vòng xe', icon: 'list', render: renderVongData },
     { id: 'hqvt', name: 'Hiệu quả VT', icon: 'route', render: function (el, P) { if (typeof renderHQVT === 'function') renderHQVT(el, P); else el.innerHTML = '<div class="err">Thiếu HqvtUi.html.</div>'; } },
     { id: 'csvt', name: 'Chính sách VT', icon: 'gear', render: function (el, P) { if (typeof renderCSVT === 'function') renderCSVT(el, P); } },
+    { id: 'checkin', name: 'Check-in xe', icon: 'check', render: renderCheckin },
     { id: 'raw', name: 'Dữ liệu gốc', icon: 'table', render: renderRaw }
   ] },
   { id: 'pkd', name: 'Kinh doanh – Điều vận', soon: true, pages: [
@@ -2011,6 +2033,188 @@ function rawFmt(v, kind) {
   if (v === true) return '✓'; if (v === false) return '';
   return String(v);
 }
+/* ========================== CHECK-IN XE (docs/29) ========================== */
+// <cicalc>
+// Status codes of the BCC tab. Groups: kh = stop because of the customer, vt = stop because of the transport department,
+// tn = accident, lt = holiday (counted on its own, in no group), run = on a trip. Unknown codes count as 'khac'.
+var CI_ST = [['TR', 'Trên trình', 'run'], ['NS', 'Nghỉ do nhân sự', 'vt'], ['SC', 'Dừng sửa chữa', 'vt'], ['GT', 'Thiếu giấy tờ', 'vt'], ['TN', 'Tai nạn', 'tn'],
+  ['CH', 'Chờ hàng', 'kh'], ['NH', 'Nhỡ hàng', 'kh'], ['CT', 'Chờ trả hàng', 'kh'], ['LT', 'Nghỉ lễ tết', 'lt']];
+var CI_GRP = {}; CI_ST.forEach(function (s) { CI_GRP[s[0]] = s[2]; });
+/** Counts of a list of day codes ('' = not checked in). */
+function ciCount(codes) {
+  var c = { BL: 0, KH: 0, VT: 0, khac: 0, n: 0 };
+  CI_ST.forEach(function (s) { c[s[0]] = 0; });
+  codes.forEach(function (v) {
+    c.n++;
+    if (!v) { c.BL++; return; }
+    if (c[v] === undefined || !CI_GRP[v]) { c.khac++; return; }
+    c[v]++;
+    if (CI_GRP[v] === 'kh') c.KH++; else if (CI_GRP[v] === 'vt') c.VT++;
+  });
+  return c;
+}
+function ciAdd(a, b) { Object.keys(b).forEach(function (k) { a[k] = (a[k] || 0) + b[k]; }); return a; }
+/** Days of month ym that count: the whole month, or up to 'today' for the current month (later days are not 'chưa chấm'). */
+function ciDays(ym, today) {
+  var y = +ym.slice(0, 4), m = +ym.slice(5, 7), nd = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  if (today && today.slice(0, 7) === ym) return Math.min(nd, +today.slice(8, 10));
+  if (today && today.slice(0, 7) < ym) return 0;
+  return nd;
+}
+/** One month: trucks (filtered by person in charge op / plate text q), per-person totals, fleet total. */
+function ciMonth(pk, ym, op, q) {
+  var M = (pk.months || {})[ym] || { xe: [], op: [], s: [] }, nd = ciDays(ym, pk.today), Q = String(q || '').toUpperCase();
+  var rows = [];
+  M.xe.forEach(function (x, i) {
+    if ((op && M.op[i] !== op) || (Q && String(x).toUpperCase().indexOf(Q) < 0)) return;
+    var s = M.s[i].split(',');
+    rows.push({ xe: x, op: M.op[i] || '(chưa có)', s: s, c: ciCount(s.slice(0, nd)) });
+  });
+  rows.sort(function (a, b) { return a.op.localeCompare(b.op) || String(a.xe).localeCompare(String(b.xe)); });
+  var by = {}, ops = [], tot = { op: 'Tổng cả đoàn', n: 0, c: {} };
+  rows.forEach(function (r) {
+    var g = by[r.op] || (by[r.op] = { op: r.op, n: 0, c: {} });
+    if (g.n === 0) ops.push(g);
+    g.n++; ciAdd(g.c, r.c); tot.n++; ciAdd(tot.c, r.c);
+  });
+  var blDay = [];
+  for (var d = 0; d < nd; d++) blDay.push(rows.filter(function (r) { return !r.s[d]; }).length);
+  return { ym: ym, nd: nd, ndMonth: M.s.length ? M.s[0].split(',').length : nd, rows: rows, ops: ops, tot: tot, blDay: blDay };
+}
+/** Status of every truck on day 'd' (yyyy-mm-dd), same filters. */
+function ciDay(pk, d, op, q) {
+  var R = ciMonth(pk, d.slice(0, 7), op, q), i = +d.slice(8, 10) - 1;
+  return { d: d, n: R.rows.length, c: ciCount(R.rows.map(function (r) { return r.s[i] || ''; })) };
+}
+/** Top trucks by the number of days with the picked codes (desc, ties by plate); trucks with 0 days left out. */
+function ciTop(rows, pick, n) {
+  return rows.map(function (r) { var v = 0; pick.forEach(function (k) { v += r.c[k] || 0; }); return { xe: r.xe, op: r.op, v: v, c: r.c }; })
+    .filter(function (r) { return r.v > 0; })
+    .sort(function (a, b) { return b.v - a.v || String(a.xe).localeCompare(String(b.xe)); }).slice(0, n);
+}
+// </cicalc>
+
+var CI_COL = { TR: '#5FB98A', NS: '#F0B24A', SC: '#D9534F', GT: '#9B6FC4', TN: '#7A1F1F', CH: '#5B9BD5', NH: '#A9CCEB', CT: '#3F7CB8', LT: '#B8C2CA', khac: '#8FA3B0' };
+function ciF1(x) { return (Math.round(x * 10) / 10).toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+function ciYmLab(ym) { return 'T' + (+ym.slice(5)) + '/' + ym.slice(0, 4); }
+function renderCheckin(el) {
+  if (!S.ci || Date.now() - (S.ciAt || 0) > 15 * 60000) {   // reload after 15 minutes (data is refreshed hourly)
+    S.ci = null;
+    el.innerHTML = '<div class="load"><div class="spin"></div>Đang tải dữ liệu check-in…</div>';
+    var my = S.ciReq = (S.ciReq || 0) + 1;
+    gs('webCheckin').then(function (pk) { S.ci = pk; S.ciAt = Date.now(); if (my === S.ciReq && S.page === 'pvt/checkin') render(); },
+      function (e) { if (my === S.ciReq) el.innerHTML = '<div class="err" role="alert">Không tải được dữ liệu check-in: ' + esc((e && e.message) || e) + '</div>'; });
+    return;
+  }
+  var pk = S.ci, yms = Object.keys(pk.months || {}).sort();
+  if (!yms.length) { el.innerHTML = '<div class="err">Chưa có dữ liệu check-in.</div>'; return; }
+  var cur = (pk.today || pk.last || yms[yms.length - 1]).slice(0, 7);
+  var F = S.F.ci || (S.F.ci = { tab: store('ci_tab') || 't1', ym: yms.indexOf(cur) >= 0 ? cur : yms[yms.length - 1], op: '', q: '', pick: ['NS', 'SC', 'GT'], top: 10 });
+  if (yms.indexOf(F.ym) < 0) F.ym = yms[yms.length - 1];
+  var years = []; yms.forEach(function (m) { var y = m.slice(0, 4); if (years.indexOf(y) < 0) years.push(y); });
+  var y = F.ym.slice(0, 4), mons = yms.filter(function (m) { return m.slice(0, 4) === y; });
+  var allOps = []; yms.slice(-3).forEach(function (m) { pk.months[m].op.forEach(function (o) { if (o && allOps.indexOf(o) < 0) allOps.push(o); }); }); allOps.sort();
+  var o = function (list, sel, lab) { return list.map(function (v) { return '<option value="' + esc(v) + '"' + (v === sel ? ' selected' : '') + '>' + esc(lab ? lab(v) : v) + '</option>'; }).join(''); };
+  var TABS = [['t1', 'Tổng hợp tháng'], ['t2', 'Bảng ngày từng xe'], ['t3', 'Top xe']];
+  var h = '<div class="tctabs" role="tablist">' + TABS.map(function (t) { return '<button role="tab" data-ct="' + t[0] + '" class="' + (F.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
+  h += '<div class="filters"><div class="f"><label>Năm</label><select id="ciY">' + o(years, y) + '</select></div><div class="f"><label>Tháng</label><select id="ciM">' + o(mons, F.ym, function (m) { return m.slice(5); }) + '</select></div>' +
+    '<div class="f"><label>Phụ trách</label><select id="ciOp"><option value="">Tất cả</option>' + o(allOps, F.op) + '</select></div>' +
+    '<div class="f"><label>Tìm xe</label><input id="ciQ" type="search" placeholder="Biển số…" value="' + esc(F.q) + '"></div></div>';
+  h += '<div id="ciToday"></div><div id="ciBody"></div>';
+  el.innerHTML = h;
+  el.querySelectorAll('[data-ct]').forEach(function (b) { b.onclick = function () { F.tab = b.dataset.ct; store('ci_tab', F.tab); render(); }; });
+  document.getElementById('ciY').onchange = function (e) { var ms = yms.filter(function (m) { return m.slice(0, 4) === e.target.value; }); F.ym = ms[ms.length - 1]; render(); };
+  document.getElementById('ciM').onchange = function (e) { F.ym = e.target.value; render(); };
+  document.getElementById('ciOp').onchange = function (e) { F.op = e.target.value; render(); };
+  var qi = document.getElementById('ciQ'), qt = null;
+  qi.oninput = function () { clearTimeout(qt); qt = setTimeout(function () { F.q = qi.value; ciBody(pk, F); }, 250); };
+  ciBody(pk, F);
+}
+function ciTile(code, name, v, sub, warn) {
+  return '<div class="tile"><div class="h"><i class="cidot" style="background:' + (CI_COL[code] || '#B8C2CA') + '"></i>' + esc(name) + '</div><div class="v' + (warn ? ' neg' : '') + '">' + esc(v) + '</div><div class="d">' + esc(sub) + '</div></div>';
+}
+function ciBody(pk, F) {
+  var pc = function (a, b) { return b ? fmt.p(a / b) : '—'; };
+  // Today strip (snapshot of the run date, same Phụ trách / plate filter)
+  var day = pk.today && pk.months[pk.today.slice(0, 7)] ? pk.today : pk.last, T = ciDay(pk, day, F.op, F.q), tc = T.c;
+  var th = CI_ST.filter(function (s) { return tc[s[0]] || ['TR', 'NS', 'SC', 'CH'].indexOf(s[0]) >= 0; }).map(function (s) { return ciTile(s[0], s[0] + ' · ' + s[1], fmt.i(tc[s[0]]), pc(tc[s[0]], T.n) + ' số xe'); }).join('') +
+    ciTile('BL', 'Chưa chấm', fmt.i(tc.BL), '/ ' + T.n + ' xe', tc.BL > 0);
+  document.getElementById('ciToday').innerHTML = '<section class="lane blue"><h2>Hôm nay<br><small>' + fmt.date(PVTCalc_dn(day)) + '</small></h2><div class="tiles">' + th + '</div></section>';
+  var R = ciMonth(pk, F.ym, F.op, F.q), body = document.getElementById('ciBody');
+  if (!R.rows.length) { body.innerHTML = '<div class="err">Không có xe nào khớp bộ lọc trong ' + ciYmLab(F.ym) + '.</div>'; return; }
+  if (F.tab === 't2') body.innerHTML = ciGrid(R, F);
+  else if (F.tab === 't3') { body.innerHTML = ciTopHTML(R, F); ciTopBind(pk, F); }
+  else body.innerHTML = ciSum(R);
+}
+function PVTCalc_dn(s) { return Math.floor(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5); }
+function ciStack(c, tot) {
+  return '<div class="cistk">' + ['TR', 'NS', 'SC', 'GT', 'TN', 'CH', 'NH', 'CT', 'LT'].map(function (k) { return c[k] ? '<i style="width:' + (100 * c[k] / tot).toFixed(2) + '%;background:' + CI_COL[k] + '" title="' + k + ': ' + c[k] + '"></i>' : ''; }).join('') + '</div>';
+}
+function ciSum(R) {
+  var T = R.tot, n = T.n, c = T.c, dx = n * R.nd;
+  var h = '<section class="lane green"><h2>' + ciYmLab(R.ym) + '<br><small>' + n + ' xe × ' + R.nd + ' ngày</small></h2><div class="tiles">' +
+    ciTile('TR', 'Trên trình (TR)', fmt.i(c.TR), fmt.p(c.TR / (dx || 1)) + ' ngày xe') +
+    ciTile('SC', 'Dừng do Vận tải', fmt.i(c.VT), 'NS+SC+GT · ' + ciF1(c.VT / (n || 1)) + ' ngày/xe') +
+    ciTile('CH', 'Dừng do Khách', fmt.i(c.KH), 'CH+NH+CT · ' + ciF1(c.KH / (n || 1)) + ' ngày/xe') +
+    ciTile('TN', 'Tai nạn (TN)', fmt.i(c.TN), ciF1(c.TN / (n || 1)) + ' ngày/xe') +
+    ciTile('LT', 'Nghỉ lễ tết (LT)', fmt.i(c.LT), 'không tính vào nhóm nào') +
+    ciTile('BL', 'Chưa chấm', fmt.i(c.BL), 'ngày xe', c.BL > 0) + '</div></section>';
+  var K = [['NS', 'NS'], ['SC', 'SC'], ['GT', 'GT'], ['VT', 'Vận tải<br>NS+SC+GT'], ['CH', 'CH'], ['NH', 'NH'], ['CT', 'CT'], ['KH', 'Khách<br>CH+NH+CT'], ['TN', 'TN'], ['LT', 'LT'], ['TR', 'TR']];
+  function row(g, cls) {
+    return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + esc(g.op) + '</td><td class="n">' + g.n + '</td>' + K.map(function (k) {
+      var v = g.c[k[0]] || 0, grp = k[0] === 'VT' || k[0] === 'KH';
+      return '<td class="n' + (grp ? ' cig' : '') + '">' + (v ? fmt.i(v) : '<span class="ciz">0</span>') + '<span class="cibq">' + ciF1(v / (g.n || 1)) + '</span></td>';
+    }).join('') + '<td>' + ciStack(g.c, g.n * R.nd || 1) + '</td></tr>';
+  }
+  h += '<section class="lane yellow"><h2>Theo phụ trách</h2><div><div class="card cicard"><div class="scroll"><table class="tbl citbl"><tr><th>Phụ trách</th><th class="n">Số xe</th>' +
+    K.map(function (k) { return '<th class="n">' + k[1] + '</th>'; }).join('') + '<th>Cơ cấu ngày xe</th></tr>' +
+    row(T, 'sum') + R.ops.map(function (g) { return row(g); }).join('') + '</table></div></div>' +
+    '<div class="foot">Đơn vị: ngày xe; số nhỏ = bình quân / xe. Vận tải = NS+SC+GT; Khách = CH+NH+CT; TN và LT (nghỉ lễ tết) tính riêng.' + (R.nd < R.ndMonth ? ' Tháng đang chạy: tính đến hôm nay (' + R.nd + ' ngày).' : '') + '</div></div></section>';
+  return h;
+}
+function ciGrid(R, F) {
+  var y = +R.ym.slice(0, 4), m = +R.ym.slice(5, 7), nd = R.ndMonth, h = '<div class="legend cileg">' + CI_ST.map(function (s) { return '<span><b style="background:' + CI_COL[s[0]] + '"></b>' + s[0] + ' ' + s[1] + '</span>'; }).join('') +
+    '<span><b class="cibl"></b>Chưa chấm</span></div><div class="card cicard"><div class="scroll cigw"><table class="cim"><thead><tr><th class="cix">Số xe</th>';
+  var sun = [];
+  for (var d = 1; d <= nd; d++) { var w = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); sun.push(w === 0); h += '<th class="cid' + (w === 0 ? ' cisun' : '') + '">' + d + '</th>'; }
+  h += '<th class="n">TR</th><th class="n">Khách</th><th class="n">VT</th><th class="n">TN</th><th class="n">LT</th><th class="n">Chưa<br>chấm</th></tr></thead><tbody><tr class="cibld"><td class="cix">Chưa chấm / ngày</td>';
+  for (d = 0; d < nd; d++) { var b = d < R.nd ? R.blDay[d] : ''; h += '<td class="cid' + (b ? ' neg' : '') + '">' + (b || '') + '</td>'; }
+  h += '<td colspan="6"></td></tr>';
+  var cur = null;
+  R.rows.forEach(function (r) {
+    if (r.op !== cur) { cur = r.op; var g = R.ops.filter(function (x) { return x.op === cur; })[0]; h += '<tr class="ciop"><td colspan="' + (nd + 7) + '">' + esc(cur) + ' · ' + g.n + ' xe</td></tr>'; }
+    h += '<tr><td class="cix"><b>' + esc(r.xe) + '</b></td>';
+    for (var i = 0; i < nd; i++) {
+      var v = r.s[i] || '', fut = i >= R.nd, t = esc(r.xe + ' · ' + (i + 1) + '/' + m + ': ' + (fut ? 'chưa tới' : v || 'chưa chấm'));
+      h += '<td class="cid' + (sun[i] ? ' cisun' : '') + '"><i' + (fut ? ' class="cifut"' : v ? ' style="background:' + (CI_COL[v] || CI_COL.khac) + '"' : ' class="cibl"') + ' title="' + t + '">' + (v && v !== 'TR' ? esc(v) : '') + '</i></td>';
+    }
+    var c = r.c;
+    h += '<td class="n">' + c.TR + '</td><td class="n cikh">' + (c.KH || '') + '</td><td class="n civt">' + (c.VT || '') + '</td><td class="n">' + (c.TN || '') + '</td><td class="n">' + (c.LT || '') + '</td><td class="n' + (c.BL ? ' neg' : '') + '">' + (c.BL || '') + '</td></tr>';
+  });
+  return h + '</tbody></table></div></div><div class="foot">Ô xanh = TR (không ghi chữ); ô khác ghi mã trạng thái; di chuột lên ô để xem ngày. Cột Chủ nhật nền nhạt.</div>';
+}
+function ciTopHTML(R, F) {
+  var L = ciTop(R.rows, F.pick, F.top), mx = Math.max.apply(null, L.map(function (r) { return r.v; }).concat([1]));
+  var h = '<section class="lane yellow"><h2>Top xe<br><small>' + ciYmLab(R.ym) + '</small></h2><div><div class="cichl">Trạng thái tính (chọn nhiều):</div><div class="cichips">' +
+    CI_ST.map(function (s) { return '<button class="cichip' + (F.pick.indexOf(s[0]) >= 0 ? ' on' : '') + '" data-ck="' + s[0] + '">' + s[0] + ' · ' + s[1] + '</button>'; }).join('') +
+    '<button class="cichip cipre" data-cp="vt">Vận tải</button><button class="cichip cipre" data-cp="kh">Khách</button></div><div class="cichips">' +
+    [5, 10, 15, 20].map(function (n) { return '<button class="cichip' + (F.top === n ? ' on' : '') + '" data-cn="' + n + '">Top ' + n + '</button>'; }).join('') + '</div>';
+  h += '<div class="card cicard"><div class="scroll"><table class="tbl"><tr><th class="c">#</th><th>Số xe</th><th>Phụ trách</th><th>Số ngày (' + esc(F.pick.join('+')) + ')</th>' +
+    F.pick.map(function (k) { return '<th class="n">' + k + '</th>'; }).join('') + (F.pick.indexOf('TR') < 0 ? '<th class="n">TR</th>' : '') + '</tr>' +
+    L.map(function (r, i) {
+      return '<tr><td class="c">' + (i + 1) + '</td><td><b>' + esc(r.xe) + '</b></td><td>' + esc(r.op) + '</td><td class="bar"><i style="width:' + (100 * r.v / mx).toFixed(1) + '%;background:#F3B6AE"></i><b>' + r.v + '</b></td>' +
+        F.pick.map(function (k) { return '<td class="n">' + (r.c[k] || '') + '</td>'; }).join('') + (F.pick.indexOf('TR') < 0 ? '<td class="n ciz">' + r.c.TR + '</td>' : '') + '</tr>';
+    }).join('') + (L.length ? '' : '<tr><td colspan="9" class="c" style="width:auto">Không có xe nào có ngày ở trạng thái đã chọn</td></tr>') + '</table></div></div>' +
+    '<div class="foot">Mặc định: Vận tải = NS+SC+GT. Chọn TR để xem xe chạy nhiều ngày nhất.</div></div></section>';
+  return h;
+}
+function ciTopBind(pk, F) {
+  var b = document.getElementById('ciBody');
+  b.querySelectorAll('[data-ck]').forEach(function (e) { e.onclick = function () { var k = e.dataset.ck, i = F.pick.indexOf(k); if (i >= 0) { if (F.pick.length > 1) F.pick.splice(i, 1); } else F.pick.push(k); ciBody(pk, F); }; });
+  b.querySelectorAll('[data-cp]').forEach(function (e) { e.onclick = function () { F.pick = CI_ST.filter(function (s) { return s[2] === e.dataset.cp; }).map(function (s) { return s[0]; }); ciBody(pk, F); }; });
+  b.querySelectorAll('[data-cn]').forEach(function (e) { e.onclick = function () { F.top = +e.dataset.cn; ciBody(pk, F); }; });
+}
+
 function renderRaw(el) {
   var dept = S.page.split('/')[0], tabs = tabsFor(S.page, RAW_TABS[dept] || []);
   if (!tabs.length) { el.innerHTML = '<div class="err">Bạn chưa được cấp quyền xem dữ liệu gốc của phòng này.</div>'; return; }
@@ -2392,7 +2596,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"02/12/2026 11:20","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"02/12/2026 12:36","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;

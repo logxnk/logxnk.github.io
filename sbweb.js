@@ -187,6 +187,13 @@
         return Object.assign({}, p.tckt, { canEdit: SBW.level('pkte/cn') >= 2 });
       });
     },
+    /** Check-in page (docs/29): pack 'bcc' (RLS: page pvt/checkin). */
+    webCheckin: function () {
+      return getPacks(['bcc']).then(function (p) {
+        if (!p.bcc) throw err('Chưa có dữ liệu check-in hoặc không có quyền xem.');
+        return p.bcc;
+      });
+    },
     /** Raw ELSA month (docs/27): pack 'raw_<table>_<yyyymm>'; RLS returns it only to users who may see that tab. */
     webRawMonth: function (table, ym) {
       var name = 'raw_' + String(table || '').toLowerCase() + '_' + String(ym || '').replace('-', '');
