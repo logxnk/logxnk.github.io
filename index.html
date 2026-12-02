@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796242891091"></script>
+<script src="sbweb.js?v=1796244417406"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -378,6 +378,7 @@ select.cf-in{width:auto;min-width:120px}
 .dvn{font-size:11.5px;color:var(--sub);margin-top:6px}
 @media (max-width:760px){.dvw{grid-template-columns:1fr}} .tbl tr.key td{background:var(--blue);font-weight:700}
 .tcnote{font-size:11.5px;color:var(--sub);margin-top:6px}
+.rawfrz{font:inherit;font-size:12.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink2)}
 .gup{color:var(--neg)}.gdn{color:var(--pos)}.gasbar input[type=date]{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 .xln th.xk,.xln td.xk{background:var(--priSoft);font-weight:700}
 .xln th,.xln td{padding:6px 7px}.xln th{white-space:normal;vertical-align:bottom;line-height:1.25;min-width:64px}
@@ -1477,10 +1478,11 @@ function vgTabData(el, P) {
         k1(G.dtd[i]), k1(G.cfd[i]), k1(G.dtv[i]), k1(G.cfv[i]), k1(dt), k1(cf), k1(ln), ok && dd ? k1(ln / dd) : '', G.row[i], G.note ? G.note[i] : ''];
     });
     var labels = ['', 'gần nhất của vòng', 'Đi + các chuyến về', '', 'ngày kết thúc chuyến cuối', hd ? 'Ngày đi + Ngày về' : 'đến chuyến mở vòng kế', '', '', 'theo cách tính ngày đang chọn',
-      'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ / ngày', 'dòng chuyến Đi', 'mã đơn (loại cont) các chuyến'];
+      'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ / ngày', 'dòng chuyến Đi', 'Trình (mã KH-loại cont) các chuyến'];
     S.vgG = { key: key, D: { cols: cols, labels: labels, rows: rows }, K: rawKinds(cols, rows), gi: R.idx };
   }
-  var GF = S.vgGF || (S.vgGF = { q: '', f: {}, sort: null, hide: {}, lim: RAW_PAGE });
+  // defaults: Số xe stays in view; the less used columns start hidden (Ẩn / hiện cột brings them back)
+  var GF = S.vgGF || (S.vgGF = { q: '', f: {}, sort: null, hide: { 'Ngày đi': 1, 'Ngày về': 1, 'Dòng QLVT': 1 }, lim: RAW_PAGE, frz: 1 });
   GF.note = 'Mỗi dòng = 1 vòng; mặc định xếp theo Ngày KT cuối, mới nhất trước. Ô tổng phía trên tính theo các dòng đang lọc. Tiền: nghìn đồng.';
   GF.csvName = 'VongXe_' + K.label.replace(/[^0-9A-Za-z]+/g, '_') + '.csv';
   var h = filterBar([KS.nam, KS.kx, KS.tu, KS.den, VM_SPEC, { key: 'st', label: 'Vòng', opts: [['ok', 'Hợp lệ trong kỳ'], ['all', 'Tất cả vòng KT trong kỳ'], ['not', 'Chưa hợp lệ (mọi kỳ)']] }], F);
@@ -2516,7 +2518,8 @@ function rawGrid(body, D, K, F, table, months) {
   var idx = rawApply(rows, K, F), nF = Object.keys(F.f).length, nH = cols.length - vis.length;
   if (F.onIdx) F.onIdx(idx);
   document.getElementById('rawBtns').innerHTML = '<span class="rawst"><b>' + idx.length.toLocaleString('vi-VN') + '</b> / ' + rows.length.toLocaleString('vi-VN') + ' dòng</span>' +
-    '<button class="btn sm" id="rawCols">Cột' + (nH ? ' (ẩn ' + nH + ')' : '') + '</button>' +
+    '<select id="rawFrz" class="rawfrz" title="Cố định các cột đầu khi kéo ngang">' + [0, 1, 2, 3, 4].map(function (k) { return '<option value="' + k + '"' + ((+F.frz || 0) === k ? ' selected' : '') + '>' + (k ? 'Cố định ' + k + ' cột đầu' : 'Không cố định cột') + '</option>'; }).join('') + '</select>' +
+    '<button class="btn sm" id="rawCols">Ẩn / hiện cột' + (nH ? ' (ẩn ' + nH + ')' : '') + '</button>' +
     (nF || F.q || F.sort ? '<button class="btn sm" id="rawClr">Bỏ lọc' + (nF ? ' (' + nF + ')' : '') + '</button>' : '') +
     '<button class="btn sm" id="rawCsv"' + (idx.length ? '' : ' disabled') + '>Tải CSV</button>';
   var h = '<div class="rawwrap"><table class="tbl rawt"><thead><tr><th class="c">#</th>' + vis.map(function (j) {
@@ -2533,7 +2536,9 @@ function rawGrid(body, D, K, F, table, months) {
   if (idx.length > F.lim) h += '<div style="margin-top:8px"><button class="btn sm" id="rawMore">Xem thêm ' + Math.min(RAW_PAGE * 5, idx.length - F.lim).toLocaleString('vi-VN') + ' dòng (đang hiện ' + F.lim.toLocaleString('vi-VN') + ')</button></div>';
   h += '<div class="tcnote" style="margin-top:6px">' + (F.note || 'Nguyên bản ELSA (file API_VT_KT, tab ' + esc(table) + '): dòng tên trường + dòng giải thích; tháng theo ' + esc(RAW_DATE[table] || 'ngày') + '.') + ' Bấm tên cột để sắp xếp, ▾ để lọc.</div>';
   body.innerHTML = (F.warn || '') + h;
+  rawFreeze(body.querySelector('.rawt'), +F.frz || 0);
   var redraw = function () { rawGrid(body, D, K, F, table, months); };
+  document.getElementById('rawFrz').onchange = function (e) { F.frz = +e.target.value; redraw(); };
   body.querySelectorAll('[data-so]').forEach(function (s) { s.onclick = function () { var j = +s.dataset.so; F.sort = F.sort && F.sort.j === j ? (F.sort.dir > 0 ? { j: j, dir: -1 } : null) : { j: j, dir: 1 }; redraw(); }; });
   body.querySelectorAll('[data-fj]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); rawPop(b, +b.dataset.fj, D, K, F, redraw); }; });
   var more = document.getElementById('rawMore'); if (more) more.onclick = function () { F.lim += RAW_PAGE * 5; redraw(); };
@@ -2545,6 +2550,18 @@ function rawGrid(body, D, K, F, table, months) {
     a.download = F.csvName || table + '_' + months[0] + (months.length > 1 ? '_' + months[months.length - 1] : '') + '.csv';
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   };
+}
+/** Keep the # column + the first k visible data columns in view while scrolling sideways (sticky left, offsets from the header widths). */
+function rawFreeze(tb, k) {
+  if (!tb || !k) return;
+  var hr = tb.tHead && tb.tHead.rows[0]; if (!hr) return;
+  var n = Math.min(k + 1, hr.cells.length), left = [], x = 0, i;
+  for (i = 0; i < n; i++) { left.push(x); x += hr.cells[i].offsetWidth; }
+  for (var r = 0; r < tb.rows.length; r++) for (i = 1; i < n; i++) {
+    var c = tb.rows[r].cells[i]; if (!c) continue;
+    c.style.position = 'sticky'; c.style.left = left[i] + 'px'; c.style.zIndex = r === 0 ? 3 : 1; c.style.background = 'var(--card)';
+    if (i === n - 1) c.style.boxShadow = '2px 0 0 var(--line)';
+  }
 }
 var RAW_DATE = { QLVT: 'DEPARTURE_YMD (ngày đi)', QLKT: 'RE_REQUESTDATE (ngày yêu cầu)', BCC: 'CHK_YMD (ngày check-in)' };
 function rawPopBox(anchor, html) {
@@ -2855,7 +2872,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"03/12/2026 03:21","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"03/12/2026 03:46","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
