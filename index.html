@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796241129295"></script>
+<script src="sbweb.js?v=1796242891091"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -378,6 +378,7 @@ select.cf-in{width:auto;min-width:120px}
 .dvn{font-size:11.5px;color:var(--sub);margin-top:6px}
 @media (max-width:760px){.dvw{grid-template-columns:1fr}} .tbl tr.key td{background:var(--blue);font-weight:700}
 .tcnote{font-size:11.5px;color:var(--sub);margin-top:6px}
+.gup{color:var(--neg)}.gdn{color:var(--pos)}.gasbar input[type=date]{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 .xln th.xk,.xln td.xk{background:var(--priSoft);font-weight:700}
 .xln th,.xln td{padding:6px 7px}.xln th{white-space:normal;vertical-align:bottom;line-height:1.25;min-width:64px}
 .xln .st{min-width:0;max-width:none;white-space:nowrap}.xln td.lx{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2142,8 +2143,140 @@ function rawJoin(parts) {
 }
 // </rawcalc>
 
+/* ========================== GIÁ DẦU (tab of Dữ liệu gốc, Phòng Vận tải; docs/31) ========================== */
+// <gascalc>
+/** Diesel price steps: rows = [['yyyy-mm-dd HH:mm', V1, V2]] sorted by time (thousand đ / litre); a price holds until the next row.
+ *  gasRange(rows, from, to) for days 'yyyy-mm-dd' (inclusive): start = price in effect when the period opens (last change before
+ *  `from`, else the first change inside), end = price in effect at the end of `to`; changes = rows dated from..to;
+ *  avg = mean of the end-of-day price over the days of the period that have a price; hi / lo = highest / lowest of those day prices. */
+var GasCalc = (function () {
+  function dn(s) { var p = String(s).slice(0, 10).split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
+  function ds(n) { var t = new Date(n * 864e5); return t.getUTCFullYear() + '-' + ('0' + (t.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + t.getUTCDate()).slice(-2); }
+  function num(v) { return v === '' || v === null || v === undefined || !isFinite(Number(v)) ? null : Number(v); }
+  function gasRange(rows, from, to) {
+    rows = (rows || []).filter(function (r) { return r && r[0] && num(r[1]) !== null; });
+    var a = dn(from), b = dn(to), before = null, inR = [], i;
+    for (i = 0; i < rows.length; i++) { var d = dn(rows[i][0]); if (d < a) before = i; else if (d <= b) inR.push(i); }
+    var startI = before !== null ? before : (inR.length ? inR[0] : null);
+    var endI = inR.length ? inR[inR.length - 1] : before;
+    function side(k) {
+      var o = { start: null, end: null, diff: null, pct: null, avg: null, hi: null, hiD: '', lo: null, loD: '', up: 0, down: 0 };
+      if (startI === null) return o;
+      var upTo = function (i) { for (; i >= 0; i--) { var v = num(rows[i][k]); if (v !== null) return v; } return null; };   // blank cell keeps the previous price
+      o.start = upTo(startI); o.end = upTo(endI);
+      if (o.start !== null && o.end !== null) { o.diff = Math.round((o.end - o.start) * 1000) / 1000; o.pct = o.start ? o.end / o.start - 1 : null; }
+      // day prices (end of day) over the period
+      var j = before === null ? -1 : before, cur = before === null ? null : num(rows[before][k]), s = 0, n = 0;
+      for (var d = a; d <= b; d++) {
+        while (j + 1 < rows.length && dn(rows[j + 1][0]) <= d) { j++; var v = num(rows[j][k]); if (v !== null) cur = v; }
+        if (cur === null) continue;
+        s += cur; n++;
+        if (o.hi === null || cur > o.hi) { o.hi = cur; o.hiD = ds(d); }
+        if (o.lo === null || cur < o.lo) { o.lo = cur; o.loD = ds(d); }
+      }
+      o.avg = n ? s / n : null;
+      inR.forEach(function (ix) { if (ix === 0) return; var p = num(rows[ix - 1][k]), v = num(rows[ix][k]); if (p === null || v === null) return; if (v > p) o.up++; else if (v < p) o.down++; });
+      return o;
+    }
+    // table rows: changes inside the period, with the change from the previous row and the days the price held (to the next row or today = b)
+    var list = inR.map(function (ix) {
+      var r = rows[ix], p = ix > 0 ? rows[ix - 1] : null, nx = ix + 1 < rows.length ? dn(rows[ix + 1][0]) : null, v1 = num(r[1]), v2 = num(r[2]);
+      var p1 = p ? num(p[1]) : null, p2 = p ? num(p[2]) : null;
+      return { t: r[0], v1: v1, v2: v2, d1: p1 !== null && v1 !== null ? v1 - p1 : null, d2: p2 !== null && v2 !== null ? v2 - p2 : null,
+        r1: p1 ? v1 / p1 - 1 : null, r2: p2 && v2 !== null ? v2 / p2 - 1 : null, gap: v1 !== null && v2 !== null ? v2 - v1 : null,
+        days: (nx !== null ? Math.min(nx, b + 1) : b + 1) - dn(r[0]) };
+    });
+    // chart points: opening price at `from` (when it comes from before the period), every change, closing point at `to`
+    var pts = [];
+    if (before !== null) pts.push({ t: ds(a), v1: num(rows[before][1]), v2: num(rows[before][2]), open: true });
+    inR.forEach(function (ix) { pts.push({ t: rows[ix][0].slice(0, 10), v1: num(rows[ix][1]), v2: num(rows[ix][2]) }); });
+    if (pts.length && pts[pts.length - 1].t < ds(b)) { var l = pts[pts.length - 1]; pts.push({ t: ds(b), v1: l.v1, v2: l.v2, close: true }); }
+    return { from: ds(a), to: ds(b), n: inR.length, v1: side(1), v2: side(2), list: list, pts: pts, first: rows.length ? rows[0][0].slice(0, 10) : '', last: rows.length ? rows[rows.length - 1][0].slice(0, 10) : '' };
+  }
+  return { gasRange: gasRange, dn: dn, ds: ds };
+})();
+// </gascalc>
+
+/** Giá dầu tab: period filter (month / year / from–to / all), tiles per zone, stepped line chart with the price at every change, table. */
+function rawGas(body, P) {
+  var rows = (P && P.gas) || [], C = GasCalc;
+  if (!rows.length) { body.innerHTML = '<div class="hqwarn">Chưa có dữ liệu giá dầu trên bản web (sheet Gas_Price của file báo cáo; dữ liệu được đẩy lên sau lần cập nhật báo cáo kế tiếp).</div>'; return; }
+  var today = PVTCalc.ymd(P.today), td = today.y + '-' + pad2(today.m) + '-' + pad2(today.d), ys = {};
+  rows.forEach(function (r) { ys[+r[0].slice(0, 4)] = 1; }); ys[today.y] = 1; ys = Object.keys(ys).map(Number).sort();
+  var F = S.gasF || (S.gasF = store('F_gas') || {});
+  if (['thang', 'nam', 'khoang', 'all'].indexOf(F.mode) < 0) F.mode = 'nam';
+  if (ys.indexOf(+F.y) < 0) F.y = today.y; if (!(+F.m >= 1 && +F.m <= 12)) F.m = today.m;
+  if (!F.tu) F.tu = (today.y - 1) + '-' + pad2(today.m) + '-' + pad2(today.d); if (!F.den) F.den = td;
+  var from, to;
+  if (F.mode === 'thang') { from = F.y + '-' + pad2(F.m) + '-01'; to = C.ds(C.dn(+F.m === 12 ? (+F.y + 1) + '-01-01' : F.y + '-' + pad2(+F.m + 1) + '-01') - 1); }
+  else if (F.mode === 'nam') { from = F.y + '-01-01'; to = F.y + '-12-31'; }
+  else if (F.mode === 'all') { from = rows[0][0].slice(0, 10); to = td; }
+  else { from = F.tu <= F.den ? F.tu : F.den; to = F.tu <= F.den ? F.den : F.tu; }
+  if (to > td) to = td; if (from > to) from = to;
+  var R = C.gasRange(rows, from, to), f3 = function (v) { return v === null ? '—' : Number(v).toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 3 }); };
+  var sg = function (v, p) { return v === null ? '—' : (v > 0 ? '+' : '') + (p ? (v * 100).toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%' : f3(v)); };
+  var dd = function (s) { return s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : ''; };
+  var sel = function (id, opts, v) { return '<select id="' + id + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(o[0]) === String(v) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
+  var h = '<div class="filters gasbar"><div class="f"><label>Xem theo</label>' + sel('gMode', [['thang', 'Tháng'], ['nam', 'Năm'], ['khoang', 'Từ ngày – đến ngày'], ['all', 'Toàn bộ']], F.mode) + '</div>';
+  if (F.mode === 'thang' || F.mode === 'nam') h += '<div class="f"><label>Năm</label>' + sel('gY', ys.map(function (y) { return [y, y]; }), F.y) + '</div>';
+  if (F.mode === 'thang') h += '<div class="f"><label>Tháng</label>' + sel('gM', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (m) { return [m, 'Tháng ' + m]; }), F.m) + '</div>';
+  if (F.mode === 'khoang') h += '<div class="f"><label>Từ ngày</label><input id="gTu" type="date" value="' + esc(F.tu) + '"></div><div class="f"><label>Đến ngày</label><input id="gDen" type="date" value="' + esc(F.den) + '"></div>';
+  h += '</div>';
+  h += '<div class="banner"><span>Giá dầu diesel · ' + dd(R.from) + ' → ' + dd(R.to) + '</span><span>' + R.n + ' lần điều chỉnh trong kỳ</span><span>Dữ liệu ' + dd(R.first) + ' → ' + dd(R.last) + '</span><span>Đơn vị: nghìn đ / lít</span></div>';
+  function lane(k, name, cls) {
+    var o = R[k], per1k = o.diff === null ? '' : '≈ ' + (o.diff > 0 ? '+' : '') + fmt.i(Math.round(o.diff * 1000)) + ' nghìn đ / 1.000 lít';
+    return tilesHTML([
+      ['Giá đầu kỳ', f3(o.start), dd(R.from)], ['Giá cuối kỳ', f3(o.end), dd(R.to)],
+      ['Biến động', sg(o.diff), sg(o.pct, true) + ' so với đầu kỳ', o.diff > 0, per1k],
+      ['Giá BQ theo ngày', f3(o.avg === null ? null : Math.round(o.avg * 1000) / 1000), 'bình quân các ngày trong kỳ'],
+      ['Cao nhất', f3(o.hi), o.hiD ? 'ngày ' + dd(o.hiD) : ''], ['Thấp nhất', f3(o.lo), o.loD ? 'ngày ' + dd(o.loD) : ''],
+      ['Số lần tăng / giảm', o.up + ' / ' + o.down, 'trong ' + R.n + ' lần điều chỉnh']], cls, name);
+  }
+  h += lane('v1', 'Vùng 1 (V1)', 'blue') + lane('v2', 'Vùng 2 (V2)', 'green');
+  h += '<div class="card" style="margin-top:12px"><h3>Giá dầu theo mốc điều chỉnh (nghìn đ / lít)</h3><div class="chart" style="height:340px"><canvas id="gasC"></canvas></div>' +
+    '<div class="note">Đường bậc thang: giá giữ nguyên đến mốc điều chỉnh kế tiếp. Số trên điểm = giá tại mốc (V2 phía trên, V1 phía dưới). Trục ngang theo ngày.</div></div>';
+  var t = '<div class="card pl" style="margin-top:12px"><h3>Chi tiết các lần điều chỉnh · ' + R.n + ' mốc</h3><div class="tbox"><table class="tbl pltbl gastbl"><thead><tr><th class="n">#</th><th>Ngày</th><th>Giờ</th><th class="n">V1</th><th class="n">± V1</th><th class="n">% V1</th><th class="n">V2</th><th class="n">± V2</th><th class="n">% V2</th><th class="n">V2 − V1</th><th class="n">Số ngày áp dụng</th></tr></thead><tbody>';
+  var cl = function (v) { return v > 0 ? ' class="n gup"' : v < 0 ? ' class="n gdn"' : ' class="n"'; };
+  R.list.slice().reverse().forEach(function (r, i) {
+    t += '<tr><td class="n">' + (R.list.length - i) + '</td><td>' + esc(dd(r.t.slice(0, 10))) + '</td><td>' + esc(r.t.slice(11, 16)) + '</td><td class="n"><b>' + f3(r.v1) + '</b></td><td' + cl(r.d1) + '>' + sg(r.d1) + '</td><td' + cl(r.r1) + '>' + sg(r.r1, true) +
+      '</td><td class="n"><b>' + f3(r.v2) + '</b></td><td' + cl(r.d2) + '>' + sg(r.d2) + '</td><td' + cl(r.r2) + '>' + sg(r.r2, true) + '</td><td class="n">' + f3(r.gap) + '</td><td class="n">' + r.days + '</td></tr>';
+  });
+  if (!R.list.length) t += '<tr><td colspan="11">Không có lần điều chỉnh nào trong kỳ' + (R.v1.start !== null ? ' — giá áp dụng cả kỳ: V1 ' + f3(R.v1.start) + ', V2 ' + f3(R.v2.start) : '') + '.</td></tr>';
+  h += t + '</tbody></table></div><div class="tcnote" style="margin-top:6px">Nguồn: sheet Gas_Price của file báo cáo BC_VT_KT (tự cập nhật hằng ngày). ± và % so với mốc liền trước. Số ngày áp dụng = đến mốc kế tiếp hoặc hết kỳ. Biến động / 1.000 lít = chênh giá cuối kỳ so với đầu kỳ × 1.000 lít.</div></div>';
+  body.innerHTML = h;
+  var save = function () { store('F_gas', F); render(); };
+  var on = function (id, k) { var e = document.getElementById(id); if (e) e.onchange = function () { F[k] = e.value; save(); }; };
+  on('gMode', 'mode'); on('gY', 'y'); on('gM', 'm'); on('gTu', 'tu'); on('gDen', 'den');
+  if (typeof Chart === 'undefined' || !R.pts.length) return;
+  var multiY = R.from.slice(0, 4) !== R.to.slice(0, 4), xs = R.pts.map(function (p) { return C.dn(p.t); });   // linear day axis: gaps follow real time
+  var dLab = function (v) { var t = C.ds(Math.round(v)); return t.slice(8, 10) + '/' + t.slice(5, 7) + (multiY ? '/' + t.slice(2, 4) : ''); };
+  var many = R.pts.length > 40;
+  var ptLabels = { id: 'gasLabels', afterDatasetsDraw: function (ch) {
+    var ctx = ch.ctx; ctx.save(); ctx.font = '600 10px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif');
+    ch.data.datasets.forEach(function (ds, di) {
+      var meta = ch.getDatasetMeta(di); if (meta.hidden) return;
+      meta.data.forEach(function (el, i) {
+        var p = R.pts[i], prev = i ? R.pts[i - 1] : null, v = ds.data[i] ? ds.data[i].y : null;
+        if (v === null || p.close || (prev && prev[di ? 'v2' : 'v1'] === v && !p.open)) return;   // label only where the price changes
+        if (many && i % 2) return;
+        ctx.fillStyle = ds.borderColor; ctx.textAlign = 'center'; ctx.textBaseline = di ? 'bottom' : 'top';
+        ctx.fillText(Number(v).toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), el.x, el.y + (di ? -6 : 6));
+      });
+    });
+    ctx.restore();
+  } };
+  var o = baseOpts({ legend: true }); o.layout.padding = { top: 18, right: 12, bottom: 4, left: 4 };
+  o.scales.y.grace = '8%'; o.scales.x = Object.assign({}, o.scales.x, { type: 'linear', min: xs[0], max: xs[xs.length - 1], ticks: Object.assign({}, o.scales.x.ticks, { callback: dLab, maxTicksLimit: 14 }) });
+  o.plugins.tooltip.callbacks.title = function (it) { return it.length ? dLab(it[0].parsed.x) : ''; }; o.plugins.tooltip.callbacks.label = function (c) { return c.dataset.label + ': ' + Number(c.parsed.y).toLocaleString('vi-VN', { minimumFractionDigits: 2 }) + ' nghìn đ/lít'; };
+  S.charts.push(new Chart(document.getElementById('gasC'), { type: 'line', plugins: [ptLabels],
+    data: { datasets: [
+      { label: 'V1 (vùng 1)', data: R.pts.map(function (p, i) { return { x: xs[i], y: p.v1 }; }), borderColor: '#2E6E8E', backgroundColor: '#2E6E8E', stepped: 'after', borderWidth: 2, pointRadius: R.pts.map(function (p) { return p.close ? 0 : 3; }) },
+      { label: 'V2 (vùng 2)', data: R.pts.map(function (p, i) { return { x: xs[i], y: p.v2 }; }), borderColor: '#EB6834', backgroundColor: '#EB6834', stepped: 'after', borderWidth: 2, pointRadius: R.pts.map(function (p) { return p.close ? 0 : 3; }) }] },
+    options: o }));
+}
+
 /** Raw data page per department: ELSA tables as loaded (row 1 names, row 2 explanations), filters like Google Sheets. */
-var RAW_TABS = { pvt: [['qlvt', 'Chuyến xe (QLVT)', 'QLVT'], ['bcc', 'Xe check-in (BCC)', 'BCC']], pkt: [['qlkt', 'Sửa chữa (QLKT)', 'QLKT']] };
+var RAW_TABS = { pvt: [['qlvt', 'Chuyến xe (QLVT)', 'QLVT'], ['bcc', 'Xe check-in (BCC)', 'BCC'], ['giadau', 'Giá dầu', 'GAS']], pkt: [['qlkt', 'Sửa chữa (QLKT)', 'QLKT']] };
 var RAW_FROM = '2024-12', RAW_MAX_MONTHS = 6, RAW_PAGE = 200;
 function rawNowYm() { var t = new Date(Date.now() + 7 * 3600e3); return t.getUTCFullYear() + '-' + ('0' + (t.getUTCMonth() + 1)).slice(-2); }
 function rawFmt(v, kind) {
@@ -2335,13 +2468,18 @@ function ciTopBind(pk, F) {
   b.querySelectorAll('[data-cn]').forEach(function (e) { e.onclick = function () { F.top = +e.dataset.cn; ciBody(pk, F); }; });
 }
 
-function renderRaw(el) {
+function renderRaw(el, P) {
   var dept = S.page.split('/')[0], tabs = tabsFor(S.page, RAW_TABS[dept] || []);
   if (!tabs.length) { el.innerHTML = '<div class="err">Bạn chưa được cấp quyền xem dữ liệu gốc của phòng này.</div>'; return; }
   S.rawF = S.rawF || {}; S.rawD = S.rawD || {};
   var now = rawNowYm(), F = S.rawF[dept] || (S.rawF[dept] = { tab: tabs[0][0], from: now, to: now, q: '', f: {}, sort: null, hide: {}, lim: RAW_PAGE });
   if (!tabs.some(function (t) { return t[0] === F.tab; })) F.tab = tabs[0][0];
   var tb = tabs.filter(function (t) { return t[0] === F.tab; })[0], table = tb[2];
+  if (tb[0] === 'giadau') {   // diesel prices come with the main pack (no monthly raw pack)
+    el.innerHTML = '<div class="tctabs" role="tablist">' + tabs.map(function (t) { return '<button role="tab" data-rt="' + t[0] + '" class="' + (F.tab === t[0] ? 'on' : '') + '">' + esc(t[1]) + '</button>'; }).join('') + '</div><div id="rawBody"></div>';
+    el.querySelectorAll('[data-rt]').forEach(function (b) { b.onclick = function () { F.tab = b.dataset.rt; F.f = {}; F.sort = null; F.hide = {}; F.lim = RAW_PAGE; render(); }; });
+    rawGas(document.getElementById('rawBody'), P || S.pack); return;
+  }
   var months = rawMonths(F.from <= F.to ? F.from : F.to, F.to >= F.from ? F.to : F.from).slice(-RAW_MAX_MONTHS);
   var missing = months.filter(function (ym) { return !S.rawD[table + ym]; });
   var allM = rawMonths(RAW_FROM, now).reverse();
@@ -2717,7 +2855,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"03/12/2026 02:52","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"03/12/2026 03:21","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
