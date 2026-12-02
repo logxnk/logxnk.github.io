@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796236746985"></script>
+<script src="sbweb.js?v=1796239797481"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1343,7 +1343,7 @@ var VM_SPEC = { key: 'vm', label: 'Ngày vòng', opts: [['hd', 'Ngày vòng (the
 function vgF(P) {
   var ys = yearsPlus(P), saved = store('F_vong2') || {}, upd0 = PVTCalc.maxLE(P.vg ? P.vg.end : [], P.today), y0 = upd0 !== null ? PVTCalc.ymd(upd0).y : ys[ys.length - 1];
   return S.F.vong || (S.F.vong = { nam: ys.indexOf(+saved.nam) >= 0 ? +saved.nam : y0, kx: PVTCalc.KYXEM.indexOf(saved.kx) >= 0 ? saved.kx : 'Cả năm',
-    tu: saved.tu || y0 + '-01', den: saved.den || y0 + '-12', vm: saved.vm === 'ck' ? 'ck' : 'hd', min: +saved.min || 10, xe: saved.xe || '', ty: saved.ty || '', st: saved.st || 'ok',
+    tu: saved.tu || y0 + '-01', den: saved.den || y0 + '-12', vm: saved.vm === 'ck' ? 'ck' : 'hd', min: +saved.min || 3, xe: saved.xe || '', ty: saved.ty || '', st: saved.st || 'ok',
     xs: ['all', 'top', 'bot'].indexOf(saved.xs) >= 0 ? saved.xs : 'all', xn: [5, 10, 15, 20].indexOf(+saved.xn) >= 0 ? +saved.xn : 10, xc: XE_CRIT[saved.xc] ? saved.xc : 'lnn' });
 }
 function vgNone(el) { el.innerHTML = '<div class="soonbox"><b>Chưa có dữ liệu vòng xe</b>Trong file báo cáo BC_VT_KT chạy <b style="display:inline;font-size:inherit">taoSheetVong</b> (hoặc Cập nhật báo cáo) để tạo sheet vòng xe, rồi bấm Làm mới.</div>'; }
@@ -2702,7 +2702,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"03/12/2026 01:39","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"03/12/2026 02:29","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
