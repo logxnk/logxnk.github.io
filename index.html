@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796189775301"></script>
+<script src="sbweb.js?v=1796235198736"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -375,7 +375,8 @@ select.cf-in{width:auto;min-width:120px}
 .dvu .ur{display:flex;justify-content:space-between;border-top:1px solid var(--line2);padding:5px 0;font-size:13px}.dvu .neg{color:var(--neg)}
 .dvn{font-size:11.5px;color:var(--sub);margin-top:6px}
 @media (max-width:760px){.dvw{grid-template-columns:1fr}} .tbl tr.key td{background:var(--blue);font-weight:700}
-.tcnote{font-size:11.5px;color:var(--sub);margin-top:6px}</style>
+.tcnote{font-size:11.5px;color:var(--sub);margin-top:6px}
+.xln th.xk,.xln td.xk{background:var(--priSoft);font-weight:700}</style>
 </head>
 <body>
 <header class="top">
@@ -759,7 +760,52 @@ var PVTCalc = (function () {
     s.dt = s.dtd + s.dtv; s.cf = s.cfd + s.cfv; s.ln = s.dt - s.cf; s.lnd = div(s.ln, s.d); s.lndt = div(s.ln, s.dt);
     return { K: K, upd: upd, hd: hd, idx: idx, sum: s };
   }
-  return { vtMonths: vtMonths, scMonths: scMonths, dashVT: dashVT, dashKT: dashKT, pl: pl, bcRoute: bcRoute, bcPT: bcPT, vong: vong, vongRows: vongRows, monthList: monthList, tbMonth: tbMonth, kyXem: kyXem, curMonth: curMonth, years: years, KYXEM: KYXEM, LOAI: LOAI, LOAI_TT: LOAI_TT, LOAI_PB: LOAI_PB, ymd: ymd, maxLE: maxLE, div: div };
+  /** LN theo xe (docs/30), period by delivery day (calendar months).
+   *  LN gộp trước SCPS = DT − CP TT (dầu + VETC + lương + khác); CF SCPS = direct repair cost (types LOAI_TT, Ngày công nợ in period,
+   *  by accounting vehicle); LN gộp sau SCPS = LN gộp − CF SCPS; CF cố định = rate × ngày (CauHinh) per vehicle per month with ≥ 1
+   *  delivered order — a whole month, not prorated; LN net = LN gộp sau SCPS − CF cố định.
+   *  F = {nam, kx, tu, den}. Returns {K, upd, rows (by LN net desc), tot, scFree (repair cost not matched to a vehicle row)}. */
+  function xeLN(P, F) {
+    var vt = P.vt, D = P.dict, cfg = P.cfg || {}, upd = maxLE(vt.tra, P.today), K = kyXem(F.kx, F, false, upd), X = {}, i;
+    var norm = function (s) { return String(s === null || s === undefined ? '' : s).toUpperCase().replace(/[^0-9A-Z]/g, ''); };
+    var row = function (key, name) {
+      return X[key] || (X[key] = { xe: name, lai: '', laiD: -1, n: 0, dt: 0, cp: 0, dau: 0, vetc: 0, luong: 0, khac: 0, sc: 0, cfcd: 0, mo: {} });
+    };
+    for (i = 0; i < vt.tra.length; i++) {
+      var d = vt.tra[i]; if (!inR(d, K) || vt.xe[i] < 0) continue;
+      var r = row(norm(D.xe[vt.xe[i]]), D.xe[vt.xe[i]]);
+      r.n++; r.dt += vt.dt[i]; r.dau += vt.dau[i]; r.vetc += vt.vetc[i]; r.luong += vt.luong[i]; r.khac += vt.khac[i];
+      if (d >= r.laiD) { r.laiD = d; r.lai = D.lai[vt.lai[i]] || ''; }
+      var o = ymd(d); r.mo[o.y * 12 + o.m - 1] = [o.y, o.m];
+    }
+    // repairs: summed vt pack (scx) or full pack (sc with ht)
+    var S = P.scx, tt = {}, scFree = 0;
+    LOAI_TT.forEach(function (l) { tt[l] = 1; });
+    if (!S && P.sc && P.sc.ht) S = { cn: P.sc.cn, h: P.sc.ht, loai: P.sc.loai, cp: P.sc.cp, pb: P.sc.pb, ht: D.ht };
+    if (S) for (i = 0; i < S.cn.length; i++) {
+      if ((S.pb && S.pb[i]) || !inR(S.cn[i], K) || !tt[D.loai[S.loai[i]]]) continue;
+      var k = norm(S.h[i] === null || S.h[i] === undefined ? '' : (S.ht || [])[S.h[i]]);
+      if (k && X[k]) X[k].sc += S.cp[i]; else scFree += S.cp[i];
+    }
+    var rows = Object.keys(X).map(function (k) {
+      var r = X[k];
+      Object.keys(r.mo).forEach(function (m) { var a = r.mo[m]; r.cfcd += (((cfg.rate || {})[a[0]] || [])[a[1] - 1] || 0) * (cfg.ngay || 0) * 1000; });
+      r.nMo = Object.keys(r.mo).length; delete r.mo; delete r.laiD;
+      r.cp = r.dau + r.vetc + r.luong + r.khac; r.lng = r.dt - r.cp; r.lng2 = r.lng - r.sc; r.lnn = r.lng2 - r.cfcd;
+      return r;
+    }).sort(function (a, b) { return b.lnn - a.lnn || (a.xe < b.xe ? -1 : 1); });
+    var tot = { n: 0, dt: 0, cp: 0, dau: 0, sc: 0, cfcd: 0, lng: 0, lng2: 0, lnn: 0, nMo: 0 };
+    rows.forEach(function (r) { Object.keys(tot).forEach(function (k2) { tot[k2] += r[k2]; }); });
+    return { K: K, upd: upd, rows: rows, tot: tot, scFree: scFree, noSc: !S };
+  }
+  /** Top / bottom N rows by a key (all = every row, by the key desc). */
+  function xePick(rows, key, mode, n) {
+    var s = rows.slice().sort(function (a, b) { return (b[key] - a[key]) || (a.xe < b.xe ? -1 : 1); });
+    if (mode === 'top') return s.slice(0, n);
+    if (mode === 'bot') return s.reverse().slice(0, n);
+    return s;
+  }
+  return { xeLN: xeLN, xePick: xePick, vtMonths: vtMonths, scMonths: scMonths, dashVT: dashVT, dashKT: dashKT, pl: pl, bcRoute: bcRoute, bcPT: bcPT, vong: vong, vongRows: vongRows, monthList: monthList, tbMonth: tbMonth, kyXem: kyXem, curMonth: curMonth, years: years, KYXEM: KYXEM, LOAI: LOAI, LOAI_TT: LOAI_TT, LOAI_PB: LOAI_PB, ymd: ymd, maxLE: maxLE, div: div };
 })();
 if (typeof module !== 'undefined') module.exports = PVTCalc;
 // </calc> ====================================================================================
@@ -799,7 +845,6 @@ var MODULES = [
     { id: 'pl', name: 'P&L tháng / kỳ chốt', icon: 'chart', render: renderPL },
     { id: 'bc14', name: 'BC1–4 Theo tuyến', icon: 'table', render: renderBC14 },
     { id: 'vongpt', name: 'Phân tích vòng xe', icon: 'loop', render: renderVongPT },
-    { id: 'vongdata', name: 'Dữ liệu vòng xe', icon: 'list', render: renderVongData },
     { id: 'hqvt', name: 'Hiệu quả VT', icon: 'route', render: function (el, P) { if (typeof renderHQVT === 'function') renderHQVT(el, P); else el.innerHTML = '<div class="err">Thiếu HqvtUi.html.</div>'; } },
     { id: 'csvt', name: 'Chính sách VT', icon: 'gear', render: function (el, P) { if (typeof renderCSVT === 'function') renderCSVT(el, P); } },
     { id: 'checkin', name: 'Check-in xe', icon: 'check', render: renderCheckin },
@@ -1208,7 +1253,7 @@ function bindChips(el, F, storeKey) {
   });
 }
 function offTxt(off, all) { if (!off || !off.length) return 'tất cả'; return all.filter(function (x) { return off.indexOf(x) < 0; }).map(function (x) { return x === 'KHAC' ? 'Khác' : x; }).join(', '); }
-var NUMK = { nam: 1, chot: 1, mode: 1, zero: 1, min: 1 };
+var NUMK = { nam: 1, chot: 1, mode: 1, zero: 1, min: 1, xn: 1 };
 function bindFilters(el, F, key) {
   el.querySelectorAll('.filters select').forEach(function (s) {
     s.onchange = function () {
@@ -1294,12 +1339,13 @@ var VM_SPEC = { key: 'vm', label: 'Ngày vòng', opts: [['hd', 'Ngày vòng (the
 function vgF(P) {
   var ys = yearsPlus(P), saved = store('F_vong2') || {}, upd0 = PVTCalc.maxLE(P.vg ? P.vg.end : [], P.today), y0 = upd0 !== null ? PVTCalc.ymd(upd0).y : ys[ys.length - 1];
   return S.F.vong || (S.F.vong = { nam: ys.indexOf(+saved.nam) >= 0 ? +saved.nam : y0, kx: PVTCalc.KYXEM.indexOf(saved.kx) >= 0 ? saved.kx : 'Cả năm',
-    tu: saved.tu || y0 + '-01', den: saved.den || y0 + '-12', vm: saved.vm === 'ck' ? 'ck' : 'hd', min: +saved.min || 10, xe: saved.xe || '', ty: saved.ty || '', st: saved.st || 'ok' });
+    tu: saved.tu || y0 + '-01', den: saved.den || y0 + '-12', vm: saved.vm === 'ck' ? 'ck' : 'hd', min: +saved.min || 10, xe: saved.xe || '', ty: saved.ty || '', st: saved.st || 'ok',
+    xs: ['all', 'top', 'bot'].indexOf(saved.xs) >= 0 ? saved.xs : 'all', xn: [5, 10, 15, 20].indexOf(+saved.xn) >= 0 ? +saved.xn : 10, xc: XE_CRIT[saved.xc] ? saved.xc : 'lnn' });
 }
 function vgNone(el) { el.innerHTML = '<div class="soonbox"><b>Chưa có dữ liệu vòng xe</b>Trong file báo cáo BC_VT_KT chạy <b style="display:inline;font-size:inherit">taoSheetVong</b> (hoặc Cập nhật báo cáo) để tạo sheet vòng xe, rồi bấm Làm mới.</div>'; }
 function barCell(v, mx, color, f) { return '<td class="bar"><i style="width:' + (mx ? 100 * Math.max(0, v) / mx : 0).toFixed(1) + '%;background:' + color + '"></i><b>' + (f || fmt.k)(v) + '</b></td>'; }
 
-function renderVongPT(el, P) {
+function vgTabPT(el, P) {
   if (!P.vg || !P.vg.end.length) return vgNone(el);
   var ys = yearsPlus(P), F = vgF(P), KS = kySpec(F, ys), R = PVTCalc.vong(P, F), K = R.K, T = R.tot, div = PVTCalc.div;
   var h = filterBar([KS.nam, KS.kx, KS.tu, KS.den, VM_SPEC, { key: 'min', label: 'Số vòng tối thiểu / loại', opts: [1, 2, 3, 5, 10, 20] }], F);
@@ -1349,35 +1395,90 @@ function renderVongPT(el, P) {
   bar('v3', low.map(function (x) { return x.xe; }), [['LN gộp / ngày', low.map(function (x) { return k1(x.lnd); }), '#EB6834']], { horiz: true });
 }
 
-var VG_MAXROWS = 400;
-function renderVongData(el, P) {
+/** Phân tích vòng xe (docs/30): 3 tabs sharing the period filters — round analysis, LN per vehicle, round data with column filters. */
+var VG_TABS = [['pt', 'Phân tích vòng'], ['xe', 'LN theo xe'], ['data', 'Dữ liệu vòng xe']];
+var XE_CRIT = { dt: 'Doanh thu', lng: 'LN gộp trước SCPS', lng2: 'LN gộp sau SCPS', lnn: 'LN net' };
+function renderVongPT(el, P) {
+  var tab = S.vgTab || store('vongTab') || 'pt'; if (!VG_TABS.some(function (t) { return t[0] === tab; })) tab = 'pt'; S.vgTab = tab;
+  el.innerHTML = '<div class="tctabs" role="tablist">' + VG_TABS.map(function (t) { return '<button role="tab" data-vt="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div><div id="vgBody"></div>';
+  el.querySelectorAll('[data-vt]').forEach(function (b) { b.onclick = function () { S.vgTab = b.dataset.vt; store('vongTab', S.vgTab); render(); }; });
+  var body = document.getElementById('vgBody');
+  if (tab === 'xe') vgTabXe(body, P); else if (tab === 'data') vgTabData(body, P); else vgTabPT(body, P);
+}
+
+/** Tab LN theo xe: DT → LN gộp trước SCPS → CF SCPS → LN gộp sau SCPS → CF cố định → LN net, every vehicle or top / bottom N. */
+function vgTabXe(el, P) {
+  var ys = yearsPlus(P), F = vgF(P), KS = kySpec(F, ys), R = PVTCalc.xeLN(P, F), K = R.K, div = PVTCalc.div, crit = XE_CRIT[F.xc] ? F.xc : 'lnn';
+  var list = PVTCalc.xePick(R.rows, crit, F.xs, +F.xn || 10), all = F.xs === 'all';
+  var h = filterBar([KS.nam, KS.kx, KS.tu, KS.den, { key: 'xs', label: 'Hiện', opts: [['all', 'Tất cả xe'], ['top', 'Top (cao nhất)'], ['bot', 'Bottom (thấp nhất)']] },
+    { key: 'xn', label: 'Số xe', opts: [5, 10, 15, 20], disabled: all }, { key: 'xc', label: all ? 'Sắp xếp theo' : 'Tiêu chí', opts: Object.keys(XE_CRIT).map(function (k) { return [k, XE_CRIT[k]]; }) }], F);
+  var T = { n: 0, dt: 0, cp: 0, lng: 0, sc: 0, lng2: 0, cfcd: 0, lnn: 0, nMo: 0 };
+  list.forEach(function (r) { Object.keys(T).forEach(function (k) { T[k] += r[k]; }); });
+  var who = all ? R.rows.length + ' xe' : (F.xs === 'top' ? 'Top ' : 'Bottom ') + list.length + ' / ' + R.rows.length + ' xe theo ' + XE_CRIT[crit];
+  var rate = ((P.cfg.rate || {})[K.y2] || [])[K.m2 - 1] || 0, ngay = P.cfg.ngay || 0;
+  h += '<div class="banner"><span>LN theo xe · ' + esc(K.label) + '</span><span>' + fmt.date(K.from) + ' → ' + fmt.date(K.to - 1) + '</span><span>' + esc(who) + '</span><span>Ngày trả hàng mới nhất ' + fmt.date(R.upd) + '</span><span>Tiền: nghìn đồng</span></div>';
+  if (R.noSc) h += '<div class="hqwarn">Gói dữ liệu chưa có CF sửa chữa theo xe (sẽ có sau lần cập nhật dữ liệu kế tiếp, tối đa 1 giờ): cột CF SCPS đang để 0, LN sau SCPS và LN net đang cao hơn thực tế.</div>';
+  h += tilesHTML([['Doanh thu', fmt.k(T.dt), T.n + ' đơn · ' + list.length + ' xe'], ['LN gộp trước SCPS', fmt.k(T.lng), fmt.p(div(T.lng, T.dt)) + ' DT', T.lng < 0],
+    ['CF SCPS', fmt.k(T.sc), fmt.p(div(T.sc, T.dt)) + ' DT'], ['LN gộp sau SCPS', fmt.k(T.lng2), fmt.p(div(T.lng2, T.dt)) + ' DT', T.lng2 < 0],
+    ['CF cố định', fmt.k(T.cfcd), T.nMo + ' xe-tháng'], ['LN net', fmt.k(T.lnn), fmt.p(div(T.lnn, T.dt)) + ' DT', T.lnn < 0],
+    ['BQ LN net / xe', fmt.k(div(T.lnn, list.length)), 'nghìn đ / xe', T.lnn < 0]], 'green');
+  var cols = [['dt', 'Doanh thu'], ['cp', 'CP trực tiếp', 'hm'], ['lng', 'LN gộp trước SCPS'], ['sc', 'CF SCPS'], ['lng2', 'LN gộp sau SCPS'], ['cfcd', 'CF cố định', 'hm'], ['lnn', 'LN net']];
+  var cell = function (r, c) { var v = r[c[0]], neg = v < 0 && c[0] !== 'cp'; return '<td class="n' + (c[2] ? ' ' + c[2] : '') + (c[0] === crit ? ' xk' : '') + '"' + (neg ? ' style="color:var(--neg)"' : '') + '>' + fmt.k(v) + '</td>'; };
+  var t = '<div class="card pl" style="margin-top:12px"><div class="tbox"><table class="tbl pltbl xln"><thead><tr><th class="n">#</th><th class="st">Số xe</th><th class="hm">Lái xe (gần nhất)</th><th class="n">Đơn</th>' +
+    cols.map(function (c) { return '<th class="n' + (c[2] ? ' ' + c[2] : '') + (c[0] === crit ? ' xk' : '') + '">' + c[1] + '</th>'; }).join('') + '<th class="n">LN net / DT</th></tr></thead><tbody>';
+  t += '<tr class="b tot"><td></td><td class="st">TỔNG ' + list.length + ' XE</td><td class="hm"></td><td class="n">' + fmt.i(T.n) + '</td>' + cols.map(function (c) { return cell(T, c); }).join('') + '<td class="n">' + fmt.p(div(T.lnn, T.dt)) + '</td></tr>';
+  list.forEach(function (r, i) {
+    t += '<tr><td class="n">' + (i + 1) + '</td><td class="st"><b>' + esc(r.xe) + '</b></td><td class="hm">' + esc(r.lai) + '</td><td class="n">' + r.n + '</td>' + cols.map(function (c) { return cell(r, c); }).join('') +
+      '<td class="n"' + (r.lnn < 0 ? ' style="color:var(--neg)"' : '') + '>' + fmt.p(div(r.lnn, r.dt)) + '</td></tr>';
+  });
+  if (!list.length) t += '<tr><td colspan="12">Không có xe nào có đơn trả hàng trong kỳ.</td></tr>';
+  h += t + '</tbody></table></div></div>';
+  h += '<div class="foot">Xe = xe có ít nhất 1 đơn trả xong hàng trong kỳ. DT, CP trực tiếp theo Ngày trả xong hàng. LN gộp trước SCPS = DT − CP trực tiếp (dầu + VETC + lương + khác). ' +
+    'CF SCPS = CF sửa chữa trực tiếp như Dashboard (Bảo dưỡng, Phát sinh, SC trên đường, TNGT, Chưa phân nhóm; không gồm Lốp, Ắc quy, Sửa chữa lớn), theo tháng của Ngày công nợ, gán cho PT hạch toán (rơ moóc tính vào đầu kéo được ghi tham chiếu). ' +
+    'LN gộp sau SCPS = LN gộp trước SCPS − CF SCPS. CF cố định = ' + fmt.i(rate) + ' nghìn đ × ' + ngay + ' ngày = ' + fmt.i(rate * ngay) +
+    ' nghìn đ / xe / tháng (CauHinh), tính đủ tháng cho mỗi tháng xe có đơn trả hàng, không chia theo ngày. LN net = LN gộp sau SCPS − CF cố định.' +
+    (R.scFree ? ' CF SCPS chưa gán được xe trong bảng (PT hạch toán trống hoặc xe không có đơn trong kỳ): ' + fmt.k(R.scFree) + ' nghìn đ, không nằm trong tổng trên.' : '') + '</div>';
+  el.innerHTML = h; bindFilters(el, F, 'F_vong2');
+}
+
+/** Tab Dữ liệu vòng xe: one row per round, column filters / sort / CSV like Dữ liệu gốc; tiles follow the filtered rows. */
+function vgTabData(el, P) {
   if (!P.vg || !P.vg.end.length) return vgNone(el);
   var ys = yearsPlus(P), F = vgF(P), KS = kySpec(F, ys), G = P.vg, D = P.dict, div = PVTCalc.div;
-  var xs = {}, tys = {}; G.xe.forEach(function (x) { xs[D.xe[x]] = 1; }); G.ty.forEach(function (t) { tys[D.ty[t]] = 1; });
-  var xeOpts = [['', 'Tất cả xe']].concat(Object.keys(xs).sort()), tyOpts = [['', 'Tất cả loại vòng']].concat(Object.keys(tys).sort(function (a, b) { return a.localeCompare(b, 'vi'); }));
-  if (F.xe && !xs[F.xe]) F.xe = ''; if (F.ty && !tys[F.ty]) F.ty = '';
-  var R = PVTCalc.vongRows(P, F), K = R.K, s = R.sum, not = F.st === 'not';
-  var h = filterBar([KS.nam, KS.kx, KS.tu, KS.den, VM_SPEC, { key: 'st', label: 'Vòng', opts: [['ok', 'Hợp lệ trong kỳ'], ['all', 'Tất cả vòng KT trong kỳ'], ['not', 'Chưa hợp lệ (mọi kỳ)']] },
-    { key: 'xe', label: 'Số xe', opts: xeOpts }, { key: 'ty', label: 'Loại vòng', opts: tyOpts }], F);
+  var R = PVTCalc.vongRows(P, { nam: F.nam, kx: F.kx, tu: F.tu, den: F.den, vm: F.vm, st: F.st, xe: '', ty: '' }), K = R.K, hd = R.hd, not = F.st === 'not';
+  var key = [F.nam, F.kx, F.tu, F.den, F.vm, F.st, P.v, G.end.length].join('|');
+  if (!S.vgG || S.vgG.key !== key) {
+    var ds = function (dn) { if (dn === null || dn === undefined) return ''; var o = PVTCalc.ymd(dn); return o.y + '-' + pad2(o.m) + '-' + pad2(o.d); };
+    var k1 = function (v) { return Math.round(v / 1000); }, nl = function (v) { return v === null || v === undefined ? '' : v; };
+    var cols = ['Số xe', 'Lái xe 1', 'Loại vòng', 'Ngày bắt đầu', 'Ngày KT cuối', hd ? 'Ngày vòng' : 'Chu kỳ', 'Ngày đi', 'Ngày về', 'Hợp lệ', 'DT đi', 'CF đi', 'DT về', 'CF về', 'Tổng DT', 'Tổng CF', 'LN gộp', 'LN / ngày', 'Dòng QLVT', 'Ghi chú'];
+    var rows = R.idx.map(function (i) {
+      var dd = hd ? G.dHD[i] : G.dCK[i], ok = !!(G.f[i] & (hd ? 4 : 2)), dt = G.dtd[i] + G.dtv[i], cf = G.cfd[i] + G.cfv[i], ln = dt - cf;
+      return [D.xe[G.xe[i]] || '', D.lai[G.lai[i]] || '', D.ty[G.ty[i]] || '', ds(G.bd[i]), ds(G.end[i]), nl(dd), nl(G.dDi[i]), nl(G.dVe[i]), ok ? 'Hợp lệ' : 'Chưa hợp lệ',
+        k1(G.dtd[i]), k1(G.cfd[i]), k1(G.dtv[i]), k1(G.cfv[i]), k1(dt), k1(cf), k1(ln), ok && dd ? k1(ln / dd) : '', G.row[i], G.note ? G.note[i] : ''];
+    });
+    var labels = ['', 'gần nhất của vòng', 'Đi + các chuyến về', '', 'ngày kết thúc chuyến cuối', hd ? 'Ngày đi + Ngày về' : 'đến chuyến mở vòng kế', '', '', 'theo cách tính ngày đang chọn',
+      'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ', 'nghìn đ / ngày', 'dòng chuyến Đi', 'mã đơn các chuyến'];
+    S.vgG = { key: key, D: { cols: cols, labels: labels, rows: rows }, K: rawKinds(cols, rows), gi: R.idx };
+  }
+  var GF = S.vgGF || (S.vgGF = { q: '', f: {}, sort: null, hide: {}, lim: RAW_PAGE });
+  GF.note = 'Mỗi dòng = 1 vòng; mặc định xếp theo Ngày KT cuối, mới nhất trước. Ô tổng phía trên tính theo các dòng đang lọc. Tiền: nghìn đồng.';
+  GF.csvName = 'VongXe_' + K.label.replace(/[^0-9A-Za-z]+/g, '_') + '.csv';
+  var h = filterBar([KS.nam, KS.kx, KS.tu, KS.den, VM_SPEC, { key: 'st', label: 'Vòng', opts: [['ok', 'Hợp lệ trong kỳ'], ['all', 'Tất cả vòng KT trong kỳ'], ['not', 'Chưa hợp lệ (mọi kỳ)']] }], F);
   h += '<div class="banner"><span>Dữ liệu vòng xe · ' + (not ? 'Chưa hợp lệ (mọi kỳ)' : esc(K.label)) + '</span>' + (not ? '' : '<span>' + fmt.date(K.from) + ' → ' + fmt.date(K.to - 1) + '</span>') +
-    '<span>Ngày vòng: ' + (R.hd ? 'Ngày vòng (theo trả hàng)' : 'Chu kỳ') + '</span><span>' + R.idx.length + ' vòng</span><span>Tổng dữ liệu: ' + G.end.length + ' vòng</span><span>Tiền: nghìn đồng</span></div>';
-  if (!not) h += tilesHTML([['Số vòng hợp lệ', fmt.i(s.n), fmt.d1(s.d) + ' ngày vòng'], ['DT đi', fmt.k(s.dtd), 'LN gộp đi ' + fmt.k(s.dtd - s.cfd)], ['DT về', fmt.k(s.dtv), 'LN gộp về ' + fmt.k(s.dtv - s.cfv)],
-    ['Tổng DT', fmt.k(s.dt), 'CF ' + fmt.k(s.cf)], ['Tổng LN gộp', fmt.k(s.ln), '', s.ln < 0], ['LN gộp / ngày', fmt.k(s.lnd), '', s.lnd < 0], ['LN gộp / DT', fmt.p(s.lndt), '', s.lndt < 0]], 'blue');
-  var show = R.idx.slice(0, VG_MAXROWS), hd = R.hd;
-  var t = '<div class="card pl" style="margin-top:12px"><div class="tbox"><table class="tbl pltbl vgtbl"><thead><tr><th class="st" style="min-width:90px">Số xe</th><th class="hm">Lái xe 1</th><th>Loại vòng</th><th>Ngày bắt đầu</th><th>Ngày KT cuối</th><th class="n">' + (hd ? 'Ngày vòng' : 'Chu kỳ') + '</th><th class="n hm">Ngày đi</th><th class="n hm">Ngày về</th><th>Hợp lệ</th>' +
-    '<th class="n hm">DT đi</th><th class="n hm">CF đi</th><th class="n hm">DT về</th><th class="n hm">CF về</th><th class="n">Tổng DT</th><th class="n hm">Tổng CF</th><th class="n">LN gộp</th><th class="n">LN / ngày</th><th class="n hm">Dòng QLVT</th><th class="hm">Ghi chú</th></tr></thead><tbody>';
-  show.forEach(function (i) {
-    var dd = hd ? G.dHD[i] : G.dCK[i], ok = G.f[i] & (hd ? 4 : 2), dt = G.dtd[i] + G.dtv[i], cf = G.cfd[i] + G.cfv[i], ln = dt - cf;
-    t += '<tr><td class="st"><b>' + esc(D.xe[G.xe[i]]) + '</b></td><td class="hm">' + esc(D.lai[G.lai[i]]) + '</td><td>' + esc(D.ty[G.ty[i]]) + '</td><td>' + fmt.date(G.bd[i]) + '</td><td>' + fmt.date(G.end[i]) + '</td><td class="n">' + (dd === null ? '—' : fmt.d1(dd)) + '</td><td class="n hm">' + (G.dDi[i] === null ? '—' : fmt.d1(G.dDi[i])) + '</td><td class="n hm">' + (G.dVe[i] === null ? '—' : fmt.d1(G.dVe[i])) + '</td>' +
-      (ok ? '<td class="ok">✓</td>' : '<td class="no" title="' + (G.f[i] & 1 ? 'Chưa có vòng kế tiếp (Chu kỳ)' : 'Chưa xong chuyến / chưa khép vòng') + '">—</td>') +
-      '<td class="n hm">' + fmt.k(G.dtd[i]) + '</td><td class="n hm">' + fmt.k(G.cfd[i]) + '</td><td class="n hm">' + fmt.k(G.dtv[i]) + '</td><td class="n hm">' + fmt.k(G.cfv[i]) + '</td><td class="n">' + fmt.k(dt) + '</td><td class="n hm">' + fmt.k(cf) +
-      '</td><td class="n"' + (ln < 0 ? ' style="color:var(--neg)"' : '') + '>' + fmt.k(ln) + '</td><td class="n">' + (ok && dd ? fmt.k(ln / dd) : '—') + '</td><td class="n hm">' + G.row[i] + '</td><td class="hm vgnote">' + esc(G.note ? G.note[i] : '') + '</td></tr>';
-  });
-  if (!show.length) t += '<tr><td class="st" colspan="19">Không có vòng nào theo bộ lọc.</td></tr>';
-  h += t + '</tbody></table></div></div>';
-  if (R.idx.length > show.length) h += '<div class="note">Đang hiện ' + show.length + ' / ' + R.idx.length + ' vòng mới nhất (theo ngày kết thúc). Chọn Số xe / Loại vòng / kỳ ngắn hơn để thu hẹp; số tổng ở trên tính đủ ' + R.idx.length + ' vòng.</div>';
-  h += '<div class="foot">Sắp xếp theo Ngày kết thúc cuối của vòng, mới nhất trước. "Hợp lệ" theo cách tính ngày đang chọn: Chu kỳ cần có chuyến mở vòng kế tiếp của xe; Ngày vòng cần các chuyến đã xong (Ngày trả xong hàng hoặc Ngày kết thúc trình) và vòng đã khép. Ngày vòng = Ngày đi + Ngày về (có thể lẻ 0,5). Dòng QLVT = dòng của chuyến Đi mở vòng trong QLVT. Ghi chú = mã đơn (WO_NO) của mọi chuyến trong vòng, theo thứ tự chuyến.</div>';
+    '<span>Ngày vòng: ' + (hd ? 'Ngày vòng (theo trả hàng)' : 'Chu kỳ') + '</span><span>Tổng dữ liệu: ' + G.end.length + ' vòng</span><span>Tiền: nghìn đồng</span></div>';
+  h += '<div id="vgTiles"></div><div class="filters rawbar"><div class="f rawq"><label>Tìm trong mọi cột</label><input id="rawQ" type="search" placeholder="Biển số, lái xe, mã đơn…" value="' + esc(GF.q) + '"></div><div class="rawbtns" id="rawBtns"></div></div><div id="vgGrid"></div>';
   el.innerHTML = h; bindFilters(el, F, 'F_vong2');
+  GF.onIdx = function (idx) {
+    var s = { n: 0, d: 0, dtd: 0, cfd: 0, dtv: 0, cfv: 0 }, gi = S.vgG.gi;
+    idx.forEach(function (r) { var i = gi[r]; if (!(G.f[i] & (hd ? 4 : 2))) return; s.n++; s.d += hd ? G.dHD[i] : G.dCK[i]; s.dtd += G.dtd[i]; s.cfd += G.cfd[i]; s.dtv += G.dtv[i]; s.cfv += G.cfv[i]; });
+    var dt = s.dtd + s.dtv, cf = s.cfd + s.cfv, ln = dt - cf, box = document.getElementById('vgTiles');
+    if (box) box.innerHTML = tilesHTML([['Số vòng hợp lệ', fmt.i(s.n), fmt.d1(s.d) + ' ngày vòng · ' + idx.length + ' dòng đang lọc'], ['DT đi', fmt.k(s.dtd), 'LN gộp đi ' + fmt.k(s.dtd - s.cfd)], ['DT về', fmt.k(s.dtv), 'LN gộp về ' + fmt.k(s.dtv - s.cfv)],
+      ['Tổng DT', fmt.k(dt), 'CF ' + fmt.k(cf)], ['Tổng LN gộp', fmt.k(ln), '', ln < 0], ['LN gộp / ngày', fmt.k(div(ln, s.d)), '', ln < 0], ['LN gộp / DT', fmt.p(div(ln, dt)), '', ln < 0]], 'blue');
+  };
+  var grid = document.getElementById('vgGrid'), redraw = function () { rawGrid(grid, S.vgG.D, S.vgG.K, GF, 'VONG', [K.label]); };
+  redraw();
+  var qi = document.getElementById('rawQ'), qt = null;
+  qi.oninput = function () { clearTimeout(qt); qt = setTimeout(function () { GF.q = qi.value; GF.lim = RAW_PAGE; redraw(); }, 250); };
 }
 
 
@@ -2256,6 +2357,7 @@ function renderRaw(el) {
 function rawGrid(body, D, K, F, table, months) {
   var cols = D.cols, rows = D.rows, vis = cols.map(function (c, j) { return j; }).filter(function (j) { return !F.hide[cols[j]]; });
   var idx = rawApply(rows, K, F), nF = Object.keys(F.f).length, nH = cols.length - vis.length;
+  if (F.onIdx) F.onIdx(idx);
   document.getElementById('rawBtns').innerHTML = '<span class="rawst"><b>' + idx.length.toLocaleString('vi-VN') + '</b> / ' + rows.length.toLocaleString('vi-VN') + ' dòng</span>' +
     '<button class="btn sm" id="rawCols">Cột' + (nH ? ' (ẩn ' + nH + ')' : '') + '</button>' +
     (nF || F.q || F.sort ? '<button class="btn sm" id="rawClr">Bỏ lọc' + (nF ? ' (' + nF + ')' : '') + '</button>' : '') +
@@ -2272,7 +2374,7 @@ function rawGrid(body, D, K, F, table, months) {
   h += '</tbody></table></div>';
   if (!idx.length) h += '<div class="tcnote" style="margin-top:8px">Không có dòng nào khớp bộ lọc.</div>';
   if (idx.length > F.lim) h += '<div style="margin-top:8px"><button class="btn sm" id="rawMore">Xem thêm ' + Math.min(RAW_PAGE * 5, idx.length - F.lim).toLocaleString('vi-VN') + ' dòng (đang hiện ' + F.lim.toLocaleString('vi-VN') + ')</button></div>';
-  h += '<div class="tcnote" style="margin-top:6px">Nguyên bản ELSA (file API_VT_KT, tab ' + esc(table) + '): dòng tên trường + dòng giải thích; tháng theo ' + esc(RAW_DATE[table] || 'ngày') + '. Bấm tên cột để sắp xếp, ▾ để lọc.</div>';
+  h += '<div class="tcnote" style="margin-top:6px">' + (F.note || 'Nguyên bản ELSA (file API_VT_KT, tab ' + esc(table) + '): dòng tên trường + dòng giải thích; tháng theo ' + esc(RAW_DATE[table] || 'ngày') + '.') + ' Bấm tên cột để sắp xếp, ▾ để lọc.</div>';
   body.innerHTML = (F.warn || '') + h;
   var redraw = function () { rawGrid(body, D, K, F, table, months); };
   body.querySelectorAll('[data-so]').forEach(function (s) { s.onclick = function () { var j = +s.dataset.so; F.sort = F.sort && F.sort.j === j ? (F.sort.dir > 0 ? { j: j, dir: -1 } : null) : { j: j, dir: 1 }; redraw(); }; });
@@ -2283,7 +2385,7 @@ function rawGrid(body, D, K, F, table, months) {
   document.getElementById('rawCsv').onclick = function () {
     var csv = '﻿' + rawCsv(cols, rows, idx, vis), a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = table + '_' + months[0] + (months.length > 1 ? '_' + months[months.length - 1] : '') + '.csv';
+    a.download = F.csvName || table + '_' + months[0] + (months.length > 1 ? '_' + months[months.length - 1] : '') + '.csv';
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   };
 }
@@ -2596,7 +2698,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"02/12/2026 12:36","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"03/12/2026 01:13","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -3044,7 +3146,7 @@ function cfSave() {
 
 // ---------- Khởi động ----------
 function pvtInit() {
-  var p = store('page'); if (p && findPage(p) && !findPage(p).soon) S.page = p;
+  var p = store('page'); if (p === 'pvt/vongdata') { p = 'pvt/vongpt'; store('vongTab', 'data'); } if (p && findPage(p) && !findPage(p).soon) S.page = p;
   buildNav();
   document.getElementById('ham').onclick = function () { document.body.classList.toggle('menu'); };
   document.getElementById('mask').onclick = function () { document.body.classList.remove('menu'); };

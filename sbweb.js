@@ -428,11 +428,22 @@ function packSplit_(P) {
     }
     return out;
   }
+  // Direct (not allocated) repair cost per accounting vehicle (PT hạch toán = DB_SC G) and debt day, for "LN theo xe" (docs/30).
+  // Only totals per (month, vehicle, type): cn = first day of the calendar month of the debt day; no line items. ht = vehicle names.
+  function scxOf(P) {
+    var s = P.sc || {}, src = { cn: [], h: [], loai: [], cp: [] }, len = (s.cn || []).length;
+    var m1 = function (dn) { if (dn === null || dn === undefined) return null; var t = new Date(dn * 864e5); return Math.round(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), 1) / 864e5); };
+    for (var i = 0; i < len; i++) { if (s.pb[i]) continue; src.cn.push(m1(s.cn[i])); src.h.push(s.ht ? s.ht[i] : null); src.loai.push(s.loai[i]); src.cp.push(s.cp[i]); }
+    var o = groupBy(src, ['cn', 'h', 'loai'], ['cp']);
+    o.ht = d.ht || [];
+    return o;
+  }
   var head = { v: P.v, today: P.today, src: P.src, split: PACKSPLIT.VER };
   var vt = Object.assign({ part: 'vt' }, head, {
     dict: { xe: d.xe, xeInfo: d.xeInfo, lai: d.lai, route: d.route, loai: d.loai, ma: d.ma, ty: d.ty },
     vt: P.vt, vg: P.vg, cfg: P.cfg,
-    sc: groupBy(P.sc, ['cn', 'loai', 'pb', 'ma'], ['cp'])
+    sc: groupBy(P.sc, ['cn', 'loai', 'pb', 'ma'], ['cp']),
+    scx: scxOf(P)
   });
   var kt = Object.assign({ part: 'kt' }, head, {
     dict: { loai: d.loai, ma: d.ma, pt: d.pt, ht: d.ht, ptInfo: d.ptInfo, ptList: d.ptList, hk: d.hk, htList: d.htList },
@@ -457,6 +468,7 @@ function packMerge(parts) {
     vt: vt ? vt.vt : kt.vt,
     vg: vt ? vt.vg : empty(['xe', 'lai', 'ty', 'bd', 'end', 'dCK', 'dHD', 'f', 'dtd', 'cfd', 'dtv', 'cfv', 'row', 'dDi', 'dVe', 'note']),
     sc: kt ? kt.sc : vt.sc,
+    scx: vt && vt.scx ? vt.scx : null,
     sct: kt ? kt.sct : empty(['pt', 'hk', 'y', 'loai', 'pb', 'ma', 'm'])
   };
 }
