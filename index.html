@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796180675305"></script>
+<script src="sbweb.js?v=1796183830255"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -344,8 +344,11 @@ select.cf-in{width:auto;min-width:120px}
 .tcm i{display:block;width:11px;border-radius:3px 3px 0 0}
 .tcm span{font-size:10.5px;color:var(--sub)}
 .tbl td.neg{color:var(--neg)}
-.dvx{min-width:0}.dvw{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:10px;align-items:start}
-.dvg{padding:0;margin:0}.dvg .tbl td.g .gs{display:block;font-size:11px;color:var(--sub)}.dvg .tbl td.bar{min-width:150px}
+.dvx{min-width:0}.dvw{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:10px;align-items:start}
+.dvg .tbl th{white-space:normal;vertical-align:bottom;padding:6px 6px}.dvg .tbl td{padding:6px 6px}
+.dvg .tbl td.g{white-space:normal;min-width:120px;max-width:170px}
+@media (max-width:1280px){.dvw{grid-template-columns:1fr}.dvu{max-width:420px}}
+.dvg{padding:0;margin:0}.dvg .tbl td.g .gs{display:block;font-size:11px;color:var(--sub)}.dvg .tbl td.bar{min-width:110px}
 .dvu{margin:0;padding:12px 14px;border:1px dashed var(--pri)}.dvu .uh{font-weight:600;color:var(--blueTx)}
 .dvu .tag{font-size:11px;font-weight:500;background:var(--warnBg);color:var(--warnTx);border-radius:10px;padding:1px 8px;margin-left:4px}
 .dvu .ud{font-size:12px;color:var(--sub)}.dvu .uv{font-size:22px;font-weight:700;margin:6px 0 0;font-variant-numeric:tabular-nums}
@@ -2390,7 +2393,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"02/12/2026 10:04","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"02/12/2026 10:57","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
