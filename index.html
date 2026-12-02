@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796239797481"></script>
+<script src="sbweb.js?v=1796240322824"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -213,6 +213,8 @@ button,select,input,textarea{font:inherit;color:inherit}
 .tbl td .pri{font-size:11px}
 @media (max-width:760px){.pri{padding:2px 6px}}
 .pri.no{background:var(--line2);color:var(--sub);font-weight:600}
+.pri.lo{background:var(--neg);color:#fff}
+.vgB th,.vgB td{padding:6px 6px}.vgB th{white-space:normal;line-height:1.25;vertical-align:bottom}
 .tbl td.rk{text-align:center;color:var(--sub)}
 .tbl tr.top1 td{background:var(--green)}
 .vgtbl .st{min-width:96px!important;max-width:120px}
@@ -721,8 +723,9 @@ var PVTCalc = (function () {
   function vong(P, F) {
     var G = P.vg || { end: [] }, D = P.dict, n = G.end.length, hd = F.vm === 'hd', bit = hd ? 4 : 2, i;
     var upd = maxLE(G.end, P.today), K = kyXem(F.kx, F, false, upd), min = +F.min || 1;
-    var tot = { n: 0, d: 0, dtd: 0, cfd: 0, dtv: 0, cfv: 0 }, T = {}, tOrd = [], X = {}, lastLai = {}, nNot = 0;
-    function acc(o, dd, i) { o.n++; o.d += dd; o.dt += G.dtd[i] + G.dtv[i]; o.cf += G.cfd[i] + G.cfv[i]; }
+    var tot = { n: 0, d: 0, dtd: 0, cfd: 0, dtv: 0, cfv: 0, ckD: 0, ckL: 0 }, T = {}, tOrd = [], X = {}, lastLai = {}, nNot = 0;
+    // ck* = rounds that also have a cycle length (Chu kỳ: up to the next round's start, so waiting days count) -> LN net / ngày
+    function acc(o, dd, i) { var ln = G.dtd[i] + G.dtv[i] - G.cfd[i] - G.cfv[i]; o.n++; o.d += dd; o.dt += G.dtd[i] + G.dtv[i]; o.cf += G.cfd[i] + G.cfv[i]; if (G.dCK[i] > 0) { o.ckN = (o.ckN || 0) + 1; o.ckD = (o.ckD || 0) + G.dCK[i]; o.ckL = (o.ckL || 0) + ln; } }
     for (i = 0; i < n; i++) {
       var f = G.f[i], ok = f & bit, ty = G.ty[i];
       if (!ok) nNot++;
@@ -731,12 +734,22 @@ var PVTCalc = (function () {
       if (!ok || !inR(G.end[i], K)) continue;
       var dd = hd ? G.dHD[i] : G.dCK[i];
       tot.n++; tot.d += dd; tot.dtd += G.dtd[i]; tot.cfd += G.cfd[i]; tot.dtv += G.dtv[i]; tot.cfv += G.cfv[i];
+      if (G.dCK[i] > 0) { tot.ckD += G.dCK[i]; tot.ckL += G.dtd[i] + G.dtv[i] - G.cfd[i] - G.cfv[i]; }
       acc(T[ty], dd, i);
       var x = G.xe[i]; acc(X[x] || (X[x] = { k: x, xe: D.xe[x], n: 0, d: 0, dt: 0, cf: 0 }), dd, i);
     }
     tot.dt = tot.dtd + tot.dtv; tot.cf = tot.cfd + tot.cfv; tot.ln = tot.dt - tot.cf; tot.lnd = div(tot.ln, tot.d); tot.lndt = div(tot.ln, tot.dt);
+    // CF cố định per calendar day of the period = Σ months (rate × ngày CauHinh) ÷ Σ calendar days (40.300 / 30 ≈ 1.343 nghìn đ)
+    var cfg = P.cfg || {}, cfSum = 0, dSum = 0;
+    K.months.forEach(function (x) { cfSum += (((cfg.rate || {})[x[0]] || [])[x[1] - 1] || 0) * (cfg.ngay || 0) * 1000; dSum += dUTC(x[0], x[1] + 1, 1) - dUTC(x[0], x[1], 1); });
+    var cfDay = dSum ? cfSum / dSum : 0;
+    tot.lnck = div(tot.ckL, tot.ckD); tot.net = tot.ckD ? tot.lnck - cfDay : 0;
     function rankAll(list) {
-      list.forEach(function (o) { o.ln = o.dt - o.cf; o.lnv = o.ln / o.n; o.lnd = o.d > 0 ? o.ln / o.d : 0; o.lndt = o.dt !== 0 ? o.ln / o.dt : 0; });
+      list.forEach(function (o) {
+        o.ln = o.dt - o.cf; o.lnv = o.ln / o.n; o.lnd = o.d > 0 ? o.ln / o.d : 0; o.lndt = o.dt !== 0 ? o.ln / o.dt : 0;
+        o.ckDv = o.ckN ? o.ckD / o.ckN : null; o.lnck = o.ckD > 0 ? o.ckL / o.ckD : null; o.net = o.lnck === null ? null : o.lnck - cfDay;
+        o.st = o.net === null ? '' : o.net < 0 ? 'lo' : o.net >= tot.net ? 'uu' : 'can';   // Ưu tiên ≥ fleet average, Cân nhắc 0..average, Lỗ < 0
+      });
       function rk(key, out) { list.forEach(function (a) { var r = 1; list.forEach(function (b) { if (b[key] > a[key] || (b[key] === a[key] && b.k < a.k)) r++; }); a[out] = r; }); }
       rk('lnd', 'rD'); rk('lnv', 'rV'); rk('lndt', 'rT');
       list.forEach(function (o) { o.avg = (o.rD + o.rV + o.rT) / 3; o.key = o.avg + o.rD / 1000 + (o.k + 1) / 1e7; });
@@ -746,7 +759,7 @@ var PVTCalc = (function () {
     var types = rankAll(all.filter(function (t) { return t.n >= min; }));
     var xe = rankAll(Object.keys(X).map(function (k) { return X[k]; }));
     xe.forEach(function (o) { o.lai = lastLai[o.k] === undefined ? '' : D.lai[lastLai[o.k]]; });
-    return { K: K, upd: upd, hd: hd, min: min, tot: tot, types: types, nTypeLow: all.length - types.length, xe: xe, nAll: n, nNot: nNot };
+    return { K: K, upd: upd, hd: hd, min: min, tot: tot, cfDay: cfDay, types: types, nTypeLow: all.length - types.length, xe: xe, nAll: n, nNot: nNot };
   }
   /** Danh sách vòng (trang Dữ liệu vòng). F.st: 'ok' hợp lệ trong kỳ, 'all' mọi vòng kết thúc trong kỳ, 'not' chưa hợp lệ (mọi kỳ). */
   function vongRows(P, F) {
@@ -1366,13 +1379,15 @@ function vgTabPT(el, P) {
     '<div class="card"><h3>LN gộp / ngày theo loại vòng (nghìn đồng)</h3><div class="chart"><canvas id="v1"></canvas></div></div></div>';
   // B. Loại vòng
   var mxT = 0; R.types.forEach(function (t) { mxT = Math.max(mxT, t.lnd); });
-  h += '<div class="sec">B. Ưu tiên chạy theo loại vòng (Đi + các chuyến về)</div><div class="card"><div class="scroll"><table class="tbl"><tr><th>Ưu tiên</th><th>Loại vòng</th><th class="n">Số vòng</th><th class="n hm">DT TB / vòng</th><th class="n hm">CF TB / vòng</th><th class="n hm">LN TB / vòng</th><th class="n hm">Ngày TB</th><th>LN gộp / ngày</th><th class="n">LN / DT</th><th class="n hm" title="Hạng LN gộp / ngày">H. ngày</th><th class="n hm" title="Hạng LN gộp / vòng">H. vòng</th><th class="n hm" title="Hạng LN gộp / DT">H. DT</th><th class="n" title="Hạng tổng hợp">Hạng TH</th></tr>';
+  h += '<div class="sec">B. Ưu tiên chạy theo loại vòng (Đi + các chuyến về)</div><div class="card"><div class="scroll"><table class="tbl vgB"><tr><th>Ưu tiên</th><th>Loại vòng</th><th class="n">Số vòng</th><th class="n hm">DT TB / vòng</th><th class="n hm">CF TB / vòng</th><th class="n hm">LN TB / vòng</th><th class="n hm">Ngày TB</th><th>LN gộp / ngày</th><th class="n hm" title="Chu kỳ = từ ngày bắt đầu vòng đến ngày bắt đầu vòng kế của xe (gồm ngày chờ)">Chu kỳ TB</th><th class="n" title="LN gộp / ngày chu kỳ − CF cố định / ngày">LN net / ngày</th><th class="n">LN / DT</th><th class="n hm" title="Hạng LN gộp / ngày">H. ngày</th><th class="n hm" title="Hạng LN gộp / vòng">H. vòng</th><th class="n hm" title="Hạng LN gộp / DT">H. DT</th><th class="n" title="Hạng tổng hợp">Hạng TH</th></tr>';
   R.types.forEach(function (t, i) {
-    h += '<tr' + (i < 5 ? ' class="top1"' : '') + '><td>' + (i < 5 ? '<span class="pri">Ưu tiên ' + (i + 1) + '</span>' : '<span class="pri no">Cân nhắc</span>') + '</td><td><b>' + esc(t.name) + '</b></td><td class="n">' + fmt.i(t.n) + '</td><td class="n hm">' + fmt.k(t.dt / t.n) + '</td><td class="n hm">' + fmt.k(t.cf / t.n) +
-      '</td><td class="n hm">' + fmt.k(t.lnv) + '</td><td class="n hm">' + fmt.d1(t.d / t.n) + '</td>' + barCell(t.lnd, mxT, '#BDD7EE') + '<td class="n">' + fmt.p(t.lndt) + '</td><td class="rk hm">' + t.rD + '</td><td class="rk hm">' + t.rV + '</td><td class="rk hm">' + t.rT + '</td><td class="rk"><b>' + (i + 1) + '</b></td></tr>';
+    var stl = { uu: '<span class="pri">Ưu tiên</span>', can: '<span class="pri no">Cân nhắc</span>', lo: '<span class="pri lo">Lỗ</span>' }[t.st] || '<span class="pri no">—</span>';
+    h += '<tr' + (t.st === 'uu' ? ' class="top1"' : '') + '><td>' + stl + '</td><td><b>' + esc(t.name) + '</b></td><td class="n">' + fmt.i(t.n) + '</td><td class="n hm">' + fmt.k(t.dt / t.n) + '</td><td class="n hm">' + fmt.k(t.cf / t.n) +
+      '</td><td class="n hm">' + fmt.k(t.lnv) + '</td><td class="n hm">' + fmt.d1(t.d / t.n) + '</td>' + barCell(t.lnd, mxT, '#BDD7EE') +
+      '<td class="n hm">' + (t.ckDv === null ? '—' : fmt.d1(t.ckDv)) + '</td><td class="n b2"' + (t.net < 0 ? ' style="color:var(--neg)"' : '') + '>' + (t.net === null ? '—' : fmt.k(t.net)) + '</td><td class="n">' + fmt.p(t.lndt) + '</td><td class="rk hm">' + t.rD + '</td><td class="rk hm">' + t.rV + '</td><td class="rk hm">' + t.rT + '</td><td class="rk"><b>' + (i + 1) + '</b></td></tr>';
   });
-  if (!R.types.length) h += '<tr><td colspan="13">Không có loại vòng nào đủ ' + R.min + ' vòng trong kỳ.</td></tr>';
-  h += '</table></div>' + (R.nTypeLow ? '<div class="note">' + R.nTypeLow + ' loại vòng khác có dưới ' + R.min + ' vòng trong kỳ — chưa xếp hạng (giảm "Số vòng tối thiểu" để xem).</div>' : '') + '</div>';
+  if (!R.types.length) h += '<tr><td colspan="15">Không có loại vòng nào đủ ' + R.min + ' vòng trong kỳ.</td></tr>';
+  h += '</table></div><div class="note">Nhãn theo LN net / ngày = LN gộp / ngày chu kỳ (gồm ngày chờ giữa 2 vòng) − CF cố định ' + fmt.k(R.cfDay) + ' nghìn đ / ngày (CauHinh: đơn giá × số ngày chuẩn ÷ số ngày lịch của tháng; chưa trừ CF sửa chữa). Ưu tiên: ≥ mức TB đoàn ' + fmt.k(T.net) + '; Cân nhắc: từ 0 đến mức TB; Lỗ: âm. Hạng TH giữ cách tính cũ (TB hạng 3 tiêu chí).</div>' + (R.nTypeLow ? '<div class="note">' + R.nTypeLow + ' loại vòng khác có dưới ' + R.min + ' vòng trong kỳ — chưa xếp hạng (giảm "Số vòng tối thiểu" để xem).</div>' : '') + '</div>';
   // C, D. Xe
   function xeTbl(list, title, cls, color, fromEnd) {
     var mx = 0; list.forEach(function (x) { mx = Math.max(mx, x.lnd); });
@@ -2702,7 +2717,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"03/12/2026 02:29","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"03/12/2026 02:38","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
