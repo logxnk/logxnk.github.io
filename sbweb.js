@@ -204,7 +204,7 @@
     /** Raw ELSA month (docs/27): pack 'raw_<table>_<yyyymm>'; RLS returns it only to users who may see that tab. */
     webRawMonth: function (table, ym) {
       var name = 'raw_' + String(table || '').toLowerCase() + '_' + String(ym || '').replace('-', '');
-      if (!/^raw_(qlvt|qlkt|bcc)_\d{6}$/.test(name)) return Promise.reject(err('Tháng hoặc bảng không hợp lệ.'));
+      if (!/^raw_(qlvt|qlkt|bcc|kd|dv)_\d{6}$/.test(name)) return Promise.reject(err('Tháng hoặc bảng không hợp lệ.'));
       return getPacks([name]).then(function (p) { return p[name] || { table: table, ym: ym, cols: [], labels: [], rows: [], n: 0, none: true }; });
     },
     webCfgSave: function () { return Promise.resolve({ ok: false, error: 'Trang Cấu hình chỉ xem. Sửa trực tiếp trong sheet CauHinh của file báo cáo (ô vàng), rồi chạy Cập nhật báo cáo.' }); }
