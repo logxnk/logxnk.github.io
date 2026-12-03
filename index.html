@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796321691340"></script>
+<script src="sbweb.js?v=1796322279914"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1048,11 +1048,19 @@ function render() {
   pg.render(document.getElementById('main'), S.pack);
 }
 
+/** Month / year pickers list the newest first (user rule 03/12/2026): years 'yyyy', months 'yyyy-mm' or month numbers 1..12 in ascending order are reversed. */
+function newestFirst(label, opts) {
+  if (!/năm|tháng/i.test(label) || opts.length < 2) return opts;
+  var v = opts.map(function (o) { return String(Array.isArray(o) ? o[0] : o); });
+  var ok = v.every(function (x) { return /^\d{4}(-\d{2})?$/.test(x) || /^(1[0-2]|[1-9])$/.test(x); }) &&
+    v.every(function (x, i) { return !i || (/^\d+$/.test(x) ? +x > +v[i - 1] : x > v[i - 1]); });
+  return ok ? opts.slice().reverse() : opts;
+}
 function filterBar(spec, F, onChange) {
   var h = '<div class="filters">';
   spec.forEach(function (s) {
     h += '<div class="f' + (s.disabled ? ' dis' : '') + '"><label>' + esc(s.label) + '</label><select data-k="' + s.key + '"' + (s.disabled ? ' disabled' : '') + '>';
-    s.opts.forEach(function (o) { var v = Array.isArray(o) ? o[0] : o, t = Array.isArray(o) ? o[1] : o; h += '<option value="' + esc(v) + '"' + (String(F[s.key]) === String(v) ? ' selected' : '') + '>' + esc(t) + '</option>'; });
+    newestFirst(s.label, s.opts).forEach(function (o) { var v = Array.isArray(o) ? o[0] : o, t = Array.isArray(o) ? o[1] : o; h += '<option value="' + esc(v) + '"' + (String(F[s.key]) === String(v) ? ' selected' : '') + '>' + esc(t) + '</option>'; });
     h += '</select></div>';
   });
   return h + '</div>';
@@ -2223,8 +2231,8 @@ function rawGas(body, P) {
   var dd = function (s) { return s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : ''; };
   var sel = function (id, opts, v) { return '<select id="' + id + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(o[0]) === String(v) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
   var h = '<div class="filters gasbar"><div class="f"><label>Xem theo</label>' + sel('gMode', [['thang', 'Tháng'], ['nam', 'Năm'], ['khoang', 'Từ ngày – đến ngày'], ['all', 'Toàn bộ']], F.mode) + '</div>';
-  if (F.mode === 'thang' || F.mode === 'nam') h += '<div class="f"><label>Năm</label>' + sel('gY', ys.map(function (y) { return [y, y]; }), F.y) + '</div>';
-  if (F.mode === 'thang') h += '<div class="f"><label>Tháng</label>' + sel('gM', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (m) { return [m, 'Tháng ' + m]; }), F.m) + '</div>';
+  if (F.mode === 'thang' || F.mode === 'nam') h += '<div class="f"><label>Năm</label>' + sel('gY', ys.slice().reverse().map(function (y) { return [y, y]; }), F.y) + '</div>';
+  if (F.mode === 'thang') h += '<div class="f"><label>Tháng</label>' + sel('gM', [12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(function (m) { return [m, 'Tháng ' + m]; }), F.m) + '</div>';
   if (F.mode === 'khoang') h += '<div class="f"><label>Từ ngày</label><input id="gTu" type="date" value="' + esc(F.tu) + '"></div><div class="f"><label>Đến ngày</label><input id="gDen" type="date" value="' + esc(F.den) + '"></div>';
   h += '</div>';
   h += '<div class="banner"><span>Giá dầu diesel · ' + dd(R.from) + ' → ' + dd(R.to) + '</span><span>' + R.n + ' lần điều chỉnh trong kỳ</span><span>Dữ liệu ' + dd(R.first) + ' → ' + dd(R.last) + '</span><span>Đơn vị: nghìn đ / lít</span></div>';
@@ -2376,7 +2384,7 @@ function renderCheckin(el) {
   var o = function (list, sel, lab) { return list.map(function (v) { return '<option value="' + esc(v) + '"' + (v === sel ? ' selected' : '') + '>' + esc(lab ? lab(v) : v) + '</option>'; }).join(''); };
   var TABS = [['t1', 'Tổng hợp tháng'], ['t2', 'Bảng ngày từng xe'], ['t3', 'Top xe']];
   var h = '<div class="tctabs" role="tablist">' + TABS.map(function (t) { return '<button role="tab" data-ct="' + t[0] + '" class="' + (F.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
-  h += '<div class="filters"><div class="f"><label>Năm</label><select id="ciY">' + o(years, y) + '</select></div><div class="f"><label>Tháng</label><select id="ciM">' + o(mons, F.ym, function (m) { return m.slice(5); }) + '</select></div>' +
+  h += '<div class="filters"><div class="f"><label>Năm</label><select id="ciY">' + o(years.slice().reverse(), y) + '</select></div><div class="f"><label>Tháng</label><select id="ciM">' + o(mons.slice().reverse(), F.ym, function (m) { return m.slice(5); }) + '</select></div>' +
     '<div class="f"><label>Phụ trách</label><select id="ciOp"><option value="">Tất cả</option>' + o(allOps, F.op) + '</select></div>' +
     '<div class="f"><label>Tìm xe</label><input id="ciQ" type="search" placeholder="Biển số…" value="' + esc(F.q) + '"></div></div>';
   h += '<div id="ciToday"></div><div id="ciBody"></div>';
@@ -2876,7 +2884,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"04/12/2026 01:14","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"04/12/2026 01:24","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -5933,7 +5941,7 @@ var KDCalc = {
   },
 
   // ---- Điều vận ----
-  dvDefaults: function (P) { var t = KDCalc.todayParts(P); return { dt: 'xp', cty: 'all', year: t.y, by: 'pt', cols: 'thang', month: t.m, nx: '', nmonth: KDCalc.ymStr(t.ym) }; },
+  dvDefaults: function (P) { var t = KDCalc.todayParts(P); return { dt: 'xp', cty: 'all', year: t.y, by: 'pt', cols: 'thang', month: t.m, nx: '', nmonth: KDCalc.ymStr(t.ym), ndt: 'xp', nby: 'nx' }; },
   dvDash: function (P, F) {
     var r = P.r, d = P.d, n = r.cty.length, y = +F.year, t = KDCalc.todayParts(P), ct = F.cty === 'all' ? null : +F.cty, col = r[F.dt];
     var ms = y === t.y ? t.m : 12, dim = KDCalc.dim(y, ms), month = KDCalc.zeros(12), day = KDCalc.zeros(dim + 1), total = 0;
@@ -5988,6 +5996,7 @@ var KDCalc = {
   dvNgay: function (P, F) {
     var r = P.r, d = P.d, n = r.cty.length, t = KDCalc.todayParts(P), sel = KDCalc.ymNum(F.nmonth), sy = Math.floor(sel / 100), sm = sel % 100;
     var D = sel === t.ym ? t.d : KDCalc.dim(sy, sm), ct = F.cty === 'all' ? null : +F.cty, S = '\t', G = {};
+    var dcol = F.ndt === 'tra' ? r.tra : r.xp, byKh = F.nby === 'kh';   // date: departure (default) or delivery; rows: trucker (default) or customer
     function put(key, day, xe, c45, t2) {
       var a = G[key] || (G[key] = { d: KDCalc.zeros(D), sl: 0, xe: {}, c45: 0, t2: 0, th: 0 });
       a.d[day - 1]++; a.sl++; if (xe) a.xe[xe] = 1; if (c45) a.c45++; if (t2) a.t2++; if (!c45 && !t2) a.th++;
@@ -5995,8 +6004,8 @@ var KDCalc = {
     for (var i = 0; i < n; i++) {
       if (r.st[i] === 2) continue;
       if (ct !== null && r.cty[i] !== ct) continue;
-      var xp = r.xp[i]; if (!xp || ((xp / 100) | 0) !== sel || xp % 100 > D) continue;
-      var day = xp % 100, nh = d.nh[r.nh[i]], lo = d.lo[r.lo[i]], nx = d.nx[r.nx[i]], xe = d.xe[r.xe[i]];
+      var xp = dcol[i]; if (!xp || ((xp / 100) | 0) !== sel || xp % 100 > D) continue;
+      var day = xp % 100, nh = d.nh[r.nh[i]], lo = d.lo[r.lo[i]], nx = byKh ? d.kh[r.kh[i]] : d.nx[r.nx[i]], xe = d.xe[r.xe[i]];
       if (xe === '(Trống)') xe = '';
       var c45 = r.c45[i], t2 = r.t2[i];
       if (nh === 'CPC đi' || nh === 'Lào đi') {
@@ -6083,7 +6092,8 @@ function kdBind(el, F, saveKey, packKey) {
   var rb = el.querySelector('#kdReload');
   if (rb) rb.onclick = function () { S[packKey] = null; S[packKey + 'Err'] = ''; render(); };
 }
-function kdMonthOpts(ys) { var o = []; ys.forEach(function (y) { for (var m = 1; m <= 12; m++) o.push([y + '-' + KDCalc.pad2(m), 'T' + m + '/' + y]); }); return o; }
+/** Month options newest first, none after maxYm (yyyymm, optional). */
+function kdMonthOpts(ys, maxYm) { var o = []; ys.forEach(function (y) { for (var m = 1; m <= 12; m++) if (!maxYm || y * 100 + m <= maxYm) o.push([y + '-' + KDCalc.pad2(m), 'T' + m + '/' + y]); }); return o.reverse(); }
 function kdPick(v, opts, def) { return opts.some(function (o) { return String(Array.isArray(o) ? o[0] : o) === String(v); }) ? v : def; }
 function kdDelta(v) { return v === null || v === undefined ? '—' : (v >= 0 ? '▲ +' : '▼ ') + fmt.p(Math.abs(v)); }
 function kdDeltaPts(a, b) { var v = (a - b) * 100; return (v >= 0 ? '▲ +' : '▼ ') + (Math.round(Math.abs(v) * 10) / 10).toLocaleString('vi-VN') + ' điểm'; }
@@ -6120,7 +6130,7 @@ function kdDualChart(id, labels, barName, barData, lineName, lineData, barColor,
 /* ========================== KINH DOANH ========================== */
 function renderKD(el) {
   if (kdLoadPack(el, 'kdPack', 'webKdPack', 'Kinh doanh')) return;
-  var P = S.kdPack, d = P.d, ys = KDCalc.kdYears(P), t = KDCalc.todayParts(P), mo = kdMonthOpts(ys), def = KDCalc.kdDefaults(P);
+  var P = S.kdPack, d = P.d, ys = KDCalc.kdYears(P), t = KDCalc.todayParts(P), mo = kdMonthOpts(ys, t.ym), def = KDCalc.kdDefaults(P);
   var F = S.kdF || (S.kdF = Object.assign({ tab: 'dash' }, def, store('kd_F') || {}));
   F.scope = kdPick(F.scope, KDCalc.SCOPES, def.scope); F.from = kdPick(F.from, mo, def.from); F.to = kdPick(F.to, mo, def.to);
   F.op = kdPick(F.op, [''].concat(d.op), ''); F.th = kdPick(F.th, [''].concat(d.th), '');
@@ -6218,10 +6228,10 @@ function kdErrHTML(err) {
 var KD_NG_COLS = [['sl', 'SL đơn', 'i'], ['pSl', '% SL đơn', 'p'], ['bq', 'BQ đơn/ ngày', 'd1'], ['nxe', 'SL xe', 'i'],
   ['c45', 'Đơn 45+', 'i'], ['p45', '% 45+', 'p'], ['t2', 'Đơn 2 tài', 'i'], ['pt2', '% 2 tài', 'p'], ['th', 'Đơn thường', 'i']];
 var KD_NG_W0 = 160, KD_NG_W = 64;
-function kdNgayTable(T, D, sel, title) {
+function kdNgayTable(T, D, sel, title, c1) {
   var WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'], y = Math.floor(sel / 100), m = sel % 100, nc = KD_NG_COLS.length;
   function fx(k) { return ' fx' + (k === nc - 1 ? ' fxl' : '') + '" style="left:' + (KD_NG_W0 + k * KD_NG_W) + 'px'; }
-  var h = '<div class="sec">' + esc(title) + '</div><div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl kdng"><thead><tr><th class="st">Trucker</th>';
+  var h = '<div class="sec">' + esc(title) + '</div><div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl kdng"><thead><tr><th class="st">' + esc(c1 || 'Trucker') + '</th>';
   KD_NG_COLS.forEach(function (c, k) { h += '<th class="n' + fx(k) + '">' + esc(c[1]) + '</th>'; });
   for (var d = D; d >= 1; d--) h += '<th class="n dd">' + KDCalc.pad2(d) + '<span class="wd">' + WD[new Date(y, m - 1, d).getDay()] + '</span></th>';
   h += '</tr></thead><tbody>';
@@ -6255,7 +6265,7 @@ function renderDV(el) {
   F.dt = kdPick(F.dt, ['xp', 'tra', 'tao'], 'xp'); F.cty = String(kdPick(F.cty, ['all', '0', '1'], 'all')); F.year = +kdPick(F.year, ys, def.year);
   F.by = kdPick(F.by, ['pt', 'nx', 'kh', 'th'], 'pt'); F.cols = kdPick(F.cols, ['thang', 'ngay'], 'thang'); F.month = +kdPick(F.month, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], def.month);
   F.nx = kdPick(F.nx, [''].concat(d.nx), '');
-  F.nmonth = kdPick(F.nmonth, kdMonthOpts(ys), def.nmonth);
+  F.nmonth = kdPick(F.nmonth, kdMonthOpts(ys, t.ym), def.nmonth); F.ndt = kdPick(F.ndt, ['xp', 'tra'], 'xp'); F.nby = kdPick(F.nby, ['nx', 'kh'], 'nx');
   var tabs = tabsFor('pkd/dv', DV_TABS);
   if (!tabs.length) { el.innerHTML = '<div class="err" role="alert">Chưa được cấp quyền xem tab nào của trang Điều vận.</div>'; return; }
   if (!tabs.some(function (x) { return x[0] === F.tab; })) F.tab = tabs[0][0];
@@ -6296,13 +6306,14 @@ function renderDV(el) {
     body += kdGridHTML({ first: { pt: 'Route Group', nx: 'Trucker', kh: 'Customer', th: 'Tên hàng' }[F.by], heads: heads, rows: [Object.assign({ tot: true }, B2.tot)].concat(B2.rows), f: fmt.i, fbq: fmt.d1, heat: true, blank0: B2.byDay, bqHead: B2.byDay ? '' : 'BQ tháng' });
     body += '<div class="foot">Đơn Hủy không được tính. BQ tháng = tổng các tháng đã kết thúc ÷ ' + B2.nFin + ' tháng.</div>';
   } else if (F.tab === 'ngay') {
-    spec = [ctySpec, { key: 'nmonth', label: 'Tháng', opts: kdMonthOpts(ys) }];
+    spec = [ctySpec, { key: 'nmonth', label: 'Tháng', opts: kdMonthOpts(ys, t.ym) }, { key: 'ndt', label: 'Theo ngày', opts: [['xp', 'Xuất phát'], ['tra', 'Trả hàng']] }, { key: 'nby', label: 'Chi tiết theo', opts: [['nx', 'Trucker'], ['kh', 'Customer']] }];
     if (!P.r.nh || !P.r.xe) body += '<div class="err" role="alert">Gói dữ liệu Điều vận chưa có cột xe / nhóm: hãy làm mới dữ liệu sau khi cập nhật báo cáo.</div>';
     else {
       var N = KDCalc.dvNgay(P, F), ml = 'T' + (N.sel % 100) + '.' + Math.floor(N.sel / 100);
-      body += '<div class="banner"><span>Điều vận Daily</span><span>' + ml + ' · ' + N.D + ' ngày đã chạy</span><span>Theo ngày xuất phát</span><span>' + esc(ctyTxt) + '</span></div>';
-      body += kdNgayTable(N.lao, N.D, N.sel, 'BC thực hiện Lào ' + ml) + kdNgayTable(N.cpc, N.D, N.sel, 'BC thực hiện CPC ' + ml) + kdNgayTable(N.ve, N.D, N.sel, 'BC thực hiện Hàng về ' + ml);
-      body += '<div class="foot">Cột ngày xếp từ mới đến cũ: kéo thanh cuộn sang phải để xem các ngày đầu tháng. Đơn tính theo Ngày xuất phát, không tính đơn Hủy. SL xe = số biển số khác nhau. BQ đơn/ngày = SL ÷ số ngày đã chạy (tính cả hôm nay); dòng BQ dưới bảng = BQ lũy kế đến từng ngày. % ở dòng Trucker / nhóm = so với dòng Total cùng cột; ở dòng Total: % 45+ và % 2 tài = so với SL đơn. Đơn thường = không 45+ và không 2 tài.</div>';
+      body += '<div class="banner"><span>Điều vận Daily</span><span>' + ml + ' · ' + N.D + ' ngày đã chạy</span><span>Theo ngày ' + (F.ndt === 'tra' ? 'trả hàng' : 'xuất phát') + '</span><span>' + esc(ctyTxt) + '</span></div>';
+      var c1 = F.nby === 'kh' ? 'Customer' : 'Trucker';
+      body += kdNgayTable(N.lao, N.D, N.sel, 'BC thực hiện Lào ' + ml, c1) + kdNgayTable(N.cpc, N.D, N.sel, 'BC thực hiện CPC ' + ml, c1) + kdNgayTable(N.ve, N.D, N.sel, 'BC thực hiện Hàng về ' + ml, c1);
+      body += '<div class="foot">Cột ngày xếp từ mới đến cũ: kéo thanh cuộn sang phải để xem các ngày đầu tháng. Đơn tính theo ngày đã chọn (xuất phát hoặc trả hàng), không tính đơn Hủy. SL xe = số biển số khác nhau. BQ đơn/ngày = SL ÷ số ngày đã chạy (tính cả hôm nay); dòng BQ dưới bảng = BQ lũy kế đến từng ngày. % ở dòng Trucker / nhóm = so với dòng Total cùng cột; ở dòng Total: % 45+ và % 2 tài = so với SL đơn. Đơn thường = không 45+ và không 2 tài.</div>';
     }
   } else {
     spec = [];
