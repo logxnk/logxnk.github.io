@@ -162,7 +162,7 @@
   }
   SBW.gas = gas;
   var REMOTE = ['webHqvtSave', 'webHqvtDeXuat', 'webHqvtApprove', 'webHqvtSyncCauHinh', 'webHqvtHauKiem', 'webHqvtMapsKm', 'webGiaDauNow',
-    'webTcktSave', 'webCfgGet', 'webAskFree', 'webAiStatus', 'webAiTest'];
+    'webTcktSave', 'webKdLaiSave', 'webCfgGet', 'webAskFree', 'webAiStatus', 'webAiTest'];
   function roleOf(lv) { return lv >= 3 ? 'duyet' : lv >= 2 ? 'sua' : 'xem'; }
   var H = {
     webPackVersion: function () {
