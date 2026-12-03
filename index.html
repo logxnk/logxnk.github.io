@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796319266350"></script>
+<script src="sbweb.js?v=1796321691340"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2876,7 +2876,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"04/12/2026 00:34","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"04/12/2026 01:14","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -5723,6 +5723,21 @@ function hq3Bind(el, F, P) {
 .kd-up{color:var(--pos)} .kd-dn{color:var(--neg)}
 .kd-tbl td.n,.kd-tbl th.n{text-align:right}
 .kd-cmp td.b{font-weight:700}
+/* Điều vận Daily: Trucker + indicator columns stay fixed (wide screens), days newest first scroll horizontally */
+.kdng{table-layout:auto}
+.kdng th,.kdng td{white-space:nowrap}
+.kdng th.fx{white-space:normal;line-height:1.2;vertical-align:bottom}
+.kdng .fx,.kdng .st{box-sizing:border-box}
+.kdng .st{min-width:160px!important;max-width:160px!important;width:160px;white-space:normal}
+.kdng .fx{min-width:64px;max-width:64px;width:64px}
+.kdng .fxl{border-right:2px solid var(--line)}
+.kdng td.dd,.kdng th.dd{min-width:34px}
+.kdng th .wd{display:block;font-size:10px;font-weight:400;color:var(--sub)}
+@media (min-width:760px){
+  .kdng .fx{position:sticky;z-index:1;background:var(--card)}
+  .kdng thead th.fx{z-index:3}
+  .kdng tr.tot td.fx{background:var(--hi2)}
+}
 </style>
 <script>
 // <kdcalc>
@@ -6026,7 +6041,7 @@ var KDCalc = {
 
 /* ======================================================================== UI ======================================================================== */
 var KD_TABS = [['dash', 'Dashboard'], ['bc', 'Báo cáo theo tháng'], ['lailo', 'Lãi lỗ'], ['daily', 'Theo ngày'], ['loi', 'Lỗi dữ liệu']];
-var DV_TABS = [['dash', 'Dashboard'], ['bc', 'Báo cáo'], ['ngay', 'Phân bổ & BQ ngày'], ['loi', 'Lỗi dữ liệu']];
+var DV_TABS = [['dash', 'Dashboard'], ['bc', 'Báo cáo'], ['ngay', 'Điều vận Daily'], ['loi', 'Lỗi dữ liệu']];
 var KD_NUMK = { year: 1, month: 1 };
 var KD_PERIOD_OPTS = null;
 
@@ -6199,38 +6214,37 @@ function kdErrHTML(err) {
     ((err || []).length ? '' : '<tr><td colspan="3" class="c" style="width:auto">Không có lỗi</td></tr>') + '</table></div></div>';
 }
 
-/** Day-grid tables of tab 'ngay'. */
-function kdNgayHead(D, cols) {
-  var h = '<thead><tr><th class="st">Trucker</th>';
-  for (var i = 1; i <= D; i++) h += '<th class="n">' + KDCalc.pad2(i) + '</th>';
-  return h + cols.map(function (c) { return '<th class="n">' + esc(c) + '</th>'; }).join('') + '</tr></thead>';
-}
-function kdNgayCells(o, full) {
-  var pc = function (v) { return v === null || v === undefined ? '' : fmt.p(v); }, z = function (v) { return v ? fmt.i(v) : ''; };
-  var c = '<td class="n b2">' + fmt.i(o.sl) + '</td>' + (full ? '<td class="n">' + pc(o.pSl) + '</td>' : '') + '<td class="n">' + fmt.i(o.nxe) + '</td><td class="n">' + fmt.d1(o.bq) + '</td>';
-  if (full) c += '<td class="n">' + fmt.i(o.c45) + '</td><td class="n">' + pc(o.p45) + '</td>';
-  if (full === 2) c += '<td class="n">' + fmt.i(o.t2) + '</td><td class="n">' + pc(o.pt2) + '</td><td class="n">' + fmt.i(o.th) + '</td>';
-  return c;
-}
-function kdNgayHTML(T, D, title, with2) {
-  var cols = ['SL đơn', '% SL đơn', 'SL xe', 'BQ đơn/ngày', 'Số đơn 45+', '% 45+'].concat(with2 ? ['Đơn 2 tài', '% 2 tài', 'Đơn thường'] : []);
-  var t = '<div class="sec">' + esc(title) + '</div><div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl">' + kdNgayHead(D, cols) + '<tbody>';
+/** Điều vận Daily tables (tab 'ngay'): Trucker, indicators (fixed), then days newest first (scroll right for older days). */
+var KD_NG_COLS = [['sl', 'SL đơn', 'i'], ['pSl', '% SL đơn', 'p'], ['bq', 'BQ đơn/ ngày', 'd1'], ['nxe', 'SL xe', 'i'],
+  ['c45', 'Đơn 45+', 'i'], ['p45', '% 45+', 'p'], ['t2', 'Đơn 2 tài', 'i'], ['pt2', '% 2 tài', 'p'], ['th', 'Đơn thường', 'i']];
+var KD_NG_W0 = 160, KD_NG_W = 64;
+function kdNgayTable(T, D, sel, title) {
+  var WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'], y = Math.floor(sel / 100), m = sel % 100, nc = KD_NG_COLS.length;
+  function fx(k) { return ' fx' + (k === nc - 1 ? ' fxl' : '') + '" style="left:' + (KD_NG_W0 + k * KD_NG_W) + 'px'; }
+  var h = '<div class="sec">' + esc(title) + '</div><div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl kdng"><thead><tr><th class="st">Trucker</th>';
+  KD_NG_COLS.forEach(function (c, k) { h += '<th class="n' + fx(k) + '">' + esc(c[1]) + '</th>'; });
+  for (var d = D; d >= 1; d--) h += '<th class="n dd">' + KDCalc.pad2(d) + '<span class="wd">' + WD[new Date(y, m - 1, d).getDay()] + '</span></th>';
+  h += '</tr></thead><tbody>';
+  function val(o, c) {
+    var v = o[c[0]];
+    if (!o.sl && (c[0] !== 'sl' || o.kind !== 'tot')) return '';   // row without orders this month: blank, not 0 / 0%
+    if (v === null || v === undefined) return '';
+    return c[2] === 'p' ? fmt.p(v) : c[2] === 'd1' ? fmt.d1(v) : fmt.i(v);
+  }
   T.rows.forEach(function (o) {
-    t += '<tr class="' + (o.kind === 'tot' ? 'b tot' : o.kind === 'g' ? 'b' : '') + '"><td class="st"><b>' + esc(o.name) + '</b></td>' +
-      o.days.map(function (v) { return '<td class="n">' + (v ? v : '') + '</td>'; }).join('') + kdNgayCells(o, with2 ? 2 : 1) + '</tr>';
+    var cls = (o.kind === 'tot' ? 'b tot' : o.kind === 'g' || o.bold ? 'b' : '');
+    h += '<tr class="' + cls + '"' + (o.red ? ' style="color:var(--neg)"' : '') + '><td class="st"' + (o.indent ? ' style="padding-left:22px"' : '') + '>' + (o.kind === 't' ? esc(o.name) : '<b>' + esc(o.name) + '</b>') + '</td>';
+    KD_NG_COLS.forEach(function (c, k) { h += '<td class="n' + (k === 0 ? ' b2' : '') + fx(k) + '">' + val(o, c) + '</td>'; });
+    for (var d = D; d >= 1; d--) h += '<td class="n dd">' + (o.days[d - 1] || '') + '</td>';
+    h += '</tr>';
   });
-  T.bq.forEach(function (b) {
-    t += '<tr><td class="st">' + esc(b.name) + '</td>' + b.vals.map(function (v) { return '<td class="n">' + fmt.d1(v) + '</td>'; }).join('') + '<td colspan="' + cols.length + '"></td></tr>';
+  (T.bq || []).forEach(function (b) {
+    h += '<tr><td class="st"><i>' + esc(b.name) + '</i></td>';
+    KD_NG_COLS.forEach(function (c, k) { h += '<td class="n' + fx(k) + '">' + (c[0] === 'bq' && b.vals.length ? fmt.d1(b.vals[b.vals.length - 1]) : '') + '</td>'; });
+    for (var d = D; d >= 1; d--) h += '<td class="n dd"><i>' + fmt.d1(b.vals[d - 1]) + '</i></td>';
+    h += '</tr>';
   });
-  return t + '</tbody></table></div></div>';
-}
-function kdNgayVeHTML(T, D, title) {
-  var t = '<div class="sec">' + esc(title) + '</div><div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl">' + kdNgayHead(D, ['SL đơn', 'SL xe', 'BQ đơn/ngày']) + '<tbody>';
-  T.rows.forEach(function (o) {
-    t += '<tr class="' + (o.bold ? 'b' : '') + (o.kind === 'tot' ? ' tot' : '') + '"' + (o.red ? ' style="color:var(--neg)"' : '') + '><td class="st"' + (o.indent ? ' style="padding-left:24px"' : '') + '>' + (o.bold ? '<b>' + esc(o.name) + '</b>' : esc(o.name)) + '</td>' +
-      o.days.map(function (v) { return '<td class="n">' + (v ? v : '') + '</td>'; }).join('') + '<td class="n b2">' + fmt.i(o.sl) + '</td><td class="n">' + fmt.i(o.nxe) + '</td><td class="n">' + fmt.d1(o.bq) + '</td></tr>';
-  });
-  return t + '</tbody></table></div></div>';
+  return h + '</tbody></table></div></div>';
 }
 
 /* ========================== ĐIỀU VẬN ========================== */
@@ -6286,9 +6300,9 @@ function renderDV(el) {
     if (!P.r.nh || !P.r.xe) body += '<div class="err" role="alert">Gói dữ liệu Điều vận chưa có cột xe / nhóm: hãy làm mới dữ liệu sau khi cập nhật báo cáo.</div>';
     else {
       var N = KDCalc.dvNgay(P, F), ml = 'T' + (N.sel % 100) + '.' + Math.floor(N.sel / 100);
-      body += '<div class="banner"><span>Phân bổ & BQ ngày</span><span>' + ml + ' · ' + N.D + ' ngày đã chạy</span><span>Theo ngày xuất phát</span><span>' + esc(ctyTxt) + '</span></div>';
-      body += kdNgayHTML(N.cpc, N.D, 'BC PT và BQ thực hiện CPC ' + ml, true) + kdNgayHTML(N.lao, N.D, 'BC PT và BQ thực hiện Lào ' + ml, false) + kdNgayVeHTML(N.ve, N.D, 'BC PT và BQ thực hiện Hàng về ' + ml);
-      body += '<div class="foot">Đơn tính theo Ngày xuất phát, không tính đơn Hủy. SL xe = số biển số khác nhau. BQ đơn/ngày = SL ÷ số ngày đã chạy. % ở dòng Trucker / VCQT / DVQC = so với dòng Total cùng cột; ở dòng Total: % 45+ và % 2 tài = so với SL đơn. Đơn thường = không 45+ và không 2 tài.</div>';
+      body += '<div class="banner"><span>Điều vận Daily</span><span>' + ml + ' · ' + N.D + ' ngày đã chạy</span><span>Theo ngày xuất phát</span><span>' + esc(ctyTxt) + '</span></div>';
+      body += kdNgayTable(N.lao, N.D, N.sel, 'BC thực hiện Lào ' + ml) + kdNgayTable(N.cpc, N.D, N.sel, 'BC thực hiện CPC ' + ml) + kdNgayTable(N.ve, N.D, N.sel, 'BC thực hiện Hàng về ' + ml);
+      body += '<div class="foot">Cột ngày xếp từ mới đến cũ: kéo thanh cuộn sang phải để xem các ngày đầu tháng. Đơn tính theo Ngày xuất phát, không tính đơn Hủy. SL xe = số biển số khác nhau. BQ đơn/ngày = SL ÷ số ngày đã chạy (tính cả hôm nay); dòng BQ dưới bảng = BQ lũy kế đến từng ngày. % ở dòng Trucker / nhóm = so với dòng Total cùng cột; ở dòng Total: % 45+ và % 2 tài = so với SL đơn. Đơn thường = không 45+ và không 2 tài.</div>';
     }
   } else {
     spec = [];
