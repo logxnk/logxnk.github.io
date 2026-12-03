@@ -187,6 +187,13 @@
         return Object.assign({}, p.tckt, { canEdit: SBW.level('pkte/cn') >= 2 });
       });
     },
+    /** Kinh doanh / Điều vận pages (KdUi.html): packs 'kd' (money, page pkd/kd) and 'dv' (no money, page pkd/dv). */
+    webKdPack: function () {
+      return getPacks(['kd']).then(function (p) { if (!p.kd) throw err('Chưa có dữ liệu Kinh doanh hoặc không có quyền xem.'); return p.kd; });
+    },
+    webDvPack: function () {
+      return getPacks(['dv']).then(function (p) { if (!p.dv) throw err('Chưa có dữ liệu Điều vận hoặc không có quyền xem.'); return p.dv; });
+    },
     /** Check-in page (docs/29): pack 'bcc' (RLS: page pvt/checkin). */
     webCheckin: function () {
       return getPacks(['bcc']).then(function (p) {

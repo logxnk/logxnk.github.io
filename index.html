@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796244417406"></script>
+<script src="sbweb.js?v=1796274232019"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -869,8 +869,9 @@ var MODULES = [
     { id: 'checkin', name: 'Check-in xe', icon: 'check', render: renderCheckin },
     { id: 'raw', name: 'Dữ liệu gốc', icon: 'table', render: renderRaw }
   ] },
-  { id: 'pkd', name: 'Kinh doanh – Điều vận', soon: true, pages: [
-    { id: 'kd', name: 'Kinh doanh', icon: 'bag', soon: true }, { id: 'dv', name: 'Điều vận', icon: 'route', soon: true }] },
+  { id: 'pkd', name: 'Kinh doanh – Điều vận', pages: [   // KdUi.html (data: KdWeb.gs packs 'kd' / 'dv')
+    { id: 'kd', name: 'Kinh doanh', icon: 'bag', render: function (el, P) { if (typeof renderKD === 'function') renderKD(el, P); else el.innerHTML = '<div class="err">Thiếu KdUi.html.</div>'; } },
+    { id: 'dv', name: 'Điều vận', icon: 'route', render: function (el, P) { if (typeof renderDV === 'function') renderDV(el, P); else el.innerHTML = '<div class="err">Thiếu KdUi.html.</div>'; } }] },
   { id: 'pkt', name: 'Phòng Kỹ thuật', pages: [
     { id: 'dashkt', name: 'Dashboard Kỹ thuật', icon: 'wrench', render: renderDashKT },
     { id: 'bc56', name: 'BC5–6 CF SC theo PT', icon: 'table', render: renderBC56 },
@@ -2872,7 +2873,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"03/12/2026 03:46","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"03/12/2026 12:03","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -5704,6 +5705,499 @@ function hq3Bind(el, F, P) {
     ks.forEach(function (k) { S.hkSel[k] = on; }); hq2RR(el);
   };
   var hs = el.querySelector('#cs3HkSend'); if (hs) hs.onclick = function () { cs3HkSend(el, F, P); };
+}
+</script>
+<style>
+/* KdUi.html: Kinh doanh (pkd/kd) + Điều vận (pkd/dv) pages. Inserted before </body> of Index.html (like HqvtUi.html).
+   Data packs: S.kdPack / S.dvPack (webKdPack / webDvPack, see KdWeb.gs). All math: KDCalc (block kdcalc, tested by tests/kdcalc.test.js). */
+.kd-note{font-size:12px;color:var(--sub);margin:2px 2px 10px;line-height:1.5}
+.kd-ctl{background:var(--blue);border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kd-ctl b{color:var(--blueTx);font-size:12.5px;margin-right:4px}
+.kd-pill{border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;font-size:12.5px}
+.kd-pill.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+.kd-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 6px}
+.kd-bar .sp{flex:1}
+.kd-up{color:var(--pos)} .kd-dn{color:var(--neg)}
+.kd-tbl td.n,.kd-tbl th.n{text-align:right}
+.kd-cmp td.b{font-weight:700}
+</style>
+<script>
+// <kdcalc>
+// Pure calculators for the Kinh doanh / Điều vận pages: no DOM, no S. Input = decoded pack P (see KdWeb.gs kdwBuild_), filter object F.
+// Dates are yyyymmdd numbers (0 = none), money in dong. Every table is built in ONE pass over the column arrays.
+var KDCalc = {
+  SCOPES: [['pkd', 'PKD (khách LOG)'], ['cbt', 'CBT (xe LOG/NF)'], ['log', 'Tổng LOG']],
+  pad2: function (n) { return (n < 10 ? '0' : '') + n; },
+  ymNum: function (s) { var p = String(s).split('-'); return (+p[0]) * 100 + (+p[1]); },           // 'YYYY-MM' -> yyyymm
+  ymStr: function (n) { return Math.floor(n / 100) + '-' + KDCalc.pad2(n % 100); },
+  todayParts: function (P) {
+    var p = String(P.today || '').split('-'), y = +p[0] || 2000, m = +p[1] || 1, d = +p[2] || 1;
+    return { y: y, m: m, d: d, ym: y * 100 + m, ymd: y * 10000 + m * 100 + d };
+  },
+  dim: function (y, m) { return new Date(y, m, 0).getDate(); },
+  finMonths: function (y, t) { return y < t.y ? 12 : y === t.y ? t.m - 1 : 0; },                    // months fully ended
+  elapsedDays: function (y, m, t) { return (y < t.y || (y === t.y && m < t.m)) ? KDCalc.dim(y, m) : (y === t.y && m === t.m) ? t.d - 1 : 0; },   // days up to yesterday
+  scopeOk: function (scope, cty) { return scope === 'log' || (scope === 'cbt' ? cty === 1 : cty === 0); },
+  idx: function (list, name) { return (name === '' || name === null || name === undefined) ? null : list.indexOf(name); },   // null = no filter, -1 = matches nothing
+  zeros: function (n) { var a = []; for (var i = 0; i < n; i++) a.push(0); return a; },
+  pct: function (cur, prev) { return prev ? cur / prev - 1 : null; },
+  yearsOf: function (P, cols) {
+    if (P.__yrs && P.__yrsK === cols.join()) return P.__yrs;
+    var t = KDCalc.todayParts(P), lo = t.y, hi = t.y, r = P.r;
+    cols.forEach(function (c) { var a = r[c], i, y; for (i = 0; i < a.length; i++) if (a[i]) { y = (a[i] / 10000) | 0; if (y < lo) lo = y; if (y > hi) hi = y; } });
+    var out = []; for (var y2 = lo; y2 <= hi; y2++) out.push(y2);
+    P.__yrs = out; P.__yrsK = cols.join(); return out;
+  },
+  kdYears: function (P) { return KDCalc.yearsOf(P, ['tra', 'boc']); },
+  dvYears: function (P) { return KDCalc.yearsOf(P, ['xp', 'tra', 'tao']); },
+  newAcc: function () { return { n: 0, dt: 0, nxd: 0, lai: 0, dtxd: 0, xl: 0 }; },
+  addAcc: function (a, r, i) {
+    a.n++; a.dt += r.dt[i];
+    if (r.xd[i]) { a.nxd++; a.lai += r.lai[i]; a.dtxd += r.dt[i]; }
+    if (r.xl[i]) a.xl++;
+  },
+  sumAcc: function (x, y) { var o = KDCalc.newAcc(); for (var k in o) o[k] = x[k] + y[k]; return o; },
+  met: function (a) { return { sl: a.n, dt: a.dt, lai: a.lai, unk: a.n - a.nxd, lpc: a.nxd ? a.lai / a.nxd : 0, xl: a.n ? a.xl / a.n : 0 }; },
+  sortDesc: function (rows, key) { return rows.sort(function (a, b) { return (b[key] - a[key]) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0); }); },
+
+  // ---- default filters ----
+  kdDefaults: function (P) {
+    var t = KDCalc.todayParts(P);
+    return { scope: 'pkd', from: t.y + '-01', to: KDCalc.ymStr(t.ym), op: '', th: '', year: t.y, rowBy: 'pt', metric: 'sl', month: t.m, dmonth: KDCalc.ymStr(t.ym), block: 'boc', cmpA: '', cmpB: '' };
+  },
+
+  // ---- Dashboard ----
+  kdDash: function (P, F) {
+    var r = P.r, d = P.d, n = r.cty.length, a = KDCalc.ymNum(F.from), b = KDCalc.ymNum(F.to), x;
+    if (a > b) { x = a; a = b; b = x; }
+    var pa = a - 100, pb = b - 100, y2 = Math.floor(b / 100);
+    var opI = KDCalc.idx(d.op, F.op), thI = KDCalc.idx(d.th, F.th);
+    var mon = {}, ops = d.op.map(function () { return KDCalc.newAcc(); });
+    var cu = KDCalc.zeros(d.kh.length), cp = KDCalc.zeros(d.kh.length), tt = KDCalc.zeros(d.th.length);
+    for (var i = 0; i < n; i++) {
+      var tra = r.tra[i]; if (!tra) continue;
+      if (!KDCalc.scopeOk(F.scope, r.cty[i])) continue;
+      var ym = (tra / 100) | 0, inCur = ym >= a && ym <= b, inPrev = ym >= pa && ym <= pb;
+      if (thI === null || r.th[i] === thI) { if (inCur) KDCalc.addAcc(ops[r.op[i]], r, i); } else continue;
+      if (opI !== null && r.op[i] !== opI) continue;
+      KDCalc.addAcc(mon[ym] || (mon[ym] = KDCalc.newAcc()), r, i);
+      if (inCur) { cu[r.kh[i]] += r.dt[i]; tt[r.th[i]] += r.dt[i]; }
+      if (inPrev) cp[r.kh[i]] += r.dt[i];
+    }
+    function range(lo, hi) { var s = KDCalc.newAcc(); for (var k in mon) if (+k >= lo && +k <= hi) s = KDCalc.sumAcc(s, mon[k]); return s; }
+    function mo(ym2) { return mon[ym2] || KDCalc.newAcc(); }
+    var pm = (b % 100 === 1) ? (Math.floor(b / 100) - 1) * 100 + 12 : b - 1;
+    var months = []; for (var m = 1; m <= 12; m++) months.push(mo(y2 * 100 + m));
+    var opRows = d.op.map(function (nm, k) { return { name: nm, acc: ops[k], dt: ops[k].dt }; }).filter(function (o) { return o.acc.n > 0; });
+    KDCalc.sortDesc(opRows, 'dt');
+    var cust = d.kh.map(function (nm, k) { return { name: nm, dt: cu[k], prev: cp[k] }; }).filter(function (o) { return o.dt !== 0; });
+    KDCalc.sortDesc(cust, 'dt');
+    var thRows = d.th.map(function (nm, k) { return { name: nm, dt: tt[k] }; }).filter(function (o) { return o.dt !== 0; });
+    KDCalc.sortDesc(thRows, 'dt');
+    return { a: a, b: b, y2: y2, cur: range(a, b), prev: range(pa, pb), mTo: mo(b), mPrev: mo(pm), months: months, ops: opRows, cust: cust.slice(0, 10), th: thRows };
+  },
+
+  // ---- Báo cáo theo tháng (pivot) ----
+  kdBC: function (P, F) {
+    var r = P.r, d = P.d, key = F.rowBy, n = r.cty.length, y = +F.year, t = KDCalc.todayParts(P), useBoc = F.metric === 'giaboc';
+    var opI = key === 'op' ? null : KDCalc.idx(d.op, F.op), thI = key === 'th' ? null : KDCalc.idx(d.th, F.th);
+    var C = [], D = [], A = [], kc = r[key];
+    for (var i = 0; i < n; i++) {
+      var tra = r.tra[i]; if (!tra) continue;
+      var dd = useBoc ? r.boc[i] : tra; if (!dd || ((dd / 10000) | 0) !== y) continue;
+      if (!KDCalc.scopeOk(F.scope, r.cty[i])) continue;
+      if (opI !== null && r.op[i] !== opI) continue;
+      if (thI !== null && r.th[i] !== thI) continue;
+      var k = kc[i], m = (((dd / 100) | 0) % 100) - 1;
+      if (!C[k]) { C[k] = KDCalc.zeros(12); D[k] = KDCalc.zeros(12); A[k] = KDCalc.zeros(12); }
+      C[k][m]++; D[k][m] += r.dt[i]; A[k][m] += r.lai[i];
+    }
+    var gia = F.metric === 'gia' || useBoc, nFin = KDCalc.finMonths(y, t), src = F.metric === 'dt' ? D : F.metric === 'lai' ? A : C;
+    function mk(name, c, dt, src2) {
+      var vals = [], tot, bq = null, m2, s = 0, cnt = 0, sd = 0;
+      for (m2 = 0; m2 < 12; m2++) { cnt += c[m2]; sd += dt[m2]; }
+      if (gia) { for (m2 = 0; m2 < 12; m2++) vals.push(c[m2] ? dt[m2] / c[m2] : null); tot = cnt ? sd / cnt : null; }
+      else { for (m2 = 0; m2 < 12; m2++) { vals.push(src2[m2]); s += src2[m2]; } tot = s; if (nFin) { var q = 0; for (m2 = 0; m2 < nFin; m2++) q += src2[m2]; bq = q / nFin; } }
+      return { name: name, vals: vals, total: tot, bq: bq, cnt: cnt };
+    }
+    var rows = [], tc = KDCalc.zeros(12), td = KDCalc.zeros(12), ta = KDCalc.zeros(12), kk, m3;
+    for (kk = 0; kk < d[key].length; kk++) {
+      if (!C[kk]) continue;
+      for (m3 = 0; m3 < 12; m3++) { tc[m3] += C[kk][m3]; td[m3] += D[kk][m3]; ta[m3] += A[kk][m3]; }
+      var row = mk(d[key][kk], C[kk], D[kk], src[kk]);
+      var any = false; row.vals.forEach(function (v) { if (v) any = true; });
+      if (gia ? row.cnt > 0 : any) rows.push(row);
+    }
+    var tsrc = F.metric === 'dt' ? td : F.metric === 'lai' ? ta : tc;
+    var tot = mk('TỔNG CỘNG', tc, td, tsrc);
+    rows.sort(function (p, q) { return ((q.total || 0) - (p.total || 0)) || (p.name < q.name ? -1 : p.name > q.name ? 1 : 0); });
+    return { rows: rows, tot: tot, nFin: nFin, gia: gia, year: y };
+  },
+
+  // ---- Lãi lỗ ----
+  kdLailo: function (P, F) {
+    var r = P.r, d = P.d, n = r.cty.length, y = +F.year, sm = +F.month, opI = KDCalc.idx(d.op, F.op), thI = KDCalc.idx(d.th, F.th);
+    var M = [], m;
+    for (m = 0; m < 12; m++) M.push(KDCalc.newAcc());
+    var T = d.pt.map(function () { return { n: 0, xl: 0, dtXl: 0, dt: 0, cuocXl: 0, cuoc: 0, lai: 0 }; });
+    for (var i = 0; i < n; i++) {
+      var tra = r.tra[i]; if (!tra || ((tra / 10000) | 0) !== y) continue;
+      if (!KDCalc.scopeOk(F.scope, r.cty[i])) continue;
+      if (opI !== null && r.op[i] !== opI) continue;
+      if (thI !== null && r.th[i] !== thI) continue;
+      var mm = (((tra / 100) | 0) % 100) - 1;
+      KDCalc.addAcc(M[mm], r, i);
+      if (mm + 1 === sm) {
+        var t = T[r.pt[i]], xd = r.xd[i];
+        t.n++; t.dt += r.dt[i]; t.lai += r.lai[i];
+        if (xd) t.cuoc += r.dt[i] - r.lai[i];
+        if (r.xl[i]) { t.xl++; t.dtXl += r.dt[i]; if (xd) t.cuocXl += r.dt[i] - r.lai[i]; }
+      }
+    }
+    function line(label, kind, fn, totFn) {
+      var vals = M.map(fn), tot = totFn(M.reduce(KDCalc.sumAcc, KDCalc.newAcc()));
+      return { name: label, kind: kind, vals: vals, total: tot };
+    }
+    var t1 = [
+      line('Sản lượng', 'i', function (a) { return a.n; }, function (a) { return a.n; }),
+      line('Doanh thu', 'k', function (a) { return a.dt; }, function (a) { return a.dt; }),
+      line('DT đơn đã xác định lãi', 'k', function (a) { return a.dtxd; }, function (a) { return a.dtxd; }),
+      line('Cước trả (đã xác định)', 'k', function (a) { return a.dtxd - a.lai; }, function (a) { return a.dtxd - a.lai; }),
+      line('Lãi gộp (đã xác định)', 'k', function (a) { return a.lai; }, function (a) { return a.lai; }),
+      line('Số đơn chưa xác định lãi', 'i', function (a) { return a.n - a.nxd; }, function (a) { return a.n - a.nxd; }),
+      line('Lãi / chuyến (đã xác định)', 'k', function (a) { return a.nxd ? a.lai / a.nxd : 0; }, function (a) { return a.nxd ? a.lai / a.nxd : 0; })
+    ];
+    var t2 = [], tot = { name: 'TỔNG CỘNG', n: 0, xl: 0, dtXl: 0, dt: 0, cuocXl: 0, cuoc: 0, lai: 0 };
+    T.forEach(function (o, k) {
+      if (!o.n) return;
+      o.name = d.pt[k]; t2.push(o);
+      ['n', 'xl', 'dtXl', 'dt', 'cuocXl', 'cuoc', 'lai'].forEach(function (f) { tot[f] += o[f]; });
+    });
+    t2.sort(function (p, q) { return (q.n - p.n) || (p.name < q.name ? -1 : 1); });
+    return { t1: t1, t2: t2, tot2: tot, year: y, month: sm };
+  },
+
+  // ---- Theo ngày ----
+  kdDaily: function (P, F) {
+    var r = P.r, d = P.d, n = r.cty.length, t = KDCalc.todayParts(P), sel = KDCalc.ymNum(F.dmonth), sy = Math.floor(sel / 100), sm = sel % 100;
+    var dim = KDCalc.dim(sy, sm), W = dim + 1, opI = KDCalc.idx(d.op, F.op), L = d.th.length, k;
+    var G = [[], [], [], []];                                  // [block][th*W + day]  0 boc count, 1 tra count, 2 dt by boc day, 3 dt by tra day
+    for (k = 0; k < 4; k++) G[k] = KDCalc.zeros(L * W);
+    var tdim = KDCalc.dim(t.y, t.m), SD = [], YT = [0, 0, 0, 0];
+    for (k = 0; k < 4; k++) SD.push(KDCalc.zeros(tdim + 1));
+    function ev(date, kind, val, th) {
+      var ym = (date / 100) | 0;
+      if (ym === sel) G[kind][th * W + date % 100] += val;
+      if (ym === t.ym) SD[kind][date % 100] += val;
+      if (date <= t.ymd && ((date / 10000) | 0) === t.y) YT[kind] += val;
+    }
+    for (var i = 0; i < n; i++) {
+      if (!KDCalc.scopeOk(F.scope, r.cty[i])) continue;
+      if (opI !== null && r.op[i] !== opI) continue;
+      var tra = r.tra[i], boc = r.boc[i], th = r.th[i];
+      if (boc) ev(boc, 0, 1, th);
+      if (tra) { ev(tra, 1, 1, th); ev(tra, 3, r.dt[i], th); if (boc) ev(boc, 2, r.dt[i], th); }
+    }
+    var kind = { boc: 0, tra: 1, dtboc: 2, dttra: 3 }[F.block] || 0, el = KDCalc.elapsedDays(sy, sm, t), rows = [], tv = KDCalc.zeros(dim), th2, dday;
+    for (th2 = 0; th2 < L; th2++) {
+      var vals = [], s = 0, se = 0;
+      for (dday = 1; dday <= dim; dday++) { var v = G[kind][th2 * W + dday]; vals.push(v); s += v; tv[dday - 1] += v; if (dday <= el) se += v; }
+      if (s !== 0) rows.push({ name: d.th[th2], vals: vals, total: s, bq: el ? se / el : null });
+    }
+    var ts = 0, tse = 0; tv.forEach(function (v, j) { ts += v; if (j + 1 <= el) tse += v; });
+    rows.sort(function (p, q) { return (q.total - p.total) || (p.name < q.name ? -1 : 1); });
+    var labels = ['Chuyến bốc', 'Chuyến trả', 'DT bốc (chuyến đã trả)', 'DT trả'], summary = [];
+    for (k = 0; k < 4; k++) {
+      var mtd = 0, prior = 0; for (dday = 1; dday <= t.d && dday <= tdim; dday++) { mtd += SD[k][dday]; if (dday < t.d) prior += SD[k][dday]; }
+      summary.push({ name: labels[k], kind: k >= 2 ? 'k' : 'i', today: SD[k][t.d] || 0, mtd: mtd, ytd: YT[k], bq: t.d > 1 ? prior / (t.d - 1) : null });
+    }
+    return { dim: dim, rows: rows, tot: { name: 'TỔNG CỘNG', vals: tv, total: ts, bq: el ? tse / el : null }, summary: summary, el: el };
+  },
+
+  // ---- Điều vận ----
+  dvDefaults: function (P) { var t = KDCalc.todayParts(P); return { dt: 'xp', cty: 'all', year: t.y, by: 'pt', cols: 'thang', month: t.m, nx: '' }; },
+  dvDash: function (P, F) {
+    var r = P.r, d = P.d, n = r.cty.length, y = +F.year, t = KDCalc.todayParts(P), ct = F.cty === 'all' ? null : +F.cty, col = r[F.dt];
+    var ms = y === t.y ? t.m : 12, dim = KDCalc.dim(y, ms), month = KDCalc.zeros(12), day = KDCalc.zeros(dim + 1), total = 0;
+    var c = { pt: KDCalc.zeros(d.pt.length), nx: KDCalc.zeros(d.nx.length), kh: KDCalc.zeros(d.kh.length) };
+    for (var i = 0; i < n; i++) {
+      if (r.st[i] === 2) continue;
+      if (ct !== null && r.cty[i] !== ct) continue;
+      var dd = col[i]; if (!dd || ((dd / 10000) | 0) !== y) continue;
+      var m = (((dd / 100) | 0) % 100);
+      month[m - 1]++; total++;
+      if (m === ms) day[dd % 100]++;
+      c.pt[r.pt[i]]++; c.nx[r.nx[i]]++; c.kh[r.kh[i]]++;
+    }
+    var nFin = KDCalc.finMonths(y, t), q = 0, k, ed = KDCalc.elapsedDays(y, ms, t), qd = 0;
+    for (k = 0; k < nFin; k++) q += month[k];
+    for (k = 1; k <= ed; k++) qd += day[k];
+    function top(arr, names) {
+      var o = []; arr.forEach(function (v, j) { if (v > 0) o.push({ name: names[j], n: v }); });
+      KDCalc.sortDesc(o, 'n'); return o.slice(0, 10);
+    }
+    var nTr = 0; c.nx.forEach(function (v) { if (v > 0) nTr++; });
+    return { year: y, mStar: ms, month: month, day: day.slice(1), total: total, nFin: nFin, bqM: nFin ? q / nFin : null, ed: ed, bqD: ed ? qd / ed : null,
+      vsPrev: ms > 1 ? KDCalc.pct(month[ms - 1], month[ms - 2]) : null, nTrucker: nTr, top: { pt: top(c.pt, d.pt), nx: top(c.nx, d.nx), kh: top(c.kh, d.kh) } };
+  },
+  dvBC: function (P, F) {
+    var r = P.r, d = P.d, n = r.cty.length, y = +F.year, sm = +F.month, t = KDCalc.todayParts(P), ct = F.cty === 'all' ? null : +F.cty, col = r[F.dt], key = F.by;
+    var byDay = F.cols === 'ngay', W = byDay ? KDCalc.dim(y, sm) : 12, nxI = KDCalc.idx(d.nx, F.nx), M = [], kc = r[key];
+    for (var i = 0; i < n; i++) {
+      if (r.st[i] === 2) continue;
+      if (ct !== null && r.cty[i] !== ct) continue;
+      if (nxI !== null && r.nx[i] !== nxI) continue;
+      var dd = col[i]; if (!dd || ((dd / 10000) | 0) !== y) continue;
+      var m = ((dd / 100) | 0) % 100, j;
+      if (byDay) { if (m !== sm) continue; j = dd % 100 - 1; } else j = m - 1;
+      var k = kc[i]; (M[k] || (M[k] = KDCalc.zeros(W)))[j]++;
+    }
+    var nFin = KDCalc.finMonths(y, t), rows = [], tv = KDCalc.zeros(W), kk, j2;
+    function mk(name, vals) {
+      var s = 0, q = 0; vals.forEach(function (v, jj) { s += v; if (!byDay && jj < nFin) q += v; });
+      return { name: name, vals: vals, total: s, bq: (!byDay && nFin) ? q / nFin : null };
+    }
+    for (kk = 0; kk < d[key].length; kk++) {
+      if (!M[kk]) continue;
+      for (j2 = 0; j2 < W; j2++) tv[j2] += M[kk][j2];
+      rows.push(mk(d[key][kk], M[kk]));
+    }
+    rows.sort(function (p, q) { return (q.total - p.total) || (p.name < q.name ? -1 : 1); });
+    return { rows: rows, tot: mk('TỔNG CỘNG', tv), byDay: byDay, W: W, nFin: nFin };
+  }
+};
+// </kdcalc>
+
+/* ======================================================================== UI ======================================================================== */
+var KD_TABS = [['dash', 'Dashboard'], ['bc', 'Báo cáo theo tháng'], ['lailo', 'Lãi lỗ'], ['daily', 'Theo ngày'], ['loi', 'Lỗi dữ liệu']];
+var DV_TABS = [['dash', 'Dashboard'], ['bc', 'Báo cáo'], ['loi', 'Lỗi dữ liệu']];
+var KD_NUMK = { year: 1, month: 1 };
+var KD_PERIOD_OPTS = null;
+
+/** Load a pack once (S[key]); returns true while loading / failed (caller must stop rendering). */
+function kdLoadPack(el, key, fn, label) {
+  if (S[key]) return false;
+  if (S[key + 'Err']) {
+    el.innerHTML = '<div class="err" role="alert">Không tải được dữ liệu ' + esc(label) + ': ' + esc(S[key + 'Err']) + '</div><p><button class="btn sm" id="kdRetry">Thử lại</button></p>';
+    document.getElementById('kdRetry').onclick = function () { S[key + 'Err'] = ''; render(); };
+    return true;
+  }
+  el.innerHTML = '<div class="load"><div class="spin"></div>Đang tải dữ liệu ' + esc(label) + '…</div>';
+  if (!S[key + 'Busy']) {
+    S[key + 'Busy'] = true;
+    gs(fn).then(function (p) {
+      S[key + 'Busy'] = false;
+      if (!p || !p.r || !p.d) S[key + 'Err'] = 'Gói dữ liệu trống hoặc sai định dạng.'; else S[key] = p;
+      if (S.page.indexOf('pkd/') === 0) render();
+    }, function (e) {
+      S[key + 'Busy'] = false; S[key + 'Err'] = (e && e.message) || String(e);
+      if (S.page.indexOf('pkd/') === 0) render();
+    });
+  }
+  return true;
+}
+function kdTabsHTML(tabs, cur) {
+  return '<div class="tctabs" role="tablist">' + tabs.map(function (t) { return '<button role="tab" data-kdtab="' + t[0] + '" class="' + (cur === t[0] ? 'on' : '') + '">' + esc(t[1]) + '</button>'; }).join('') + '</div>';
+}
+function kdPillsHTML(label, attr, list, cur) {
+  return '<div class="kd-ctl"><b>' + esc(label) + '</b>' + list.map(function (x) { return '<button class="kd-pill' + (cur === x[0] ? ' on' : '') + '" data-' + attr + '="' + esc(x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
+}
+/** Wire tabs, selects, pills and the reload button of a page. packKey = 'kdPack' | 'dvPack'. */
+function kdBind(el, F, saveKey, packKey) {
+  el.querySelectorAll('[data-kdtab]').forEach(function (b) { b.onclick = function () { F.tab = b.dataset.kdtab; store(saveKey, F); render(); }; });
+  el.querySelectorAll('.filters select').forEach(function (s) {
+    s.onchange = function () { var k = s.dataset.k; F[k] = KD_NUMK[k] ? +s.value : s.value; store(saveKey, F); render(); };
+  });
+  el.querySelectorAll('[data-kdblk]').forEach(function (b) { b.onclick = function () { F.block = b.dataset.kdblk; store(saveKey, F); render(); }; });
+  var rb = el.querySelector('#kdReload');
+  if (rb) rb.onclick = function () { S[packKey] = null; S[packKey + 'Err'] = ''; render(); };
+}
+function kdMonthOpts(ys) { var o = []; ys.forEach(function (y) { for (var m = 1; m <= 12; m++) o.push([y + '-' + KDCalc.pad2(m), 'T' + m + '/' + y]); }); return o; }
+function kdPick(v, opts, def) { return opts.some(function (o) { return String(Array.isArray(o) ? o[0] : o) === String(v); }) ? v : def; }
+function kdDelta(v) { return v === null || v === undefined ? '—' : (v >= 0 ? '▲ +' : '▼ ') + fmt.p(Math.abs(v)); }
+function kdDeltaPts(a, b) { var v = (a - b) * 100; return (v >= 0 ? '▲ +' : '▼ ') + (Math.round(Math.abs(v) * 10) / 10).toLocaleString('vi-VN') + ' điểm'; }
+function kdReloadBar(info) {
+  return '<div class="kd-bar"><span class="kd-note">' + info + '</span><span class="sp"></span><button class="btn sm" id="kdReload">Làm mới dữ liệu</button></div>';
+}
+function kdMonthLabel(ym) { return 'T' + (ym % 100) + '/' + Math.floor(ym / 100); }
+function kdCanvasCard(id, title) { return '<div class="card"><h3>' + esc(title) + '</h3><div class="chart"><canvas id="' + id + '"></canvas></div></div>'; }
+
+/** Generic grid: o = {first, heads[], rows[{name,vals,total,bq,tot,f}], totalHead, bqHead, f, heat, blank0} */
+function kdGridHTML(o) {
+  var mx = 0;
+  if (o.heat) o.rows.forEach(function (r) { if (!r.tot) r.vals.forEach(function (v) { if (v !== null) mx = Math.max(mx, Math.abs(v)); }); });
+  function cell(v, f) { return v === null || v === undefined ? '' : (o.blank0 && v === 0 ? '' : f(v)); }
+  var t = '<div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl"><thead><tr><th class="st">' + esc(o.first) + '</th>' +
+    o.heads.map(function (h) { return '<th class="n">' + esc(h) + '</th>'; }).join('') + '<th class="n">' + esc(o.totalHead || 'Tổng') + '</th>' + (o.bqHead ? '<th class="n">' + esc(o.bqHead) + '</th>' : '') + '</tr></thead><tbody>';
+  o.rows.forEach(function (r) {
+    var f = r.f || o.f;
+    t += '<tr class="' + (r.tot ? 'b tot' : '') + '"><td class="st"><b>' + esc(r.name) + '</b></td>' +
+      r.vals.map(function (v) { return '<td class="n"' + (o.heat && !r.tot && v !== null ? heat(v, mx, '91,155,213') : '') + '>' + cell(v, f) + '</td>'; }).join('') +
+      '<td class="n b2">' + cell(r.total, f) + '</td>' + (o.bqHead ? '<td class="n">' + (r.bq === null || r.bq === undefined ? '—' : (r.fbq || o.fbq || f)(r.bq)) + '</td>' : '') + '</tr>';
+  });
+  if (o.rows.length <= 1) t += '<tr><td colspan="' + (o.heads.length + 3) + '" class="c" style="width:auto">Không có dữ liệu trong bộ lọc này</td></tr>';
+  return t + '</tbody></table></div></div>';
+}
+function kdDualChart(id, labels, barName, barData, lineName, lineData, barColor, lineColor) {
+  if (typeof Chart === 'undefined') return;
+  var o = baseOpts({ legend: true });
+  S.charts.push(new Chart(document.getElementById(id), { type: 'bar', data: { labels: labels.map(trs), datasets: [
+    { type: 'bar', label: trs(barName), data: barData, backgroundColor: barColor, borderRadius: 3, maxBarThickness: 34, order: 2 },
+    { type: 'line', label: trs(lineName), data: lineData, borderColor: lineColor, backgroundColor: lineColor, borderWidth: 2, pointRadius: 3, tension: .25, order: 1 }] }, options: o }));
+}
+
+/* ========================== KINH DOANH ========================== */
+function renderKD(el) {
+  if (kdLoadPack(el, 'kdPack', 'webKdPack', 'Kinh doanh')) return;
+  var P = S.kdPack, d = P.d, ys = KDCalc.kdYears(P), t = KDCalc.todayParts(P), mo = kdMonthOpts(ys), def = KDCalc.kdDefaults(P);
+  var F = S.kdF || (S.kdF = Object.assign({ tab: 'dash' }, def, store('kd_F') || {}));
+  F.scope = kdPick(F.scope, KDCalc.SCOPES, def.scope); F.from = kdPick(F.from, mo, def.from); F.to = kdPick(F.to, mo, def.to);
+  F.op = kdPick(F.op, [''].concat(d.op), ''); F.th = kdPick(F.th, [''].concat(d.th), '');
+  F.year = +kdPick(F.year, ys, def.year); F.month = +kdPick(F.month, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], def.month); F.dmonth = kdPick(F.dmonth, mo, def.dmonth);
+  F.rowBy = kdPick(F.rowBy, ['pt', 'th', 'kh', 'op', 'rh'], 'pt'); F.metric = kdPick(F.metric, ['sl', 'dt', 'lai', 'gia', 'giaboc'], 'sl'); F.block = kdPick(F.block, ['boc', 'tra', 'dtboc', 'dttra'], 'boc');
+  var tabs = tabsFor('pkd/kd', KD_TABS);
+  if (!tabs.length) { el.innerHTML = '<div class="err" role="alert">Chưa được cấp quyền xem tab nào của trang Kinh doanh.</div>'; return; }
+  if (!tabs.some(function (x) { return x[0] === F.tab; })) F.tab = tabs[0][0];
+  var scopeSpec = { key: 'scope', label: 'Phạm vi', opts: KDCalc.SCOPES };
+  var opSpec = { key: 'op', label: 'Operator', opts: [['', 'Tất cả']].concat(d.op) }, thSpec = { key: 'th', label: 'Tuyến hàng', opts: [['', 'Tất cả']].concat(d.th) };
+  var yearSpec = { key: 'year', label: 'Năm', opts: ys };
+  var note = 'PKD: chỉ đơn khách LOG ký; Tổng LOG = PKD + đơn CBT xe LOG/NF chạy (dùng cho tổng doanh thu, công nợ). Dữ liệu cập nhật: ' + esc(P.built || '—') + '.';
+  var h = kdTabsHTML(tabs, F.tab), spec, body = '', after = null;
+  var scopeTxt = KDCalc.SCOPES.filter(function (x) { return x[0] === F.scope; })[0][1];
+
+  if (F.tab === 'dash') {
+    var R = KDCalc.kdDash(P, F), op2 = R.ops.map(function (o) { return o.name; });
+    if (op2.indexOf(F.cmpA) < 0) F.cmpA = op2[0] || ''; if (op2.indexOf(F.cmpB) < 0) F.cmpB = op2[1] || op2[0] || '';
+    spec = [scopeSpec, { key: 'from', label: 'Từ tháng', opts: mo }, { key: 'to', label: 'Đến tháng', opts: mo }, opSpec, thSpec,
+      { key: 'cmpA', label: 'So sánh Operator A', opts: op2 }, { key: 'cmpB', label: 'So sánh Operator B', opts: op2 }];
+    var C = KDCalc.met(R.cur), Pv = KDCalc.met(R.prev), Mt = KDCalc.met(R.mTo), Mp = KDCalc.met(R.mPrev), lastLbl = kdMonthLabel(R.b);
+    function tile(title, key, f, extra) {
+      var cur = C[key], pr = Pv[key], isPct = key === 'xl';
+      return [title, f(cur), 'Cùng kỳ năm trước: ' + f(pr) + ' (' + (isPct ? kdDeltaPts(cur, pr) : kdDelta(KDCalc.pct(cur, pr))) + ')', extra,
+        lastLbl + ': ' + f(Mt[key]) + ' · so tháng trước ' + (isPct ? kdDeltaPts(Mt[key], Mp[key]) : kdDelta(KDCalc.pct(Mt[key], Mp[key])))];
+    }
+    body += tilesHTML([tile('Sản lượng (chuyến trả)', 'sl', fmt.i), tile('Doanh thu', 'dt', fmt.k), tile('Lãi gộp (đã xác định)', 'lai', fmt.k, C.lai < 0),
+      tile('Đơn chưa xác định lãi', 'unk', fmt.i), tile('Lãi / chuyến', 'lpc', fmt.k, C.lpc < 0), tile('% chuyến xe LOG', 'xl', fmt.p)], 'green', 'Kinh doanh — ' + kdMonthLabel(R.a) + ' → ' + kdMonthLabel(R.b) + ' · ' + scopeTxt);
+    body += '<div class="sec">Doanh thu và lãi gộp theo tháng — năm ' + R.y2 + ' (triệu đồng)</div><div class="card"><div class="chart"><canvas id="kdC1"></canvas></div></div>';
+    // Operator comparison
+    var oa = R.ops.filter(function (o) { return o.name === F.cmpA; })[0], ob = R.ops.filter(function (o) { return o.name === F.cmpB; })[0];
+    var A = KDCalc.met(oa ? oa.acc : KDCalc.newAcc()), B = KDCalc.met(ob ? ob.acc : KDCalc.newAcc());
+    var cr = [['Sản lượng', 'sl', fmt.i], ['Doanh thu', 'dt', fmt.k], ['Lãi gộp (đã xác định)', 'lai', fmt.k], ['Lãi / chuyến', 'lpc', fmt.k], ['% chuyến xe LOG', 'xl', fmt.p]];
+    body += '<div class="sec">So sánh 2 Operator — ' + kdMonthLabel(R.a) + ' → ' + kdMonthLabel(R.b) + '</div><div class="card"><div class="scroll"><table class="tbl kd-tbl kd-cmp"><tr><th>Chỉ tiêu</th><th class="n">' + esc(F.cmpA || '—') + '</th><th class="n">' + esc(F.cmpB || '—') + '</th><th class="n">Chênh A − B</th></tr>' +
+      cr.map(function (c) { var diff = c[1] === 'xl' ? kdDeltaPts(A.xl, B.xl).replace('▲ +', '+').replace('▼ ', '−') : (A[c[1]] - B[c[1]] >= 0 ? '+' : '−') + c[2](Math.abs(A[c[1]] - B[c[1]])); return '<tr><td>' + c[0] + '</td><td class="n">' + c[2](A[c[1]]) + '</td><td class="n">' + c[2](B[c[1]]) + '</td><td class="n b">' + diff + '</td></tr>'; }).join('') +
+      '</table></div><div class="kd-note">Không áp bộ lọc Operator; có áp Phạm vi, Tuyến hàng và kỳ chọn. Mặc định: 2 Operator có doanh thu lớn nhất.</div></div>';
+    // Top customers
+    var mxc = Math.max.apply(null, R.cust.map(function (c) { return Math.abs(c.dt); }).concat([1]));
+    body += '<div class="sec">Top 10 khách hàng theo doanh thu — ' + kdMonthLabel(R.a) + ' → ' + kdMonthLabel(R.b) + '</div><div class="card"><div class="scroll"><table class="tbl kd-tbl"><tr><th>#</th><th>Khách hàng</th><th>Doanh thu</th><th class="n">Cùng kỳ năm trước</th><th class="n">So cùng kỳ</th></tr>' +
+      R.cust.map(function (c, i) { var dl = KDCalc.pct(c.dt, c.prev); return '<tr><td class="c">' + (i + 1) + '</td><td><b>' + esc(c.name) + '</b></td><td class="bar"><i style="width:' + (100 * Math.abs(c.dt) / mxc).toFixed(1) + '%;background:#9FE0C5"></i><b>' + fmt.k(c.dt) + '</b></td><td class="n">' + fmt.k(c.prev) + '</td><td class="n ' + (dl === null ? '' : dl >= 0 ? 'kd-up' : 'kd-dn') + '">' + kdDelta(dl) + '</td></tr>'; }).join('') +
+      (R.cust.length ? '' : '<tr><td colspan="5" class="c" style="width:auto">Không có dữ liệu</td></tr>') + '</table></div></div>';
+    body += '<div class="sec">Cơ cấu doanh thu theo Tuyến hàng (triệu đồng)</div>' + kdCanvasCard('kdC2', 'Doanh thu theo Tuyến hàng — kỳ chọn');
+    body += '<div class="foot">Chuyến trả trong kỳ = đơn có Ngày trả trong khoảng Từ–Đến. Lãi gộp, Lãi/chuyến chỉ tính đơn đã xác định lãi. Tiền: nghìn đồng (biểu đồ: triệu đồng).</div>';
+    after = function () {
+      var lab = MONTHS;
+      kdDualChart('kdC1', lab, 'Doanh thu', R.months.map(function (a) { return fmt.tr(a.dt); }), 'Lãi gộp', R.months.map(function (a) { return fmt.tr(a.lai); }), '#3D85AC', '#EB6834');
+      bar('kdC2', R.th.map(function (x) { return x.name; }), [['Doanh thu', R.th.map(function (x) { return fmt.tr(x.dt); }), '#3D85AC']], { horiz: true });
+    };
+  } else if (F.tab === 'bc') {
+    spec = [scopeSpec, yearSpec, { key: 'rowBy', label: 'Dòng theo', opts: [['pt', 'Phân tuyến'], ['th', 'Tuyến hàng'], ['kh', 'Khách hàng'], ['op', 'Operator'], ['rh', 'Route + Tên hàng']] },
+      { key: 'metric', label: 'Chỉ tiêu', opts: [['sl', 'Sản lượng'], ['dt', 'Doanh thu'], ['lai', 'Lãi gộp'], ['gia', 'Giá BQ (DT/SL)'], ['giaboc', 'Giá BQ theo ngày bốc']] },
+      Object.assign({}, opSpec, { disabled: F.rowBy === 'op' }), Object.assign({}, thSpec, { disabled: F.rowBy === 'th' })];
+    var B2 = KDCalc.kdBC(P, F), f = F.metric === 'sl' ? fmt.i : fmt.k;
+    var rows = [Object.assign({ tot: true }, B2.tot)].concat(B2.rows);
+    body += '<div class="banner"><span>Báo cáo ' + esc(({ pt: 'Phân tuyến', th: 'Tuyến hàng', kh: 'Khách hàng', op: 'Operator', rh: 'Route + Tên hàng' })[F.rowBy]) + '</span><span>Năm ' + B2.year + '</span><span>' + esc(scopeTxt) + '</span><span>' + (F.metric === 'sl' ? 'Số chuyến' : 'Tiền: nghìn đồng') + '</span></div>';
+    body += kdGridHTML({ first: 'Dòng', heads: MONTHS, rows: rows, f: f, heat: !B2.gia, bqHead: B2.gia ? '' : 'BQ tháng', totalHead: 'Tổng' });
+    body += '<div class="foot">Tháng tính theo Ngày trả hàng' + (F.metric === 'giaboc' ? ' (Giá BQ theo ngày bốc: gom chuyến đã trả theo tháng của Ngày bốc; đơn không có ngày bốc bị bỏ)' : '') + '. BQ tháng = tổng các tháng đã kết thúc ÷ ' + B2.nFin + ' tháng' + (B2.gia ? '; với Giá BQ, Tổng = Σ DT ÷ Σ SL cả năm và không có BQ tháng' : '') + '.</div>';
+  } else if (F.tab === 'lailo') {
+    spec = [scopeSpec, yearSpec, { key: 'month', label: 'Tháng (bảng 2)', opts: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (m) { return [m, 'T' + m]; }) }, opSpec, thSpec];
+    var Lr = KDCalc.kdLailo(P, F);
+    body += '<div class="sec">Lãi lỗ theo tháng — năm ' + Lr.year + ' · ' + esc(scopeTxt) + '</div>';
+    body += kdGridHTML({ first: 'Chỉ tiêu', heads: MONTHS, f: fmt.k, totalHead: 'Tổng', rows: Lr.t1.map(function (x) { return { name: x.name, vals: x.vals, total: x.total, f: x.kind === 'i' ? fmt.i : fmt.k }; }) });
+    body += '<div class="foot">Cước trả (đã xác định) = DT đơn đã xác định lãi − Lãi gộp. Lãi/chuyến (Tổng) = Σ Lãi gộp ÷ số đơn đã xác định. Tiền: nghìn đồng.</div>';
+    body += '<div class="sec">Theo Phân tuyến — T' + Lr.month + '/' + Lr.year + '</div>';
+    var t2 = '<div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl"><thead><tr><th class="st">Phân tuyến</th><th class="n">Tổng chuyến</th><th class="n">Chuyến xe LOG</th><th class="n">DT xe LOG</th><th class="n">Tổng DT</th><th class="n">Cước trả LOG</th><th class="n">Tổng cước trả</th><th class="n">Lãi gộp</th></tr></thead><tbody>';
+    function r2(o, cls) { return '<tr class="' + cls + '"><td class="st"><b>' + esc(o.name) + '</b></td><td class="n">' + fmt.i(o.n) + '</td><td class="n">' + fmt.i(o.xl) + '</td><td class="n">' + fmt.k(o.dtXl) + '</td><td class="n">' + fmt.k(o.dt) + '</td><td class="n">' + fmt.k(o.cuocXl) + '</td><td class="n">' + fmt.k(o.cuoc) + '</td><td class="n b2">' + fmt.k(o.lai) + '</td></tr>'; }
+    t2 += r2(Lr.tot2, 'b tot') + Lr.t2.map(function (o) { return r2(o, ''); }).join('') + (Lr.t2.length ? '' : '<tr><td colspan="8" class="c" style="width:auto">Không có dữ liệu</td></tr>');
+    body += t2 + '</tbody></table></div></div><div class="foot">Cước trả = DT − Lãi gộp, chỉ đơn đã xác định lãi. "LOG" = chuyến xe LOG chạy.</div>';
+  } else if (F.tab === 'daily') {
+    spec = [scopeSpec, { key: 'dmonth', label: 'Tháng', opts: mo }, opSpec];
+    var D = KDCalc.kdDaily(P, F), isDt = F.block === 'dtboc' || F.block === 'dttra', fd = isDt ? fmt.k : fmt.i;
+    body += kdPillsHTML('Khối', 'kdblk', [['boc', 'Chuyến bốc'], ['tra', 'Chuyến trả'], ['dtboc', 'DT bốc'], ['dttra', 'DT trả']], F.block);
+    var days = []; for (var dd = 1; dd <= D.dim; dd++) days.push(String(dd));
+    body += '<div class="sec">Tóm tắt — hôm nay ' + ((t.d < 10 ? '0' : '') + t.d + '/' + (t.m < 10 ? '0' : '') + t.m + '/' + t.y) + '</div><div class="card"><div class="scroll"><table class="tbl kd-tbl"><tr><th>Chỉ tiêu</th><th class="n">Hôm nay</th><th class="n">Lũy kế tháng</th><th class="n">Lũy kế năm</th><th class="n">BQ ngày</th></tr>' +
+      D.summary.map(function (s) { var ff = s.kind === 'k' ? fmt.k : fmt.i; return '<tr><td>' + esc(s.name) + '</td><td class="n">' + ff(s.today) + '</td><td class="n">' + ff(s.mtd) + '</td><td class="n">' + ff(s.ytd) + '</td><td class="n">' + (s.bq === null ? '—' : ff(s.bq)) + '</td></tr>'; }).join('') + '</table></div></div>';
+    body += '<div class="sec">' + esc({ boc: 'Chuyến bốc', tra: 'Chuyến trả', dtboc: 'DT bốc', dttra: 'DT trả' }[F.block]) + ' theo ngày — ' + esc(kdMonthLabel(KDCalc.ymNum(F.dmonth))) + ' · dòng = Tuyến hàng</div>';
+    body += kdGridHTML({ first: 'Tuyến hàng', heads: days, rows: [Object.assign({ tot: true }, D.tot)].concat(D.rows), f: fd, heat: true, blank0: true, bqHead: 'BQ ngày' });
+    body += '<div class="foot">Chuyến bốc: mọi đơn có Ngày bốc (kể cả chưa trả). Chuyến trả: theo Ngày trả. DT bốc = DT của chuyến đã trả, theo ngày bốc. BQ ngày = tổng các ngày đã qua (đến hôm qua) ÷ số ngày đó; tháng đã qua = cả tháng. Tiền: nghìn đồng.</div>';
+  } else {
+    spec = [];
+    body += '<div class="sec">Lỗi dữ liệu (Kinh doanh)</div>' + kdErrHTML(P.err) + '<div class="foot">Chi tiết từng đơn xem sheet Lỗi trong file BC_KD_DV.</div>';
+  }
+  h += (spec.length ? filterBar(spec, F) : '') + kdReloadBar(note) + body;
+  el.innerHTML = h;
+  kdBind(el, F, 'kd_F', 'kdPack');
+  if (after) after();
+}
+function kdErrHTML(err) {
+  return '<div class="card"><div class="scroll"><table class="tbl kd-tbl"><tr><th>Loại lỗi</th><th>Mức</th><th class="n">Số đơn</th></tr>' +
+    (err || []).map(function (e) { return '<tr><td>' + esc(e[0]) + '</td><td>' + esc(e[1]) + '</td><td class="n">' + fmt.i(e[2]) + '</td></tr>'; }).join('') +
+    ((err || []).length ? '' : '<tr><td colspan="3" class="c" style="width:auto">Không có lỗi</td></tr>') + '</table></div></div>';
+}
+
+/* ========================== ĐIỀU VẬN ========================== */
+function renderDV(el) {
+  if (kdLoadPack(el, 'dvPack', 'webDvPack', 'Điều vận')) return;
+  var P = S.dvPack, d = P.d, ys = KDCalc.dvYears(P), t = KDCalc.todayParts(P), def = KDCalc.dvDefaults(P);
+  var F = S.dvF || (S.dvF = Object.assign({ tab: 'dash' }, def, store('dv_F') || {}));
+  F.dt = kdPick(F.dt, ['xp', 'tra', 'tao'], 'xp'); F.cty = String(kdPick(F.cty, ['all', '0', '1'], 'all')); F.year = +kdPick(F.year, ys, def.year);
+  F.by = kdPick(F.by, ['pt', 'nx', 'kh', 'th'], 'pt'); F.cols = kdPick(F.cols, ['thang', 'ngay'], 'thang'); F.month = +kdPick(F.month, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], def.month);
+  F.nx = kdPick(F.nx, [''].concat(d.nx), '');
+  var tabs = tabsFor('pkd/dv', DV_TABS);
+  if (!tabs.length) { el.innerHTML = '<div class="err" role="alert">Chưa được cấp quyền xem tab nào của trang Điều vận.</div>'; return; }
+  if (!tabs.some(function (x) { return x[0] === F.tab; })) F.tab = tabs[0][0];
+  var dtSpec = { key: 'dt', label: 'Loại ngày', opts: [['xp', 'Xuất phát'], ['tra', 'Trả hàng'], ['tao', 'Tạo đơn']] };
+  var ctySpec = { key: 'cty', label: 'Công ty', opts: [['all', 'Tất cả'], ['0', 'LOG'], ['1', 'CBT']] }, yearSpec = { key: 'year', label: 'Năm', opts: ys };
+  var dtTxt = { xp: 'Xuất phát', tra: 'Trả hàng', tao: 'Tạo đơn' }[F.dt], ctyTxt = { all: 'Tất cả công ty', '0': 'LOG', '1': 'CBT' }[F.cty];
+  var note = 'Số đơn = số dòng, không tính đơn Hủy. Dữ liệu cập nhật: ' + esc(P.built || '—') + '.';
+  var h = kdTabsHTML(tabs, F.tab), spec, body = '', after = null;
+  if (F.tab === 'dash') {
+    spec = [dtSpec, ctySpec, yearSpec];
+    var R = KDCalc.dvDash(P, F), mL = 'T' + R.mStar + '/' + R.year;
+    body += tilesHTML([
+      ['Tổng đơn năm ' + R.year, fmt.i(R.total), 'Theo ngày ' + dtTxt.toLowerCase()],
+      ['Tháng này (' + mL + ')', fmt.i(R.month[R.mStar - 1]), 'đơn'],
+      ['BQ / tháng', R.bqM === null ? '—' : fmt.d1(R.bqM), R.nFin + ' tháng đã kết thúc'],
+      ['BQ / ngày', R.bqD === null ? '—' : fmt.d1(R.bqD), R.ed + ' ngày đã qua của ' + mL],
+      ['So tháng trước', kdDelta(R.vsPrev), R.mStar > 1 ? 'T' + R.mStar + ' so T' + (R.mStar - 1) : 'Không có tháng trước', R.vsPrev !== null && R.vsPrev < 0],
+      ['Số Trucker hoạt động', fmt.i(R.nTrucker), 'có đơn trong năm ' + R.year]], 'green', 'Điều vận — ' + dtTxt + ' · ' + ctyTxt);
+    body += '<div class="sec">Số đơn theo tháng và theo ngày</div><div class="grid2">' + kdCanvasCard('dvC1', 'Số đơn theo tháng — năm ' + R.year) + kdCanvasCard('dvC2', 'Số đơn theo ngày — ' + mL) + '</div>';
+    body += '<div class="sec">Top 10</div><div class="grid2">' + kdCanvasCard('dvT1', 'Route Group') + kdCanvasCard('dvT2', 'Trucker') + kdCanvasCard('dvT3', 'Customer') + '</div>';
+    body += '<div class="foot">Đơn tính theo ngày ' + esc(dtTxt.toLowerCase()) + ' trong năm. BQ/tháng = tổng các tháng đã kết thúc ÷ số tháng đó; BQ/ngày = số đơn các ngày đã qua (đến hôm qua) của tháng này ÷ số ngày đó.</div>';
+    after = function () {
+      var dl = []; for (var i = 1; i <= R.day.length; i++) dl.push(String(i));
+      kdDualChart('dvC1', MONTHS, 'Số đơn', R.month, 'BQ / tháng', R.bqM === null ? MONTHS.map(function () { return null; }) : MONTHS.map(function () { return Math.round(R.bqM * 10) / 10; }), '#3D85AC', '#EB6834');
+      bar('dvC2', dl, [['Số đơn', R.day, '#1BAF7A']]);
+      [['dvT1', 'pt', '#3D85AC'], ['dvT2', 'nx', '#1BAF7A'], ['dvT3', 'kh', '#EDA100']].forEach(function (x) {
+        bar(x[0], R.top[x[1]].map(function (o) { return o.name; }), [['Số đơn', R.top[x[1]].map(function (o) { return o.n; }), x[2]]], { horiz: true });
+      });
+    };
+  } else if (F.tab === 'bc') {
+    spec = [dtSpec, ctySpec, yearSpec, { key: 'by', label: 'Dòng theo', opts: [['pt', 'Route Group'], ['nx', 'Trucker'], ['kh', 'Customer'], ['th', 'Tên hàng']] },
+      { key: 'cols', label: 'Cột', opts: [['thang', 'Tháng'], ['ngay', 'Ngày']] },
+      { key: 'month', label: 'Tháng (khi cột = Ngày)', opts: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (m) { return [m, 'T' + m]; }), disabled: F.cols !== 'ngay' },
+      { key: 'nx', label: 'Trucker', opts: [['', 'Tất cả']].concat(d.nx) }];
+    var B2 = KDCalc.dvBC(P, F), heads = B2.byDay ? [] : MONTHS;
+    if (B2.byDay) for (var q = 1; q <= B2.W; q++) heads.push(String(q));
+    body += '<div class="banner"><span>Báo cáo số đơn</span><span>' + (B2.byDay ? 'T' + F.month + '/' : 'Năm ') + F.year + '</span><span>' + esc(dtTxt) + '</span><span>' + esc(ctyTxt) + '</span></div>';
+    body += kdGridHTML({ first: { pt: 'Route Group', nx: 'Trucker', kh: 'Customer', th: 'Tên hàng' }[F.by], heads: heads, rows: [Object.assign({ tot: true }, B2.tot)].concat(B2.rows), f: fmt.i, fbq: fmt.d1, heat: true, blank0: B2.byDay, bqHead: B2.byDay ? '' : 'BQ tháng' });
+    body += '<div class="foot">Đơn Hủy không được tính. BQ tháng = tổng các tháng đã kết thúc ÷ ' + B2.nFin + ' tháng.</div>';
+  } else {
+    spec = [];
+    body += '<div class="sec">Lỗi dữ liệu (Điều vận)</div>' + kdErrHTML(P.err) + '<div class="foot">Chi tiết từng đơn xem sheet Lỗi trong file BC_KD_DV.</div>';
+  }
+  h += (spec.length ? filterBar(spec, F) : '') + kdReloadBar(note) + body;
+  el.innerHTML = h;
+  kdBind(el, F, 'dv_F', 'dvPack');
+  if (after) after();
 }
 </script>
 </body>
