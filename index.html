@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796395190859"></script>
+<script src="sbweb.js?v=1796396088052"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -69,6 +69,10 @@ button,select,input,textarea{font:inherit;color:inherit}
 .rawst{font-size:12.5px;color:var(--sub);margin-right:4px}
 .rawwrap{overflow:auto;max-height:calc(100vh - 250px);border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .rawt th{position:sticky;top:0;z-index:2;vertical-align:top;background:var(--card)}
+.rawt td.cx-d{background:rgba(61,133,172,.12)}.rawt th.cx-d{box-shadow:inset 0 3px 0 #3D85AC}
+.rawt td.cx-t{background:rgba(27,175,122,.12);font-weight:600}.rawt th.cx-t{box-shadow:inset 0 3px 0 #1BAF7A}
+.rawt td.cx-l{background:rgba(237,161,0,.17);font-weight:700}.rawt th.cx-l{box-shadow:inset 0 3px 0 #EDA100}
+.rawt td.cx-neg{color:var(--neg)}
 .rawt th small{display:block;font-size:10.5px;color:var(--sub);font-weight:400;white-space:normal;max-width:180px;line-height:1.25;margin-top:2px}
 .rawt th:first-child,.rawt td:first-child{position:sticky;left:0;z-index:1;background:var(--card)}
 .rawt th:first-child{z-index:3}
@@ -1628,6 +1632,7 @@ function vgTabData(el, P) {
   // defaults: Số xe stays in view; the less used columns start hidden (Ẩn / hiện cột brings them back)
   var GF = S.vgGF || (S.vgGF = { q: '', f: {}, sort: null, hide: { 'Ngày đi': 1, 'Ngày về': 1, 'Dòng QLVT': 1 }, lim: RAW_PAGE, frz: 1 });
   GF.note = 'Mỗi dòng = 1 vòng; mặc định xếp theo Ngày KT cuối, mới nhất trước. Ô tổng phía trên tính theo các dòng đang lọc. Tiền: nghìn đồng.';
+  GF.colCls = { 'Ngày vòng': 'cx-d', 'Chu kỳ': 'cx-d', 'Tổng DT': 'cx-t', 'LN / ngày': 'cx-l' };   // highlighted key columns
   GF.csvName = 'VongXe_' + K.label.replace(/[^0-9A-Za-z]+/g, '_') + '.csv';
   var h = filterBar([KS.nam, KS.kx, KS.tu, KS.den, VM_SPEC, { key: 'st', label: 'Vòng', opts: [['ok', 'Hợp lệ trong kỳ'], ['all', 'Tất cả vòng KT trong kỳ'], ['not', 'Chưa hợp lệ (mọi kỳ)']] },
     { key: 'kh', label: 'Mã khách hàng', opts: [['', 'Tất cả khách']].concat(khList.map(function (x) { return [x, x]; })) },
@@ -2661,7 +2666,7 @@ function renderRaw(el, P) {
   qi.oninput = function () { clearTimeout(qt); qt = setTimeout(function () { F.q = qi.value; F.lim = RAW_PAGE; rawGrid(body, S.rawJ, S.rawK, F, table, months); }, 250); };
 }
 function rawGrid(body, D, K, F, table, months) {
-  var cols = D.cols, rows = D.rows, vis = cols.map(function (c, j) { return j; }).filter(function (j) { return !F.hide[cols[j]]; });
+  var cc = F.colCls || {}, cols = D.cols, rows = D.rows, vis = cols.map(function (c, j) { return j; }).filter(function (j) { return !F.hide[cols[j]]; });
   var idx = rawApply(rows, K, F), nF = Object.keys(F.f).length, nH = cols.length - vis.length;
   if (F.onIdx) F.onIdx(idx);
   document.getElementById('rawBtns').innerHTML = '<span class="rawst"><b>' + idx.length.toLocaleString('vi-VN') + '</b> / ' + rows.length.toLocaleString('vi-VN') + ' dòng</span>' +
@@ -2671,12 +2676,12 @@ function rawGrid(body, D, K, F, table, months) {
     '<button class="btn sm" id="rawCsv"' + (idx.length ? '' : ' disabled') + '>Tải CSV</button>';
   var h = '<div class="rawwrap"><table class="tbl rawt"><thead><tr><th class="c">#</th>' + vis.map(function (j) {
     var on = F.f[j] !== undefined, so = F.sort && F.sort.j === j ? (F.sort.dir > 0 ? ' ▲' : ' ▼') : '';
-    return '<th class="' + (K[j] === 'n' ? 'n' : '') + '"><div class="rh"><span class="rn" data-so="' + j + '" title="Bấm để sắp xếp">' + esc(cols[j]) + so + '</span>' +
+    return '<th class="' + (K[j] === 'n' ? 'n' : '') + (cc[cols[j]] ? ' ' + cc[cols[j]] : '') + '"><div class="rh"><span class="rn" data-so="' + j + '" title="Bấm để sắp xếp">' + esc(cols[j]) + so + '</span>' +
       '<button class="rfb' + (on ? ' on' : '') + '" data-fj="' + j + '" aria-label="Lọc cột ' + esc(cols[j]) + '">' + (on ? '▼' : '▾') + '</button></div><small>' + esc(D.labels[j] || '') + '</small></th>';
   }).join('') + '</tr></thead><tbody>';
   idx.slice(0, F.lim).forEach(function (i, n) {
     var r = rows[i];
-    h += '<tr><td class="c">' + (n + 1) + '</td>' + vis.map(function (j) { return '<td' + (K[j] === 'n' ? ' class="n"' : '') + '>' + esc(rawFmt(r[j], K[j])) + '</td>'; }).join('') + '</tr>';
+    h += '<tr><td class="c">' + (n + 1) + '</td>' + vis.map(function (j) { var c = (K[j] === 'n' ? 'n' : '') + (cc[cols[j]] ? ' ' + cc[cols[j]] + (cc[cols[j]] === 'cx-l' && r[j] < 0 ? ' cx-neg' : '') : ''); return '<td' + (c ? ' class="' + c.trim() + '"' : '') + '>' + esc(rawFmt(r[j], K[j])) + '</td>'; }).join('') + '</tr>';
   });
   h += '</tbody></table></div>';
   if (!idx.length) h += '<div class="tcnote" style="margin-top:8px">Không có dòng nào khớp bộ lọc.</div>';
@@ -3019,7 +3024,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"04/12/2026 21:39","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"04/12/2026 21:54","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
