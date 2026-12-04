@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796396088052"></script>
+<script src="sbweb.js?v=1796396413354"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2666,6 +2666,10 @@ function renderRaw(el, P) {
   qi.oninput = function () { clearTimeout(qt); qt = setTimeout(function () { F.q = qi.value; F.lim = RAW_PAGE; rawGrid(body, S.rawJ, S.rawK, F, table, months); }, 250); };
 }
 function rawGrid(body, D, K, F, table, months) {
+  // remember hidden / frozen columns per table on this device (localStorage via store); defaults until the user changes them
+  var sk = 'gridCols_' + table;
+  if (F._ld !== table) { var sv = store(sk); if (sv && sv.hide) { F.hide = sv.hide; F.frz = sv.frz; } else if (F._ld) F.hide = {}; F._ld = table; }
+  else store(sk, { hide: F.hide || {}, frz: +F.frz || 0 });
   var cc = F.colCls || {}, cols = D.cols, rows = D.rows, vis = cols.map(function (c, j) { return j; }).filter(function (j) { return !F.hide[cols[j]]; });
   var idx = rawApply(rows, K, F), nF = Object.keys(F.f).length, nH = cols.length - vis.length;
   if (F.onIdx) F.onIdx(idx);
@@ -3024,7 +3028,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"04/12/2026 21:54","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"04/12/2026 22:00","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
