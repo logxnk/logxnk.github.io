@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796362294917"></script>
+<script src="sbweb.js?v=1796362513654"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1219,13 +1219,14 @@ function ktTabPB(el, P) {
   h += '<div class="banner"><span>CF kỹ thuật phân bổ · năm ' + R.year + '</span><span>Tháng đã kết thúc: ' + nC + '</span><span>Ngày công nợ mới nhất ' + fmt.date(R.upd) + '</span><span>Tiền: nghìn đồng</span></div>';
   if (!nC) { el.innerHTML = h + '<div class="card"><div class="note">Năm ' + R.year + ' chưa có tháng nào kết thúc.</div></div>'; bindFilters(el, F, 'F_ktpb'); return; }
   var sum = function (a, n) { var t = 0; for (var i = 0; i < (n || 12); i++) t += a[i]; return t; }, bq = function (a) { return sum(a, nC) / nC; };
-  var mooc = R.cf.RM.map(function (v, i) { return v + R.cf.MP[i]; }), perXe = R.cf.DK.map(function (v, i) { return div(v, R.xe[i]); });
+  var perXe = R.cf.DK.map(function (v, i) { return div(v, R.xe[i]); });
   var restAll = LP.reduce(function (t, l) { return t + R.rest[l]; }, 0);
   h += tilesHTML([
     ['CF KT ' + MO(0) + '–' + MO(nC - 1), fmt.k(sum(R.cf.all, nC)), 'Phân bổ ' + fmt.k(sum(R.alT.all, nC)) + ' · khác ' + fmt.k(sum(R.other.all, nC))],
-    ['BQ tháng — Đầu kéo (DK)', fmt.k(bq(R.cf.DK)), 'BQ / đầu kéo: ' + fmt.k(bq(perXe)) + ' / tháng'],
-    ['BQ tháng — Mooc + máy phát', fmt.k(bq(mooc)), 'RM ' + fmt.k(bq(R.cf.RM)) + ' · MP ' + fmt.k(bq(R.cf.MP))],
-    ['Tổng BQ tháng', fmt.k(bq(R.cf.all)), 'Đầu kéo + mooc + máy phát' + (sum(R.cf.KHAC) ? ' + mã PT khác ' + fmt.k(bq(R.cf.KHAC)) : '')],
+    ['BQ tháng — Đầu kéo (DK)', fmt.k(bq(R.cf.DK)), fmt.p(div(bq(R.cf.DK), bq(R.cf.all))) + ' tổng · BQ / đầu kéo: ' + fmt.k(bq(perXe))],
+    ['BQ tháng — Rơ mooc (RM)', fmt.k(bq(R.cf.RM)), fmt.p(div(bq(R.cf.RM), bq(R.cf.all))) + ' tổng'],
+    ['BQ tháng — Máy phát (MP)', fmt.k(bq(R.cf.MP)), fmt.p(div(bq(R.cf.MP), bq(R.cf.all))) + ' tổng'],
+    ['Tổng BQ tháng', fmt.k(bq(R.cf.all)), 'Đầu kéo + rơ mooc + máy phát' + (sum(R.cf.KHAC) ? ' + mã PT khác ' + fmt.k(bq(R.cf.KHAC)) : '')],
     ['Còn phân bổ sang năm sau', fmt.k(restAll), LP.map(function (l) { return l + ' ' + fmt.k(R.rest[l]); }).join(' · ')]
   ], 'green', 'CF kỹ thuật theo cách phân bổ — năm ' + R.year);
   // Table 1: monthly technical cost, finished months
@@ -1236,7 +1237,7 @@ function ktTabPB(el, P) {
   rowsA.push(['b', 'Cộng phân bổ', R.alT.all], ['s', 'CF KHÁC TRONG THÁNG (không phân bổ)']);
   PVTCalc.LOAI_TT.concat(['Khác']).forEach(function (l) { if (sum(R.byTT[l]) || l !== 'Khác') rowsA.push(['', l, R.byTT[l]]); });
   rowsA.push(['b', 'Cộng CF khác', R.other.all], ['s', 'CF KỸ THUẬT CỦA THÁNG = PHÂN BỔ + KHÁC'], ['b', 'CF kỹ thuật tháng', R.cf.all],
-    ['', 'Đầu kéo (DK)', R.cf.DK], ['', 'Mooc + máy phát (RM + MP)', mooc], ['', '— Rơ mooc (RM)', R.cf.RM], ['', '— Máy phát (MP)', R.cf.MP]);
+    ['', 'Đầu kéo (DK)', R.cf.DK], ['', 'Rơ mooc (RM)', R.cf.RM], ['', 'Máy phát (MP)', R.cf.MP]);
   if (sum(R.cf.KHAC)) rowsA.push(['', 'Mã PT khác', R.cf.KHAC]);
   rowsA.push(['x', 'Số đầu kéo hiện có (CauHinh)', R.xe], ['', 'BQ CF kỹ thuật / đầu kéo', perXe],
     ['s', 'THAM KHẢO'], ['', 'CF sửa chữa theo cách cũ (tổng phát sinh trong tháng)', R.ps[LP[0]].all.map(function (_, i) { return LP.reduce(function (t, l) { return t + R.ps[l].all[i]; }, 0) + R.other.all[i]; })]);
@@ -2993,7 +2994,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"04/12/2026 12:31","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"04/12/2026 12:35","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
