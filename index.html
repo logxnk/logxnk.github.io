@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796396413354"></script>
+<script src="sbweb.js?v=1796438434859"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3028,7 +3028,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"04/12/2026 22:00","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"05/12/2026 09:40","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -6177,7 +6177,8 @@ var KDCalc = {
       seen[wo] = 1;
       var o = { wo: wo, kh: String(g(r, 'CUST_CD')), route: String(g(r, 'TMS_ROUTE')), item: String(g(r, 'MAIN_ITEM_NM')), car: String(g(r, 'ORD_CAR_TYPE')),
         cont: String(g(r, 'TMS_CNTR_NO')), plate: String(g(r, 'LISENCE_NO')), boc: day(g(r, 'LOAD_DATE')), tra: day(g(r, 'OTH_UNLOAD_DATE')), xp: day(g(r, 'DEP_DATE')),
-        dt: num(g(r, 'FARE_TOT')), vat: num(g(r, 'REVENUE_VAT_TOT')), tot: num(g(r, 'REVENUE_TOT')), key: d };
+        vat: num(g(r, 'REVENUE_VAT_TOT')), tot: num(g(r, 'REVENUE_TOT')), key: d };
+      o.dt = o.tot - o.vat;   // FARE_TOT is 0 on some orders (e.g. VTA, YYL, NXI)
       rows.push(o); tot.n++; tot.dt += o.dt; tot.vat += o.vat; tot.tot += o.tot;
     });
     rows.sort(function (a, b) { return a.key - b.key || (a.wo < b.wo ? -1 : a.wo > b.wo ? 1 : 0); });
@@ -6189,6 +6190,66 @@ var KDCalc = {
     while (m < 1) { m += 12; y--; }
     while (y * 100 + m <= ey * 100 + em) { var k = y * 100 + m; if ((!first || k >= first) && (!last || k <= last)) out.push(y + '-' + KDCalc.pad2(m)); if (++m > 12) { m = 1; y++; } }
     return out;
+  },
+  /** Tab "Công nợ KH": receivable period (kỳ, yyyymm) of each order (raw DV rows tbl, several WO months joined).
+   *  LOG (WO_DEPT_CD LOG): kỳ = month of Billing date INV_YMD; none -> 'chuabill' (kỳ 0).
+   *  CBT (WO_DEPT_CD KH): marked "đã xuất HĐ" -> the marked kỳ ('hd'); else from the month of the delivery date: month not closed
+   *  -> provisional ('tam', or 'chuyen' when rolled over); closed (file exported at cutoff `at`) and not yet confirmed and delivered
+   *  by the cutoff -> 'cho' (waiting for confirmation); otherwise (delivered after the cutoff, or the month already confirmed) -> next month.
+   *  Not delivered yet -> 'chuatra' (kỳ 0). M = {marks: {wo: 'yyyy-mm'}, chot: {'KH|yyyy-mm': {at: 'yyyy-mm-dd HH:mm', done: bool}}}.
+   *  Money: tot = REVENUE_TOT, vat = REVENUE_VAT_TOT, dt = tot − vat (FARE_TOT is 0 on some orders). Cancelled orders left out. */
+  kdCongNo: function (tbl, M) {
+    var c = {}; (tbl.cols || []).forEach(function (k, i) { c[k] = i; });
+    function g(r, k) { return c[k] === undefined ? '' : r[c[k]]; }
+    function tm(v) {   // -> yyyymmddhhmm
+      var s = String(v || ''), m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?/.exec(s);
+      if (m) return ((+m[1] * 100 + +m[2]) * 100 + +m[3]) * 10000 + (+m[4] || 0) * 100 + (+m[5] || 0);
+      m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(s);
+      return m ? ((+m[3] * 100 + +m[2]) * 100 + +m[1]) * 10000 + (+m[4] || 0) * 100 + (+m[5] || 0) : 0;
+    }
+    function num(v) { if (typeof v === 'number') return v; var n = Number(String(v || '').replace(/[,\s]/g, '')); return isFinite(n) ? n : 0; }
+    function ymTxt(k) { return Math.floor(k / 100) + '-' + KDCalc.pad2(k % 100); }
+    function next(k) { return k % 100 === 12 ? k + 89 : k + 1; }
+    var marks = (M && M.marks) || {}, chot = (M && M.chot) || {}, seen = {}, out = [];
+    (tbl.rows || []).forEach(function (r) {
+      var wo = String(g(r, 'WO_NO')).trim(); if (!wo || seen[wo]) return;
+      seen[wo] = 1;
+      if (String(g(r, 'TRIP_STATUS')).trim() === 'Hủy') return;
+      var dept = String(g(r, 'WO_DEPT_CD')).trim().toUpperCase(), vat = num(g(r, 'REVENUE_VAT_TOT')), tot = num(g(r, 'REVENUE_TOT'));
+      var cty = dept === 'LOG' ? 'LOG' : dept === 'KH' ? 'CBT' : (vat > 0 ? 'LOG' : 'CBT');
+      var o = { wo: wo, kh: String(g(r, 'CUST_CD')).trim() || '(Trống)', cty: cty, route: String(g(r, 'TMS_ROUTE')), item: String(g(r, 'MAIN_ITEM_NM')),
+        cont: String(g(r, 'TMS_CNTR_NO')), plate: String(g(r, 'LISENCE_NO')), boc: Math.floor(tm(g(r, 'LOAD_DATE')) / 10000), xp: Math.floor(tm(g(r, 'DEP_DATE')) / 10000),
+        traT: tm(g(r, 'OTH_UNLOAD_DATE')), bill: Math.floor(tm(g(r, 'INV_YMD')) / 10000), dt: tot - vat, vat: vat, tot: tot, ky: 0, st: '', goc: 0 };
+      o.tra = Math.floor(o.traT / 10000);
+      if (cty === 'LOG') { if (o.bill) { o.ky = Math.floor(o.bill / 100); o.st = 'bill'; } else o.st = 'chuabill'; }
+      else if (marks[wo]) { o.ky = +String(marks[wo]).replace('-', ''); o.st = 'hd'; }
+      else if (!o.traT) o.st = 'chuatra';
+      else {
+        var k = Math.floor(o.traT / 1000000); o.goc = k;
+        for (var i = 0; i < 36; i++) {
+          var h = chot[o.kh + '|' + ymTxt(k)];
+          if (!h) { o.st = k === o.goc ? 'tam' : 'chuyen'; break; }
+          if (!h.done && o.traT <= tm(h.at)) { o.st = 'cho'; break; }
+          k = next(k);
+        }
+        o.ky = k;
+      }
+      out.push(o);
+    });
+    return out;
+  },
+  /** Year table of the tab Công nợ KH: rows = customers (by company), 12 months + year, value = tot|dt|n. -> {rows, sub: {LOG, CBT}, tot}. */
+  kdCnYear: function (list, y, met, cty, kh) {
+    var A = {}, Z = function (name) { return { name: name, vals: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], total: 0 }; }, sub = { LOG: Z('Tổng LOG'), CBT: Z('Tổng CBT') }, tot = Z('Tổng cộng');
+    list.forEach(function (o) {
+      if (!o.ky || Math.floor(o.ky / 100) !== y) return;
+      if (cty && o.cty !== cty) return; if (kh && o.kh !== kh) return;
+      var v = met === 'n' ? 1 : met === 'dt' ? o.dt : o.tot, m = o.ky % 100 - 1, key = o.cty + '|' + o.kh;
+      var a = A[key] || (A[key] = Object.assign(Z(o.kh), { cty: o.cty, kh: o.kh }));
+      [a, sub[o.cty], tot].forEach(function (x) { x.vals[m] += v; x.total += v; });
+    });
+    var rows = Object.keys(A).map(function (k) { return A[k]; }).sort(function (a, b) { return a.cty < b.cty ? 1 : a.cty > b.cty ? -1 : b.total - a.total; });
+    return { rows: rows, sub: sub, tot: tot };
   },
   VENDOR_MIN: 10,   // trips needed this year before its own vendor average is the suggestion (else last year's)
   /** Tab Lãi dự kiến: per Phân tuyến — LOG-cargo orders run by vendor trucks (cty LOG, not LOG truck, profit known):
@@ -6302,7 +6363,7 @@ var KDCalc = {
 // </kdcalc>
 
 /* ======================================================================== UI ======================================================================== */
-var KD_TABS = [['dash', 'Dashboard'], ['bc', 'Báo cáo theo tháng'], ['lailo', 'Lãi lỗ'], ['dm', 'Lãi dự kiến'], ['bk', 'Bảng kê KH'], ['daily', 'Theo ngày'], ['loi', 'Lỗi dữ liệu']];
+var KD_TABS = [['dash', 'Dashboard'], ['bc', 'Báo cáo theo tháng'], ['lailo', 'Lãi lỗ'], ['dm', 'Lãi dự kiến'], ['bk', 'Bảng kê KH'], ['cn', 'Công nợ KH'], ['daily', 'Theo ngày'], ['loi', 'Lỗi dữ liệu']];
 var DV_TABS = [['dash', 'Dashboard'], ['bc', 'Báo cáo'], ['ngay', 'Điều vận Daily'], ['loi', 'Lỗi dữ liệu']];
 var KD_NUMK = { year: 1, month: 1 };
 var KD_PERIOD_OPTS = null;
@@ -6343,7 +6404,7 @@ function kdBind(el, F, saveKey, packKey) {
   });
   el.querySelectorAll('[data-kdblk]').forEach(function (b) { b.onclick = function () { F.block = b.dataset.kdblk; store(saveKey, F); render(); }; });
   var rb = el.querySelector('#kdReload');
-  if (rb) rb.onclick = function () { S[packKey] = null; S[packKey + 'Err'] = ''; render(); };
+  if (rb) rb.onclick = function () { S[packKey] = null; S[packKey + 'Err'] = ''; S.cnState = null; S.bkRaw = null; render(); };
 }
 /** Month options newest first, none after maxYm (yyyymm, optional). */
 function kdMonthOpts(ys, maxYm) { var o = []; ys.forEach(function (y) { for (var m = 1; m <= 12; m++) if (!maxYm || y * 100 + m <= maxYm) o.push([y + '-' + KDCalc.pad2(m), 'T' + m + '/' + y]); }); return o.reverse(); }
@@ -6459,6 +6520,11 @@ function renderKD(el) {
     spec = bk.spec;
     body += bk.html;
     after = function () { kdBkBind(el, F); };
+  } else if (F.tab === 'cn') {
+    var cn = kdCnSpec(F, P, t, ys);
+    spec = cn.spec;
+    body += cn.html;
+    after = function () { kdCnBind(el, F); };
   } else if (F.tab === 'dm') {
     spec = [];
     body += kdDmHTML(P, t);
@@ -6540,7 +6606,7 @@ function kdBkSpec(F, P, t, ys) {
       '<td class="n">' + fmt.i(o.dt) + '</td><td class="n">' + fmt.i(o.vat) + '</td><td class="n b2">' + fmt.i(o.tot) + '</td></tr>';
   }).join('');
   h += B.rows.length ? '<tr class="b tot"><td class="st">Tổng cộng</td><td colspan="9">' + fmt.i(B.tot.n) + ' đơn</td><td class="n">' + fmt.i(B.tot.dt) + '</td><td class="n">' + fmt.i(B.tot.vat) + '</td><td class="n">' + fmt.i(B.tot.tot) + '</td></tr>' : '<tr><td colspan="13" class="c" style="width:auto">Không có đơn trong kỳ này</td></tr>';
-  h += '</tbody></table></div></div><div class="foot">Nguồn: Dữ liệu gốc ELSA (tab DV). Không tính đơn Hủy. DT trước thuế = FARE_TOT, Thuế VAT = REVENUE_VAT_TOT, Tổng phải thu = REVENUE_TOT (đồng). Loại xe = ORD_CAR_TYPE; Route = mã tuyến ELSA.</div>';
+  h += '</tbody></table></div></div><div class="foot">Nguồn: Dữ liệu gốc ELSA (tab DV). Không tính đơn Hủy. DT trước thuế = REVENUE_TOT − REVENUE_VAT_TOT, Thuế VAT = REVENUE_VAT_TOT, Tổng phải thu = REVENUE_TOT (đồng). Loại xe = ORD_CAR_TYPE; Route = mã tuyến ELSA.</div>';
   return { spec: spec, html: h };
 }
 function kdBkBind(el, F) {
@@ -6557,6 +6623,174 @@ function kdBkBind(el, F) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'BangKe_' + (L.kh || 'TatCa') + '_' + L.txt.replace(/[^\w]+/g, '_') + '.csv';
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   };
+}
+
+/* ---------- tab Công nợ KH: monthly receivables (LOG by Billing date, CBT by delivery date + month close / invoice marks) ---------- */
+var KCN_ST = { bill: 'Billing', chuabill: 'Chưa billing', hd: 'Đã xuất HĐ', cho: 'Chờ xác nhận HĐ', tam: 'Tạm tính', chuyen: 'Chuyển từ tháng trước', chuatra: 'Chưa trả hàng' };
+function kdCnDay(n) { return n ? KDCalc.pad2(n % 100) + '/' + KDCalc.pad2(Math.floor(n / 100) % 100) + '/' + Math.floor(n / 10000) : ''; }
+function kdCnM() {   // closes + marks as KDCalc.kdCongNo wants them
+  var st = S.cnState || {}, chot = {};
+  (st.chot || []).forEach(function (c) { chot[c.kh + '|' + c.ym] = { at: c.at, done: c.done }; });
+  return { marks: st.marks || {}, chot: chot };
+}
+function kdCnSpec(F, P, t, ys) {
+  var p2 = KDCalc.pad2, yOpts = ys.filter(function (y) { return y >= 2025; }).map(String);
+  if (!yOpts.length) yOpts = [String(t.y)];
+  F.cnY = kdPick(String(F.cnY), yOpts, String(t.y)); var y = +F.cnY;
+  F.cnView = kdPick(F.cnView, ['nam', 'thang'], 'nam'); F.cnCty = kdPick(F.cnCty, ['', 'LOG', 'CBT'], ''); F.cnMet = kdPick(F.cnMet, ['tot', 'dt', 'n'], 'tot');
+  var mo = []; for (var m = 1; m <= 12; m++) if (y * 100 + m <= t.ym) mo.push([y + '-' + p2(m), 'T' + m + '/' + y]);
+  F.cnYm = kdPick(F.cnYm, mo, mo.length ? mo[mo.length - 1][0] : y + '-01');
+  var spec = [{ key: 'cnView', label: 'Xem', opts: [['nam', 'Tổng hợp năm'], ['thang', 'Chi tiết tháng']] }, { key: 'cnY', label: 'Năm', opts: yOpts }];
+  if (F.cnView === 'thang') spec.push({ key: 'cnYm', label: 'Kỳ (tháng)', opts: mo });
+  spec.push({ key: 'cnCty', label: 'Công ty', opts: [['', 'Tất cả'], ['LOG', 'LOG (theo Billing date)'], ['CBT', 'CBT (theo ngày trả)']] });
+  // data: raw DV months (WO month) from Oct of the year before, shared cache with Bảng kê; closes / marks from the server
+  var to = Math.min(y * 10000 + 1231, t.y * 10000 + t.m * 100 + t.d), months = KDCalc.kdBkMonths((y - 1) * 10000 + 1201, to, 202412, t.ym);
+  S.bkRaw = S.bkRaw || {};
+  var miss = months.filter(function (ym) { return !S.bkRaw[ym]; }), h = '';
+  if (miss.length || !S.cnState) {
+    spec.push({ key: 'cnKh', label: 'Khách hàng', opts: [['', 'Tất cả']] });
+    h += '<div class="card" style="padding:14px">Đang tải dữ liệu gốc ' + months.length + ' tháng và danh sách chốt công nợ…</div>';
+    if (!S.cnLoading) {
+      S.cnLoading = true;
+      var jobs = miss.map(function (ym) { return gs('webRawMonth', 'DV', ym).then(function (p) { S.bkRaw[ym] = p; }); });
+      if (!S.cnState) jobs.push(gs('webCnRead').then(function (r) { S.cnState = r; }));
+      Promise.all(jobs).then(function () { S.cnLoading = false; render(); }, function (e) { S.cnLoading = false; S.cnErr = (e && e.message) || String(e); render(); });
+    }
+    if (S.cnErr) { h += '<div class="err" role="alert">' + esc(S.cnErr) + '</div>'; S.cnErr = ''; }
+    return { spec: spec, html: h };
+  }
+  var all = KDCalc.kdCongNo(rawJoin(months.map(function (ym) { return S.bkRaw[ym]; })), kdCnM());
+  var khs = {}; all.forEach(function (o) { if ((!F.cnCty || o.cty === F.cnCty) && (Math.floor(o.ky / 100) === y || !o.ky)) khs[o.kh] = 1; });
+  var khList = Object.keys(khs).sort();
+  F.cnKh = kdPick(F.cnKh, [''].concat(khList), '');
+  spec.push({ key: 'cnKh', label: 'Khách hàng', opts: [['', 'Tất cả']].concat(khList) });
+  if (F.cnView === 'nam') spec.push({ key: 'cnMet', label: 'Chỉ tiêu', opts: [['tot', 'Tổng phải thu'], ['dt', 'Trước thuế'], ['n', 'Số đơn']] });
+  var pick = all.filter(function (o) { return (!F.cnCty || o.cty === F.cnCty) && (!F.cnKh || o.kh === F.cnKh); });
+  h += F.cnView === 'nam' ? kdCnYearHTML(all, pick, y, F) : kdCnMonthHTML(pick, F, t);
+  h += '<div class="foot">Kỳ công nợ: <b>LOG</b> theo tháng của Billing date (INV_YMD trên ELSA); <b>CBT</b> theo ngày trả hàng — cuối tháng bấm "Xuất file &amp; chốt kỳ" (mốc = giờ xuất file: đơn trả sau mốc sang tháng sau), rồi đánh dấu các đơn đã xuất HĐ; đơn chưa đánh dấu tự chuyển sang tháng sau. ' +
+    'Tháng CBT chưa chốt là số tạm tính theo ngày trả. Tổng phải thu = REVENUE_TOT, Thuế = REVENUE_VAT_TOT, Trước thuế = Tổng − Thuế (đồng; bảng năm: nghìn đồng). Không tính đơn Hủy. Chưa gồm tiền khách đã trả.</div>';
+  return { spec: spec, html: h };
+}
+function kdCnYearHTML(all, pick, y, F) {
+  var Y = KDCalc.kdCnYear(pick, y, F.cnMet, '', ''), f = F.cnMet === 'n' ? fmt.i : fmt.k;
+  var h = '<div class="banner"><span>Công nợ phải thu ' + y + '</span><span>' + esc(F.cnKh || (F.cnCty ? 'Khách ' + F.cnCty : 'Tất cả khách hàng')) + '</span><span>' +
+    ({ tot: 'Tổng phải thu', dt: 'Trước thuế', n: 'Số đơn' })[F.cnMet] + (F.cnMet === 'n' ? '' : ' · nghìn đồng') + '</span><span class="sp"></span><button class="btn sm" id="cnCsv">Tải Excel (CSV)</button></div>';
+  h += '<div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl"><thead><tr><th class="st">Khách hàng</th><th>Công ty</th>' + MONTHS.map(function (m) { return '<th class="n">' + m + '</th>'; }).join('') + '<th class="n">Cả năm</th></tr></thead><tbody>';
+  function tr(o, cty, cls) { return '<tr class="' + cls + '"><td class="st">' + esc(o.name) + '</td><td>' + esc(cty) + '</td>' + o.vals.map(function (v) { return '<td class="n">' + (v ? f(v) : '') + '</td>'; }).join('') + '<td class="n b2">' + f(o.total) + '</td></tr>'; }
+  h += tr(Y.tot, '', 'b tot');
+  if (!F.cnCty && !F.cnKh) h += tr(Y.sub.LOG, 'LOG', 'b') + tr(Y.sub.CBT, 'CBT', 'b');
+  h += Y.rows.map(function (o) { return tr(o, o.cty, ''); }).join('');
+  if (!Y.rows.length) h += '<tr><td colspan="15" class="c" style="width:auto">Không có dữ liệu</td></tr>';
+  h += '</tbody></table></div></div>';
+  S.cnLast = { kind: 'nam', Y: Y, y: y, met: F.cnMet };
+  // not yet in a period
+  var P = { chuabill: { n: 0, tot: 0 }, chuatra: { n: 0, tot: 0 }, cho: { n: 0, tot: 0 } };
+  pick.forEach(function (o) { var k = o.st === 'cho' ? 'cho' : o.ky ? '' : o.st; if (P[k] && (o.ky === 0 || Math.floor(o.ky / 100) === y)) { P[k].n++; P[k].tot += o.tot; } });
+  h += '<div class="sec">Chưa vào kỳ / chờ xử lý</div><div class="card"><div class="scroll"><table class="tbl kd-tbl"><tr><th>Nhóm</th><th class="n">Số đơn</th><th class="n">Tổng phải thu (nghìn đ)</th></tr>' +
+    '<tr><td>LOG — đã chạy nhưng chưa có Billing date</td><td class="n">' + fmt.i(P.chuabill.n) + '</td><td class="n">' + fmt.k(P.chuabill.tot) + '</td></tr>' +
+    '<tr><td>CBT — đã chốt kỳ, chờ xác nhận xuất HĐ (đã tính vào kỳ)</td><td class="n">' + fmt.i(P.cho.n) + '</td><td class="n">' + fmt.k(P.cho.tot) + '</td></tr>' +
+    '<tr><td>CBT — chưa trả hàng</td><td class="n">' + fmt.i(P.chuatra.n) + '</td><td class="n">' + fmt.k(P.chuatra.tot) + '</td></tr></table></div></div>';
+  return h;
+}
+function kdCnMonthHTML(pick, F, t) {
+  var ky = +F.cnYm.replace('-', ''), can = !!(S.cnState && S.cnState.can), st = S.cnState || {};
+  var rows = pick.filter(function (o) { return o.ky === ky; }).sort(function (a, b) { return a.kh < b.kh ? -1 : a.kh > b.kh ? 1 : (a.traT - b.traT) || (a.wo < b.wo ? -1 : 1); });
+  var tot = { n: 0, dt: 0, vat: 0, tot: 0 }, per = {};
+  rows.forEach(function (o) {
+    tot.n++; tot.dt += o.dt; tot.vat += o.vat; tot.tot += o.tot;
+    var p = per[o.kh] || (per[o.kh] = { kh: o.kh, cty: o.cty, n: 0, tot: 0, cho: 0, hd: 0, tam: 0 });
+    p.n++; p.tot += o.tot; if (o.st === 'cho') p.cho++; else if (o.st === 'hd') p.hd++; else if (o.st === 'tam' || o.st === 'chuyen') p.tam++;
+  });
+  var chotOf = {}; (st.chot || []).forEach(function (c) { if (c.ym === F.cnYm) chotOf[c.kh] = c; });
+  S.cnLast = { kind: 'thang', rows: rows, tot: tot, ym: F.cnYm };
+  var h = '<div class="banner"><span>Công nợ kỳ T' + (ky % 100) + '/' + Math.floor(ky / 100) + '</span><span>' + esc(F.cnKh || (F.cnCty ? 'Khách ' + F.cnCty : 'Tất cả khách hàng')) + '</span><span>' + fmt.i(tot.n) + ' đơn</span><span>Tổng phải thu ' + fmt.i(tot.tot) + ' đ</span>' +
+    '<span class="sp"></span><button class="btn sm" id="cnCsv">Tải Excel (CSV)</button>' + (can ? '<button class="btn sm pri" id="cnChot">Xuất file &amp; chốt kỳ (CBT)</button>' : '') + '</div>';
+  if (S.cnNote) { h += '<div class="card" style="padding:10px 14px" role="status">' + esc(S.cnNote) + '</div>'; S.cnNote = ''; }
+  // per customer
+  h += '<div class="card"><div class="scroll"><table class="tbl kd-tbl"><tr><th>Khách hàng</th><th>Công ty</th><th class="n">Số đơn</th><th class="n">Tổng phải thu</th><th>Trạng thái kỳ</th></tr>' +
+    Object.keys(per).sort().map(function (k) {
+      var p = per[k], c = chotOf[k], s;
+      if (p.cty === 'LOG') s = 'Theo Billing date';
+      else if (!c) s = 'Chưa chốt — tạm tính (' + p.tam + ' đơn)';
+      else if (!c.done) s = 'Đã chốt lúc ' + esc(kdDayVN(c.at)) + ' ' + esc(c.at.slice(11)) + ' — chờ xác nhận HĐ (' + p.cho + ' đơn)';
+      else s = 'Đã xác nhận HĐ ' + p.hd + ' đơn' + (c.doneBy ? ' (' + esc(c.doneBy) + ')' : '');
+      return '<tr><td><b>' + esc(k) + '</b></td><td>' + p.cty + '</td><td class="n">' + fmt.i(p.n) + '</td><td class="n">' + fmt.i(p.tot) + '</td><td>' + s +
+        (can && c && p.cty === 'CBT' ? ' <button class="btn sm" data-cnbo="' + esc(k) + '">Bỏ chốt</button>' : '') + '</td></tr>';
+    }).join('') + (rows.length ? '' : '<tr><td colspan="5" class="c" style="width:auto">Không có đơn trong kỳ này</td></tr>') + '</table></div></div>';
+  var nCbt = rows.filter(function (o) { return o.cty === 'CBT'; }).length;
+  if (can && nCbt) h += '<div class="kd-bar"><span class="kd-note">Tích các đơn CBT đã xuất HĐ (mặc định tích sẵn đơn "Chờ xác nhận HĐ"), rồi bấm:</span><span class="sp"></span>' +
+    '<button class="btn sm pri" id="cnHd">Xác nhận đã xuất HĐ</button><button class="btn sm" id="cnUn">Bỏ đánh dấu HĐ</button></div>';
+  h += '<div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl"><thead><tr>' + (can && nCbt ? '<th><input type="checkbox" id="cnAll" aria-label="Chọn tất cả đơn CBT"></th>' : '') +
+    '<th class="st">Đơn hàng</th><th>Customer</th><th>Công ty</th><th>Route</th><th>Item Name</th><th>Container No.</th><th>Số xe VN</th><th>Ngày trả hàng</th><th>Billing date</th><th>Trạng thái</th><th class="n">Trước thuế</th><th class="n">Thuế VAT</th><th class="n">Tổng phải thu</th></tr></thead><tbody>';
+  h += rows.map(function (o, i) {
+    var stTxt = KCN_ST[o.st] + (o.st === 'chuyen' && o.goc ? ' (T' + (o.goc % 100) + ')' : '');
+    return '<tr>' + (can && nCbt ? '<td>' + (o.cty === 'CBT' ? '<input type="checkbox" data-cni="' + i + '"' + (o.st === 'cho' ? ' checked' : '') + ' aria-label="Chọn ' + esc(o.wo) + '">' : '') + '</td>' : '') +
+      '<td class="st">' + esc(o.wo) + '</td><td>' + esc(o.kh) + '</td><td>' + o.cty + '</td><td>' + esc(o.route) + '</td><td>' + esc(o.item) + '</td><td>' + esc(o.cont) + '</td><td>' + esc(o.plate) + '</td><td>' + kdCnDay(o.tra) + '</td><td>' + (o.cty === 'LOG' ? kdCnDay(o.bill) : '') + '</td>' +
+      '<td>' + esc(stTxt) + '</td><td class="n">' + fmt.i(o.dt) + '</td><td class="n">' + fmt.i(o.vat) + '</td><td class="n b2">' + fmt.i(o.tot) + '</td></tr>';
+  }).join('');
+  if (rows.length) h += '<tr class="b tot"><td class="st" colspan="' + (can && nCbt ? 11 : 10) + '">Tổng cộng ' + fmt.i(tot.n) + ' đơn</td><td class="n">' + fmt.i(tot.dt) + '</td><td class="n">' + fmt.i(tot.vat) + '</td><td class="n">' + fmt.i(tot.tot) + '</td></tr>';
+  return h + '</tbody></table></div></div>';
+}
+function kdCnCsv(name, lines) {
+  function q(v) { v = String(v === null || v === undefined ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  var blob = new Blob(['\ufeff' + lines.map(function (r) { return r.map(q).join(','); }).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function kdCnMonthCsv(L, F) {
+  var lines = [['Đơn hàng', 'Customer', 'Công ty', 'Route', 'Item Name', 'Container No.', 'Số xe VN', 'Ngày trả hàng', 'Billing date', 'Trạng thái', 'Trước thuế', 'Thuế VAT', 'Tổng phải thu']];
+  L.rows.forEach(function (o) { lines.push([o.wo, o.kh, o.cty, o.route, o.item, o.cont, o.plate, kdCnDay(o.tra), o.cty === 'LOG' ? kdCnDay(o.bill) : '', KCN_ST[o.st], o.dt, o.vat, o.tot]); });
+  lines.push(['Tổng cộng', '', '', '', '', '', '', '', '', '', L.tot.dt, L.tot.vat, L.tot.tot]);
+  kdCnCsv('CongNo_' + (F.cnKh || F.cnCty || 'TatCa') + '_' + L.ym, lines);
+}
+function kdCnSave(req, btn) {
+  if (btn) btn.disabled = true;
+  return gs('webCnSave', req).then(function (r) { S.cnState = r; S.cnNote = r.note || ''; render(); }, function (e) { if (btn) btn.disabled = false; alert((e && e.message) || String(e)); });
+}
+function kdCnBind(el, F) {
+  var csv = el.querySelector('#cnCsv'), L = S.cnLast;
+  if (csv) csv.onclick = function () {
+    if (!L) return;
+    if (L.kind === 'thang') return kdCnMonthCsv(L, F);
+    var f = L.met === 'n' ? function (v) { return v; } : function (v) { return Math.round(v / 1000); };
+    var lines = [['Khách hàng', 'Công ty'].concat(MONTHS).concat(['Cả năm'])];
+    [L.Y.tot, L.Y.sub.LOG, L.Y.sub.CBT].concat(L.Y.rows).forEach(function (o) { lines.push([o.name, o.cty || ''].concat(o.vals.map(f)).concat([f(o.total)])); });
+    kdCnCsv('CongNo_' + L.y + '_' + L.met, lines);
+  };
+  if (!L || L.kind !== 'thang') return;
+  var boxes = function () { return Array.prototype.slice.call(el.querySelectorAll('[data-cni]')); };
+  var all = el.querySelector('#cnAll'); if (all) all.onchange = function () { boxes().forEach(function (b) { b.checked = all.checked; }); };
+  function picked(fn) { return boxes().filter(function (b) { return b.checked; }).map(function (b) { return L.rows[+b.dataset.cni]; }).filter(fn); }
+  var ch = el.querySelector('#cnChot');
+  if (ch) ch.onclick = function () {
+    var ks = {}; L.rows.forEach(function (o) { if (o.cty === 'CBT' && (o.st === 'tam' || o.st === 'chuyen')) ks[o.kh] = 1; });
+    var list = Object.keys(ks);
+    kdCnMonthCsv(L, F);
+    if (!list.length) { alert('Đã tải file. Không còn khách CBT nào chưa chốt trong kỳ ' + L.ym + '.'); return; }
+    if (!confirm('Chốt kỳ ' + L.ym + ' cho ' + list.length + ' khách CBT (' + list.join(', ') + ') vào lúc này?\nĐơn trả hàng sau thời điểm này sẽ sang tháng sau. Sau đó tích các đơn đã xuất HĐ và bấm "Xác nhận đã xuất HĐ".')) return;
+    kdCnSave({ act: 'chot', ym: L.ym, kh: list }, ch);
+  };
+  var hd = el.querySelector('#cnHd');
+  if (hd) hd.onclick = function () {
+    var p = picked(function (o) { return o.st !== 'hd'; });
+    if (!p.length) { alert('Chưa tích đơn CBT nào chưa đánh dấu.'); return; }
+    if (!confirm('Đánh dấu ' + p.length + ' đơn đã xuất HĐ kỳ ' + L.ym + '?\nCác đơn CBT còn lại của những khách này (không tích) sẽ chuyển sang tháng sau.')) return;
+    kdCnSave({ act: 'hd', ym: L.ym, kh: [], wos: p.map(function (o) { return [o.wo, o.kh]; }) }, hd);
+  };
+  var un = el.querySelector('#cnUn');
+  if (un) un.onclick = function () {
+    var p = picked(function (o) { return o.st === 'hd'; });
+    if (!p.length) { alert('Chưa tích đơn nào đang "Đã xuất HĐ".'); return; }
+    if (!confirm('Bỏ đánh dấu HĐ cho ' + p.length + ' đơn? Các đơn này sẽ chuyển sang tháng sau.')) return;
+    kdCnSave({ act: 'bo', wos: p.map(function (o) { return [o.wo, o.kh]; }) }, un);
+  };
+  el.querySelectorAll('[data-cnbo]').forEach(function (b) {
+    b.onclick = function () {
+      var k = b.dataset.cnbo;
+      if (!confirm('Bỏ chốt kỳ ' + L.ym + ' của ' + k + '? Dấu "đã xuất HĐ" của kỳ này cũng bị gỡ; đơn quay về tạm tính theo ngày trả.')) return;
+      kdCnSave({ act: 'bochot', ym: L.ym, kh: [k] }, b);
+    };
+  });
 }
 
 /* ---------- tab Lãi dự kiến: profit norms of LOG trucks per Phân tuyến (CauHinh_KD!E4:G43, table Lai_LOG) ---------- */
