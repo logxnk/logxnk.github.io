@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796501359339"></script>
+<script src="sbweb.js?v=1796503199821"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3028,7 +3028,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"06/12/2026 03:09","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"06/12/2026 03:39","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -6222,7 +6222,8 @@ var KDCalc = {
     return { rows: rows };
   },
   /** Tab Tính LN: average price per Phân tuyến (user rule 06/12/2026) over KDVC orders whose revenue month is in year y
-   *  and that have both FARE_TOT (pre-VAT fare) and TT_DONGIA_VENDOR non-zero: (ΣFARE_TOT − Σvendor) ÷ number of orders. */
+   *  and that have both FARE_TOT (pre-VAT fare) and TT_DONGIA_VENDOR non-zero: (ΣFARE_TOT − Σvendor) ÷ number of orders.
+   *  Orders with vendor = FARE_TOT (LOG trucks T1–T5/2026: vendor copied from the fare, margin 0) are left out and counted in `bo`. */
   kdGiaBq: function (P, y) {
     var r = P.r, d = P.d, n = r.cty.length, A = {}, years = {};
     if (!r.fare) return { rows: [], years: [], old: true };
@@ -6231,10 +6232,11 @@ var KDCalc = {
       var yy = (r.ghi[i] / 10000) | 0; if (yy < 2026) continue;
       if (!r.fare[i] || !r.vd[i]) continue;
       years[yy] = 1; if (yy !== y) continue;
-      var a = A[r.pt[i]] || (A[r.pt[i]] = { pt: d.pt[r.pt[i]], n: 0, fare: 0, vd: 0 });
+      var a = A[r.pt[i]] || (A[r.pt[i]] = { pt: d.pt[r.pt[i]], n: 0, fare: 0, vd: 0, bo: 0 });
+      if (r.fare[i] === r.vd[i]) { a.bo++; continue; }
       a.n++; a.fare += r.fare[i]; a.vd += r.vd[i];
     }
-    var rows = Object.keys(A).map(function (k) { var o = A[k]; o.avg = (o.fare - o.vd) / o.n; return o; })
+    var rows = Object.keys(A).map(function (k) { var o = A[k]; o.avg = o.n ? (o.fare - o.vd) / o.n : null; return o; })
       .sort(function (a, b) { return (b.n - a.n) || String(a.pt).localeCompare(String(b.pt), 'vi'); });
     return { rows: rows, years: Object.keys(years).map(Number).sort() };
   },
@@ -6654,16 +6656,16 @@ function kdDmHTML(P, t) {
 
   // 1. average price per Phân tuyến (KDVC orders with FARE_TOT and TT_DONGIA_VENDOR both non-zero)
   var g0 = KDCalc.kdGiaBq(P, 0), gy = S.kdGbY && g0.years.indexOf(S.kdGbY) >= 0 ? S.kdGbY : (g0.years.indexOf(2026) >= 0 ? 2026 : g0.years[g0.years.length - 1] || 2026);
-  var G = KDCalc.kdGiaBq(P, gy), gs = { n: 0, fare: 0, vd: 0 };
+  var G = KDCalc.kdGiaBq(P, gy), gs = { n: 0, fare: 0, vd: 0, bo: 0 };
   h += '<div class="sec">Giá bình quân theo Phân tuyến (đơn KDVC) — năm <select id="kdGbY">' + (g0.years.length ? g0.years : [gy]).map(function (y) { return '<option' + (y === gy ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></div>';
-  h += '<div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl"><thead><tr><th class="st">Phân tuyến (Route Group Name)</th><th class="n">Số đơn</th><th class="n">Giá bình quân (nghìn đ/đơn)</th></tr></thead><tbody>';
+  h += '<div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl"><thead><tr><th class="st">Phân tuyến (Route Group Name)</th><th class="n">Số đơn tính</th><th class="n">Giá bình quân (nghìn đ/đơn)</th><th class="n">Đơn bỏ ra (cước vendor = FARE_TOT)</th></tr></thead><tbody>';
   G.rows.forEach(function (o) {
-    gs.n += o.n; gs.fare += o.fare; gs.vd += o.vd;
-    h += '<tr><td class="st"><b>' + esc(o.pt) + '</b></td><td class="n">' + fmt.i(o.n) + '</td><td class="n b2" title="ΣFARE_TOT ' + fmt.i(Math.round(o.fare / 1000)) + ' − Σcước vendor ' + fmt.i(Math.round(o.vd / 1000)) + ' (nghìn đ)">' + fmt.i(Math.round(o.avg / 1000)) + '</td></tr>';
+    gs.n += o.n; gs.fare += o.fare; gs.vd += o.vd; gs.bo += o.bo;
+    h += '<tr><td class="st"><b>' + esc(o.pt) + '</b></td><td class="n">' + fmt.i(o.n) + '</td><td class="n b2" title="ΣFARE_TOT ' + fmt.i(Math.round(o.fare / 1000)) + ' − Σcước vendor ' + fmt.i(Math.round(o.vd / 1000)) + ' (nghìn đ)">' + (o.avg === null ? '<span class="sub">—</span>' : fmt.i(Math.round(o.avg / 1000))) + '</td><td class="n">' + (o.bo ? fmt.i(o.bo) : '') + '</td></tr>';
   });
-  if (G.rows.length) h += '<tr class="tot"><td class="st"><b>Tất cả</b></td><td class="n"><b>' + fmt.i(gs.n) + '</b></td><td class="n b2"><b>' + fmt.i(Math.round((gs.fare - gs.vd) / gs.n / 1000)) + '</b></td></tr>';
-  else h += '<tr><td colspan="3" class="c" style="width:auto">' + (G.old ? 'Dữ liệu chưa có cột FARE_TOT / cước vendor — chờ lần cập nhật dữ liệu tới' : 'Chưa có dữ liệu') + '</td></tr>';
-  h += '</tbody></table></div></div><div class="foot">Giá bình quân = (Σ FARE_TOT − Σ TT_DONGIA_VENDOR) ÷ số đơn, theo từng Phân tuyến. Chỉ lấy đơn KDVC (WO_DEPT_CD = LOG) đã trả hàng, tháng ghi nhận doanh thu thuộc năm đã chọn (từ 2026), có cả FARE_TOT (tổng cước trước thuế) và TT_DONGIA_VENDOR (cước trả vendor) khác 0. Rê chuột vào số để xem hai tổng. Tiền: nghìn đồng.</div>';
+  if (G.rows.length) h += '<tr class="tot"><td class="st"><b>Tất cả</b></td><td class="n"><b>' + fmt.i(gs.n) + '</b></td><td class="n b2"><b>' + (gs.n ? fmt.i(Math.round((gs.fare - gs.vd) / gs.n / 1000)) : '') + '</b></td><td class="n"><b>' + (gs.bo ? fmt.i(gs.bo) : '') + '</b></td></tr>';
+  else h += '<tr><td colspan="4" class="c" style="width:auto">' + (G.old ? 'Dữ liệu chưa có cột FARE_TOT / cước vendor — chờ lần cập nhật dữ liệu tới' : 'Chưa có dữ liệu') + '</td></tr>';
+  h += '</tbody></table></div></div><div class="foot">Giá bình quân = (Σ FARE_TOT − Σ TT_DONGIA_VENDOR) ÷ số đơn, theo từng Phân tuyến. Chỉ lấy đơn KDVC (WO_DEPT_CD = LOG) đã trả hàng, tháng ghi nhận doanh thu thuộc năm đã chọn (từ 2026), có cả FARE_TOT (tổng cước trước thuế) và TT_DONGIA_VENDOR (cước trả vendor) khác 0. Bỏ ra các đơn có cước vendor <b>bằng đúng</b> FARE_TOT (chủ yếu xe LOG tháng 1–5/2026, cước vendor nhập bằng cước bán nên chênh lệch 0) — số đơn này ghi ở cột cuối. Rê chuột vào số để xem hai tổng. Tiền: nghìn đồng.</div>';
 
   // 2. versions (every norm with its effective day; each change during the year = one row)
   var order = rows.map(function (x, i) { return i; }).sort(function (a, b) { var p = rows[a], q = rows[b]; if (!p.pt !== !q.pt) return p.pt ? -1 : 1; return String(p.pt).localeCompare(String(q.pt), 'vi') || kdDayNum(p.from) - kdDayNum(q.from) || a - b; });
