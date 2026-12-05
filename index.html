@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796503709199"></script>
+<script src="sbweb.js?v=1796510232523"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3028,7 +3028,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"06/12/2026 03:48","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"06/12/2026 05:37","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -5928,9 +5928,11 @@ var KDCalc = {
   newAcc: function () { return { n: 0, dt: 0, nxd: 0, lai: 0, dtxd: 0, xl: 0 }; },
   addAcc: function (a, r, i) {
     a.n++; a.dt += r.dt[i];
-    if (r.xd[i]) { a.nxd++; a.lai += r.lai[i]; a.dtxd += r.dt[i]; }
+    if (r.xd[i]) { a.nxd++; a.lai += r.lai[i]; a.dtxd += KDCalc.dl(r, i); }
     if (r.xl[i]) a.xl++;
   },
+  /** Profit base of order i, pre-VAT: KDVC = FARE_TOT, QC = revenue (no VAT). Old packs without `dl`: revenue. */
+  dl: function (r, i) { return r.dl ? r.dl[i] : r.dt[i]; },
   sumAcc: function (x, y) { var o = KDCalc.newAcc(); for (var k in o) o[k] = x[k] + y[k]; return o; },
   met: function (a) { return { sl: a.n, dt: a.dt, lai: a.lai, unk: a.n - a.nxd, lpc: a.nxd ? a.lai / a.nxd : 0, xl: a.n ? a.xl / a.n : 0 }; },
   sortDesc: function (rows, key) { return rows.sort(function (a, b) { return (b[key] - a[key]) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0); }); },
@@ -6027,11 +6029,11 @@ var KDCalc = {
       if (!sm || mm + 1 === sm) {   // sm 0 = whole year
         var t = T[r.pt[i]], xd = r.xd[i];
         t.n++; t.dt += r.dt[i]; t.lai += r.lai[i];
-        if (xd) t.cuoc += r.dt[i] - r.lai[i];
+        if (xd) t.cuoc += KDCalc.dl(r, i) - r.lai[i];
         if (r.xl[i]) {
-          t.xl++; t.dtXl += r.dt[i]; if (xd) t.cuocXl += r.dt[i] - r.lai[i];
+          t.xl++; t.dtXl += r.dt[i]; if (xd) t.cuocXl += KDCalc.dl(r, i) - r.lai[i];
           var x = X[r.pt[i]]; x.xl++; x.dt += r.dt[i];
-          if (xd) { x.xd++; x.lai += r.lai[i]; x.dtXd += r.dt[i]; var rk = Math.round(r.lai[i] / 1000); x.rates[rk] = (x.rates[rk] || 0) + 1; } else x.chua++;
+          if (xd) { x.xd++; x.lai += r.lai[i]; x.dtXd += KDCalc.dl(r, i); var rk = Math.round(r.lai[i] / 1000); x.rates[rk] = (x.rates[rk] || 0) + 1; } else x.chua++;
         }
       }
     }
@@ -6042,7 +6044,7 @@ var KDCalc = {
     var t1 = [
       line('Sản lượng', 'i', function (a) { return a.n; }, function (a) { return a.n; }),
       line('Doanh thu', 'k', function (a) { return a.dt; }, function (a) { return a.dt; }),
-      line('DT đơn đã xác định lãi', 'k', function (a) { return a.dtxd; }, function (a) { return a.dtxd; }),
+      line('DT trước thuế đơn đã xác định lãi', 'k', function (a) { return a.dtxd; }, function (a) { return a.dtxd; }),
       line('Cước trả (đã xác định)', 'k', function (a) { return a.dtxd - a.lai; }, function (a) { return a.dtxd - a.lai; }),
       line('Lãi gộp (đã xác định)', 'k', function (a) { return a.lai; }, function (a) { return a.lai; }),
       line('Số đơn chưa xác định lãi', 'i', function (a) { return a.n - a.nxd; }, function (a) { return a.n - a.nxd; }),
@@ -6227,6 +6229,8 @@ var KDCalc = {
   kdGiaBq: function (P, y) {
     var r = P.r, d = P.d, n = r.cty.length, A = {}, years = {};
     if (!r.fare) return { rows: [], years: [], old: true };
+    // every Phân tuyến in the data gets a row (0 when no valid order) — user 06/12/2026
+    d.pt.forEach(function (name, k) { if (name && name !== '(Trống)') A[k] = { pt: name, n: 0, fare: 0, vd: 0, bo: 0 }; });
     for (var i = 0; i < n; i++) {
       if (r.cty[i] !== 0 || !r.ghi[i]) continue;
       var yy = (r.ghi[i] / 10000) | 0; if (yy < 2026) continue;
@@ -6236,8 +6240,8 @@ var KDCalc = {
       if (r.xl[i]) { a.bo++; continue; }
       a.n++; a.fare += r.fare[i]; a.vd += r.vd[i];
     }
-    var rows = Object.keys(A).map(function (k) { var o = A[k]; o.avg = o.n ? (o.fare - o.vd) / o.n : null; return o; })
-      .sort(function (a, b) { return (b.n - a.n) || String(a.pt).localeCompare(String(b.pt), 'vi'); });
+    var rows = Object.keys(A).map(function (k) { var o = A[k]; o.avg = o.n ? (o.fare - o.vd) / o.n : 0; return o; })
+      .sort(function (a, b) { return (!a.n - !b.n) || (b.n - a.n) || String(a.pt).localeCompare(String(b.pt), 'vi'); });
     return { rows: rows, years: Object.keys(years).map(Number).sort() };
   },
   NEW_GAP: 30,   // days without orders after which a trucker counts as new / returning (Điều vận Daily)
@@ -6328,7 +6332,7 @@ var KDCalc = {
 // </kdcalc>
 
 /* ======================================================================== UI ======================================================================== */
-var KD_TABS = [['dash', 'Dashboard'], ['bc', 'BC tháng'], ['daily', 'BC ngày'], ['lailo', 'Lãi lỗ'], ['dm', 'Tính LN'], ['bk', 'Bảng kê KH'], ['loi', 'Nguyên tắc và lỗi']];
+var KD_TABS = [['dash', 'Dashboard'], ['bc', 'BC tháng'], ['daily', 'BC ngày'], ['lailo', 'Lãi lỗ'], ['bk', 'Bảng kê KH'], ['dm', 'Tính LN'], ['loi', 'Nguyên tắc và lỗi']];
 var DV_TABS = [['dash', 'Dashboard'], ['bc', 'Báo cáo'], ['ngay', 'Điều vận Daily'], ['loi', 'Lỗi dữ liệu']];
 var KD_NUMK = { year: 1, month: 1 };
 var KD_PERIOD_OPTS = null;
@@ -6473,13 +6477,13 @@ function renderKD(el) {
     var Lr = KDCalc.kdLailo(P, F);
     body += '<div class="sec">Lãi lỗ theo tháng — năm ' + Lr.year + ' · ' + esc(scopeTxt) + '</div>';
     body += kdGridHTML({ first: 'Chỉ tiêu', heads: MONTHS, f: fmt.k, totalHead: 'Tổng', rows: Lr.t1.map(function (x) { return { name: x.name, vals: x.vals, total: x.total, f: x.kind === 'i' ? fmt.i : fmt.k }; }) });
-    body += '<div class="foot">Cước trả (đã xác định) = DT đơn đã xác định lãi − Lãi gộp. Lãi/chuyến (Tổng) = Σ Lãi gộp ÷ số đơn đã xác định. Tiền: nghìn đồng.</div>';
+    body += '<div class="foot">Doanh thu theo nguyên tắc DT (KDVC gồm VAT, chi hộ). Lãi tính trên <b>DT trước thuế</b>: KDVC = FARE_TOT, QC = TT_DONGIA_VENDOR. Xe ngoài KDVC: Lãi gộp = FARE_TOT − TT_DONGIA_VENDOR; xe LOG: Lãi gộp = lãi định mức (tab Tính LN). Cước trả (đã xác định) = DT trước thuế đơn đã xác định lãi − Lãi gộp. Lãi/chuyến (Tổng) = Σ Lãi gộp ÷ số đơn đã xác định. Tiền: nghìn đồng.</div>';
     var perTxt = Lr.month ? 'T' + Lr.month + '/' + Lr.year : 'cả năm ' + Lr.year;
     body += '<div class="sec">Theo Phân tuyến — ' + perTxt + '</div>';
     var t2 = '<div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl"><thead><tr><th class="st">Phân tuyến</th><th class="n">Tổng chuyến</th><th class="n">Chuyến xe LOG</th><th class="n">DT xe LOG</th><th class="n">Tổng DT</th><th class="n">Cước trả LOG</th><th class="n">Tổng cước trả</th><th class="n">Lãi gộp</th></tr></thead><tbody>';
     function r2(o, cls) { return '<tr class="' + cls + '"><td class="st"><b>' + esc(o.name) + '</b></td><td class="n">' + fmt.i(o.n) + '</td><td class="n">' + fmt.i(o.xl) + '</td><td class="n">' + fmt.k(o.dtXl) + '</td><td class="n">' + fmt.k(o.dt) + '</td><td class="n">' + fmt.k(o.cuocXl) + '</td><td class="n">' + fmt.k(o.cuoc) + '</td><td class="n b2">' + fmt.k(o.lai) + '</td></tr>'; }
     t2 += r2(Lr.tot2, 'b tot') + Lr.t2.map(function (o) { return r2(o, ''); }).join('') + (Lr.t2.length ? '' : '<tr><td colspan="8" class="c" style="width:auto">Không có dữ liệu</td></tr>');
-    body += t2 + '</tbody></table></div></div><div class="foot">Cước trả = DT − Lãi gộp, chỉ đơn đã xác định lãi. "LOG" = chuyến xe LOG chạy.</div>';
+    body += t2 + '</tbody></table></div></div><div class="foot">Cước trả = DT trước thuế − Lãi gộp, chỉ đơn đã xác định lãi. "LOG" = chuyến xe LOG chạy.</div>';
     body += kdLaiDmTable(Lr, perTxt);
   } else if (F.tab === 'bk') {
     var bk = kdBkSpec(F, P, t, ys);
@@ -6534,6 +6538,12 @@ function kdRulesHTML() {
       'Chỉ lấy đơn <b>KDVC</b> đã trả hàng, tháng ghi nhận doanh thu từ năm 2026, có cả <code>FARE_TOT</code> (tổng cước trước thuế) và <code>TT_DONGIA_VENDOR</code> (cước trả vendor) khác 0.',
       '<b>Loại đơn nhà xe LOG</b> (<code>TRUCKER_CD</code> = LOG): cước vendor của xe LOG mặc định bằng cước bán nên không dùng để tính.',
       'Dựa vào giá bình quân để khai <b>lãi định mức</b> xe LOG theo Phân tuyến ở tab Tính LN.']) +
+    '<b>2. Lãi gộp từng đơn (tab Lãi lỗ, Dashboard, BC tháng)</b>' + li([
+      'Lãi tính trên <b>DT trước thuế</b>: KDVC = <code>FARE_TOT</code>; QC = <code>TT_DONGIA_VENDOR</code> (không VAT).',
+      '<b>Xe LOG</b> (KDVC hoặc QC): lãi gộp = <b>lãi định mức</b> của Phân tuyến có hiệu lực vào ngày bốc (không có ngày bốc thì ngày trả); cước trả = DT trước thuế − lãi.',
+      '<b>KDVC xe ngoài</b> (kể cả NF): lãi gộp = <code>FARE_TOT</code> − <code>TT_DONGIA_VENDOR</code>. Thiếu một trong hai ô thì chưa xác định lãi và báo lỗi ("Xe ngoài chưa nhập cước" hoặc "KDVC thiếu FARE_TOT").',
+      '<b>QC xe NF</b>: chưa xác định lãi.',
+      'Đơn chưa xác định lãi không cộng vào lãi gộp; số đơn này hiện ở dòng "Số đơn chưa xác định lãi".']) +
     '<span style="color:var(--sub)"><i>Các nguyên tắc khác sẽ bổ sung.</i></span></div>';
 }
 function kdErrHTML(err) {
@@ -6667,11 +6677,11 @@ function kdDmHTML(P, t) {
   h += '<div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl"><thead><tr><th class="st">Phân tuyến (Route Group Name)</th><th class="n">Số đơn tính</th><th class="n">Giá bình quân (nghìn đ/đơn)</th><th class="n">Đơn xe LOG (bỏ ra)</th></tr></thead><tbody>';
   G.rows.forEach(function (o) {
     gs.n += o.n; gs.fare += o.fare; gs.vd += o.vd; gs.bo += o.bo;
-    h += '<tr><td class="st"><b>' + esc(o.pt) + '</b></td><td class="n">' + fmt.i(o.n) + '</td><td class="n b2" title="ΣFARE_TOT ' + fmt.i(Math.round(o.fare / 1000)) + ' − Σcước vendor ' + fmt.i(Math.round(o.vd / 1000)) + ' (nghìn đ)">' + (o.avg === null ? '<span class="sub">—</span>' : fmt.i(Math.round(o.avg / 1000))) + '</td><td class="n">' + (o.bo ? fmt.i(o.bo) : '') + '</td></tr>';
+    h += '<tr' + (o.n ? '' : ' style="color:var(--sub)"') + '><td class="st"><b>' + esc(o.pt) + '</b></td><td class="n">' + fmt.i(o.n) + '</td><td class="n b2" title="ΣFARE_TOT ' + fmt.i(Math.round(o.fare / 1000)) + ' − Σcước vendor ' + fmt.i(Math.round(o.vd / 1000)) + ' (nghìn đ)">' + fmt.i(Math.round(o.avg / 1000)) + '</td><td class="n">' + (o.bo ? fmt.i(o.bo) : '') + '</td></tr>';
   });
   if (G.rows.length) h += '<tr class="tot"><td class="st"><b>Tất cả</b></td><td class="n"><b>' + fmt.i(gs.n) + '</b></td><td class="n b2"><b>' + (gs.n ? fmt.i(Math.round((gs.fare - gs.vd) / gs.n / 1000)) : '') + '</b></td><td class="n"><b>' + (gs.bo ? fmt.i(gs.bo) : '') + '</b></td></tr>';
   else h += '<tr><td colspan="4" class="c" style="width:auto">' + (G.old ? 'Dữ liệu chưa có cột FARE_TOT / cước vendor — chờ lần cập nhật dữ liệu tới' : 'Chưa có dữ liệu') + '</td></tr>';
-  h += '</tbody></table></div></div><div class="foot">Giá bình quân = (Σ FARE_TOT − Σ TT_DONGIA_VENDOR) ÷ số đơn, theo từng Phân tuyến. Chỉ lấy đơn KDVC (WO_DEPT_CD = LOG) đã trả hàng, tháng ghi nhận doanh thu thuộc năm đã chọn (từ 2026), có cả FARE_TOT (tổng cước trước thuế) và TT_DONGIA_VENDOR (cước trả vendor) khác 0. <b>Loại các đơn nhà xe LOG</b> (TRUCKER_CD = LOG): cước vendor của xe LOG mặc định bằng cước bán nên không phản ánh chênh lệch — số đơn này ghi ở cột cuối. Rê chuột vào số để xem hai tổng. Tiền: nghìn đồng.</div>';
+  h += '</tbody></table></div></div><div class="foot">Giá bình quân = (Σ FARE_TOT − Σ TT_DONGIA_VENDOR) ÷ số đơn, theo từng Phân tuyến. Chỉ lấy đơn KDVC (WO_DEPT_CD = LOG) đã trả hàng, tháng ghi nhận doanh thu thuộc năm đã chọn (từ 2026), có cả FARE_TOT (tổng cước trước thuế) và TT_DONGIA_VENDOR (cước trả vendor) khác 0. <b>Loại các đơn nhà xe LOG</b> (TRUCKER_CD = LOG): cước vendor của xe LOG mặc định bằng cước bán nên không phản ánh chênh lệch — số đơn này ghi ở cột cuối. Mọi Phân tuyến có trong dữ liệu đều hiện; Phân tuyến chưa có đơn hợp lệ ghi 0 và nằm cuối bảng. Rê chuột vào số để xem hai tổng. Tiền: nghìn đồng.</div>';
 
   // 2. versions (every norm with its effective day; each change during the year = one row)
   var order = rows.map(function (x, i) { return i; }).sort(function (a, b) { var p = rows[a], q = rows[b]; if (!p.pt !== !q.pt) return p.pt ? -1 : 1; return String(p.pt).localeCompare(String(q.pt), 'vi') || kdDayNum(p.from) - kdDayNum(q.from) || a - b; });
@@ -6748,7 +6758,7 @@ function kdLaiDmTable(Lr, perTxt) {
       '</td><td class="n">' + fmt.k(o.dt) + '</td><td class="n">' + (o.pLai === null ? '' : fmt.p(o.pLai)) + '</td></tr>';
   }
   h += row(Lr.tot3, 'b tot') + Lr.t3.map(function (o) { return row(o, ''); }).join('') + (Lr.t3.length ? '' : '<tr><td colspan="9" class="c" style="width:auto">Không có chuyến xe LOG</td></tr>');
-  return h + '</tbody></table></div></div><div class="foot">Xe LOG không có cước trả thực tế, nên lãi gộp của mỗi chuyến = <b>lãi định mức</b> của Phân tuyến (khai ở tab <b>Tính LN</b>), lấy mức có hiệu lực vào ngày bốc (không có ngày bốc thì ngày trả). Lãi dự kiến = Σ mức định mức của các chuyến; nếu trong kỳ đổi mức thì cột định mức ghi từng mức kèm số chuyến. Chuyến chưa có định mức không được tính lãi (báo ở tab Nguyên tắc và lỗi). Lãi / DT = Lãi dự kiến ÷ DT các chuyến có định mức. Tiền: nghìn đồng.</div>';
+  return h + '</tbody></table></div></div><div class="foot">Xe LOG không có cước trả thực tế, nên lãi gộp của mỗi chuyến = <b>lãi định mức</b> của Phân tuyến (khai ở tab <b>Tính LN</b>), lấy mức có hiệu lực vào ngày bốc (không có ngày bốc thì ngày trả). Lãi dự kiến = Σ mức định mức của các chuyến; nếu trong kỳ đổi mức thì cột định mức ghi từng mức kèm số chuyến. Chuyến chưa có định mức không được tính lãi (báo ở tab Nguyên tắc và lỗi). Lãi / DT = Lãi dự kiến ÷ DT trước thuế các chuyến có định mức. Tiền: nghìn đồng.</div>';
 }
 
 /** Điều vận Daily tables (tab 'ngay'): Trucker, indicators (fixed), then days newest first (scroll right for older days). */
