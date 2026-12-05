@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796490787865"></script>
+<script src="sbweb.js?v=1796495584045"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3028,7 +3028,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"06/12/2026 00:13","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"06/12/2026 01:33","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -6174,11 +6174,17 @@ var KDCalc = {
       if (String(g(r, 'TRIP_STATUS')).trim() === 'Hủy' || String(g(r, 'WO_CANCEL')).trim().toUpperCase() === 'Y') return;
       if (kh && String(g(r, 'CUST_CD')).trim().toUpperCase() !== kh) return;
       var d = day(g(r, col)); if (!d || d < F.from || d > F.to) return;
+      // order type (user rule 05/12/2026): KDVC = WO_DEPT_CD LOG; QC = WO_DEPT_CD empty / KH run by LOG or NF trucks; others are left out
+      var dept = String(g(r, 'WO_DEPT_CD')).trim().toUpperCase(), nx = String(g(r, 'TRUCKER_CD')).trim().toUpperCase();
+      var loai = dept === 'LOG' ? 'KDVC' : ((dept === '' || dept === 'KH') && (nx === 'LOG' || nx === 'NF')) ? 'QC' : '';
+      if (!loai || (F.loai && F.loai !== loai)) return;
       seen[wo] = 1;
       var o = { wo: wo, kh: String(g(r, 'CUST_CD')), route: String(g(r, 'TMS_ROUTE')), item: String(g(r, 'MAIN_ITEM_NM')), car: String(g(r, 'ORD_CAR_TYPE')),
         cont: String(g(r, 'TMS_CNTR_NO')), plate: String(g(r, 'LISENCE_NO')), boc: day(g(r, 'LOAD_DATE')), tra: day(g(r, 'OTH_UNLOAD_DATE')), xp: day(g(r, 'DEP_DATE')),
-        vat: num(g(r, 'REVENUE_VAT_TOT')), tot: num(g(r, 'REVENUE_TOT')), key: d };
-      o.dt = o.tot - o.vat;   // FARE_TOT is 0 on some orders (e.g. VTA, YYL, NXI)
+        loai: loai, key: d };
+      // KDVC: total = REVENUE_TOT, VAT = REVENUE_VAT_TOT, pre-tax = total − VAT; QC: revenue = TT_DONGIA_VENDOR (no VAT)
+      if (loai === 'KDVC') { o.tot = num(g(r, 'REVENUE_TOT')); o.vat = num(g(r, 'REVENUE_VAT_TOT')); o.dt = o.tot - o.vat; }
+      else { o.dt = num(g(r, 'TT_DONGIA_VENDOR')); o.vat = 0; o.tot = o.dt; }
       rows.push(o); tot.n++; tot.dt += o.dt; tot.vat += o.vat; tot.tot += o.tot;
     });
     rows.sort(function (a, b) { return a.key - b.key || (a.wo < b.wo ? -1 : a.wo > b.wo ? 1 : 0); });
@@ -6303,7 +6309,7 @@ var KDCalc = {
 // </kdcalc>
 
 /* ======================================================================== UI ======================================================================== */
-var KD_TABS = [['dash', 'Dashboard'], ['bc', 'Báo cáo theo tháng'], ['lailo', 'Lãi lỗ'], ['dm', 'Lãi dự kiến'], ['bk', 'Bảng kê KH'], ['daily', 'Theo ngày'], ['loi', 'Lỗi dữ liệu']];
+var KD_TABS = [['dash', 'Dashboard'], ['bc', 'BC tháng'], ['daily', 'BC ngày'], ['lailo', 'Lãi lỗ'], ['dm', 'Lãi dự kiến'], ['bk', 'Bảng kê KH'], ['loi', 'Nguyên tắc và lỗi']];
 var DV_TABS = [['dash', 'Dashboard'], ['bc', 'Báo cáo'], ['ngay', 'Điều vận Daily'], ['loi', 'Lỗi dữ liệu']];
 var KD_NUMK = { year: 1, month: 1 };
 var KD_PERIOD_OPTS = null;
@@ -6477,13 +6483,33 @@ function renderKD(el) {
     body += '<div class="foot">Chuyến bốc: mọi đơn có Ngày bốc (kể cả chưa trả). Chuyến trả: theo Ngày trả. DT bốc = DT của chuyến đã trả, theo ngày bốc. BQ ngày = tổng các ngày đã qua (đến hôm qua) ÷ số ngày đó; tháng đã qua = cả tháng. Tiền: nghìn đồng.</div>';
   } else {
     spec = [];
-    body += '<div class="sec">Lỗi dữ liệu (Kinh doanh)</div>' + kdErrHTML(P.err) + kdMissHTML(P.miss) + '<div class="foot">Chi tiết mọi lỗi xem sheet Lỗi trong file BC_KD_DV.</div>';
+    body += kdRulesHTML() + '<div class="sec">Lỗi dữ liệu (Kinh doanh)</div>' + kdErrHTML(P.err) + kdMissHTML(P.miss) + '<div class="foot">Chi tiết mọi lỗi xem sheet Lỗi trong file BC_KD_DV.</div>';
     after = function () { kdMissBind(el, P.miss); };
   }
   h += (spec.length ? filterBar(spec, F) : '') + kdReloadBar(note) + body;
   el.innerHTML = h;
   kdBind(el, F, 'kd_F', 'kdPack');
   if (after) after();
+}
+/** Tab "Nguyên tắc và lỗi": the revenue rules (user rule 05/12/2026); profit rules to be added by the user later. */
+function kdRulesHTML() {
+  var li = function (a) { return '<ul style="margin:4px 0 10px 18px;padding:0">' + a.map(function (x) { return '<li style="margin:3px 0">' + x + '</li>'; }).join('') + '</ul>'; };
+  return '<div class="sec">Nguyên tắc lấy doanh thu</div><div class="card" style="padding:12px 16px;line-height:1.55">' +
+    'Nguồn: bảng <b>Đơn hàng – điều vận (DV)</b> của ELSA (trang Dữ liệu gốc KD–DV). Không tính đơn Hủy.' +
+    '<div style="margin-top:8px"><b>1. Loại đơn</b></div>' + li([
+      '<b>KDVC</b>: đơn có <code>WO_DEPT_CD</code> = "LOG".',
+      '<b>QC</b>: đơn có <code>WO_DEPT_CD</code> trống hoặc "KH" <b>và</b> <code>TRUCKER_CD</code> là "LOG" hoặc "NF".',
+      'Các đơn còn lại không tính vào doanh thu Kinh doanh (vẫn có ở trang Điều vận, loại "Khác").']) +
+    '<b>2. Giá trị doanh thu</b>' + li([
+      '<b>KDVC</b> = cột <code>REVENUE_TOT</code> (Tổng DT, gồm VAT và chi hộ). Ở Bảng kê KH: trước thuế = <code>REVENUE_TOT</code> − <code>REVENUE_VAT_TOT</code>, thuế VAT = <code>REVENUE_VAT_TOT</code>.',
+      '<b>QC</b> = cột <code>TT_DONGIA_VENDOR</code> (Cước trả vendor), không có VAT.',
+      'Đơn đã trả hàng mà doanh thu = 0 (KDVC thiếu REVENUE_TOT, QC thiếu TT_DONGIA_VENDOR) không được tính và hiện ở danh sách "Đơn thiếu doanh thu" bên dưới.']) +
+    '<b>3. Tháng ghi nhận doanh thu</b>' + li([
+      'Theo tháng của cột <b>Billing date</b> (<code>INV_YMD</code>).',
+      'Đơn không có Billing date: theo <b>Thời gian trả hàng</b>; trả sau <b>17h ngày cuối tháng</b> thì tính sang tháng sau.',
+      'Chỉ tính đơn đã trả hàng (Done). Áp dụng cho Dashboard, BC tháng, Lãi lỗ, Lãi dự kiến. BC ngày vẫn theo ngày bốc / ngày trả.']) +
+    '<b>4. Bộ lọc Phạm vi</b>' + li(['Tất cả (KDVC + QC), KDVC hoặc QC.']) +
+    '</div><div class="sec">Nguyên tắc tính lợi nhuận</div><div class="card" style="padding:12px 16px;color:var(--sub)"><i>Sẽ bổ sung.</i></div>';
 }
 function kdErrHTML(err) {
   return '<div class="card"><div class="scroll"><table class="tbl kd-tbl"><tr><th>Loại lỗi</th><th>Mức</th><th class="n">Số đơn</th></tr>' +
@@ -6531,8 +6557,8 @@ function kdBkSpec(F, P, t, ys) {
   var mo = kdMonthOpts(ys, t.ym); F.bkYm = kdPick(F.bkYm, mo, mo.length ? mo[0][0] : ''); F.bkY = String(kdPick(String(F.bkY), ys.map(String), String(t.y)));
   if (!kdDayNum(F.bkFrom)) F.bkFrom = t.y + '-' + p2(t.m) + '-01'; if (!kdDayNum(F.bkTo)) F.bkTo = today;
   var khs = P.d.kh.filter(function (k) { return k && k !== '(Trống)'; }).sort();
-  F.bkKh = kdPick(F.bkKh, [''].concat(khs), '');
-  var spec = [{ key: 'bkKh', label: 'Khách hàng', opts: [['', 'Tất cả']].concat(khs) },
+  F.bkKh = kdPick(F.bkKh, [''].concat(khs), ''); F.bkLoai = kdPick(F.bkLoai, ['', 'KDVC', 'QC'], '');
+  var spec = [{ key: 'bkLoai', label: 'Loại đơn', opts: [['', 'Tất cả (KDVC + QC)'], ['KDVC', 'KDVC'], ['QC', 'QC']] }, { key: 'bkKh', label: 'Khách hàng', opts: [['', 'Tất cả']].concat(khs) },
     { key: 'bkDt', label: 'Theo ngày', opts: [['tra', 'Trả hàng'], ['boc', 'Bốc hàng'], ['xp', 'Xuất phát']] },
     { key: 'bkMode', label: 'Kỳ', opts: [['thang', 'Tháng'], ['nam', 'Năm'], ['khoang', 'Từ ngày – đến ngày']] }];
   if (F.bkMode === 'thang') spec.push({ key: 'bkYm', label: 'Tháng', opts: mo });
@@ -6554,19 +6580,19 @@ function kdBkSpec(F, P, t, ys) {
     return { spec: spec, html: h };
   }
   var tbl = rawJoin(months.map(function (ym) { return S.bkRaw[ym]; }));
-  var B = KDCalc.kdBangKe(tbl, { kh: F.bkKh, dt: F.bkDt, from: R.from, to: R.to });
-  S.bkLast = { B: B, kh: F.bkKh, txt: R.txt };
+  var B = KDCalc.kdBangKe(tbl, { kh: F.bkKh, loai: F.bkLoai, dt: F.bkDt, from: R.from, to: R.to });
+  S.bkLast = { B: B, kh: F.bkKh || F.bkLoai, txt: R.txt };
   var dtTxt = { tra: 'ngày trả hàng', boc: 'ngày bốc hàng', xp: 'ngày xe xuất phát' }[F.bkDt];
   h += '<div class="banner"><span>Bảng kê ' + esc(F.bkKh || 'tất cả khách hàng') + '</span><span>' + esc(R.txt) + '</span><span>Theo ' + dtTxt + '</span><span>' + fmt.i(B.tot.n) + ' đơn</span>' +
     '<span class="sp"></span><button class="btn sm" id="bkCsv">Tải Excel (CSV)</button></div>';
   function d(n) { return n ? Math.floor(n / 10000) + '-' + KDCalc.pad2(Math.floor(n / 100) % 100) + '-' + KDCalc.pad2(n % 100) : ''; }
-  h += '<div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl"><thead><tr><th class="st">Đơn hàng</th><th>Customer</th><th>Route</th><th>Item Name</th><th>Loại xe</th><th>Container No.</th><th>Số xe VN</th><th>Ngày bốc hàng</th><th>Ngày trả hàng</th><th>Xe xuất phát</th><th class="n">DT trước thuế</th><th class="n">Thuế VAT</th><th class="n">Tổng phải thu</th></tr></thead><tbody>';
+  h += '<div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl"><thead><tr><th class="st">Đơn hàng</th><th>Loại</th><th>Customer</th><th>Route</th><th>Item Name</th><th>Loại xe</th><th>Container No.</th><th>Số xe VN</th><th>Ngày bốc hàng</th><th>Ngày trả hàng</th><th>Xe xuất phát</th><th class="n">DT trước thuế</th><th class="n">Thuế VAT</th><th class="n">Tổng phải thu</th></tr></thead><tbody>';
   h += B.rows.map(function (o) {
-    return '<tr><td class="st">' + esc(o.wo) + '</td><td>' + esc(o.kh) + '</td><td>' + esc(o.route) + '</td><td>' + esc(o.item) + '</td><td>' + esc(o.car) + '</td><td>' + esc(o.cont) + '</td><td>' + esc(o.plate) + '</td><td>' + d(o.boc) + '</td><td>' + d(o.tra) + '</td><td>' + d(o.xp) + '</td>' +
+    return '<tr><td class="st">' + esc(o.wo) + '</td><td>' + o.loai + '</td><td>' + esc(o.kh) + '</td><td>' + esc(o.route) + '</td><td>' + esc(o.item) + '</td><td>' + esc(o.car) + '</td><td>' + esc(o.cont) + '</td><td>' + esc(o.plate) + '</td><td>' + d(o.boc) + '</td><td>' + d(o.tra) + '</td><td>' + d(o.xp) + '</td>' +
       '<td class="n">' + fmt.i(o.dt) + '</td><td class="n">' + fmt.i(o.vat) + '</td><td class="n b2">' + fmt.i(o.tot) + '</td></tr>';
   }).join('');
-  h += B.rows.length ? '<tr class="b tot"><td class="st">Tổng cộng</td><td colspan="9">' + fmt.i(B.tot.n) + ' đơn</td><td class="n">' + fmt.i(B.tot.dt) + '</td><td class="n">' + fmt.i(B.tot.vat) + '</td><td class="n">' + fmt.i(B.tot.tot) + '</td></tr>' : '<tr><td colspan="13" class="c" style="width:auto">Không có đơn trong kỳ này</td></tr>';
-  h += '</tbody></table></div></div><div class="foot">Nguồn: Dữ liệu gốc ELSA (tab DV). Không tính đơn Hủy. DT trước thuế = REVENUE_TOT − REVENUE_VAT_TOT, Thuế VAT = REVENUE_VAT_TOT, Tổng phải thu = REVENUE_TOT (đồng). Loại xe = ORD_CAR_TYPE; Route = mã tuyến ELSA.</div>';
+  h += B.rows.length ? '<tr class="b tot"><td class="st">Tổng cộng</td><td colspan="10">' + fmt.i(B.tot.n) + ' đơn</td><td class="n">' + fmt.i(B.tot.dt) + '</td><td class="n">' + fmt.i(B.tot.vat) + '</td><td class="n">' + fmt.i(B.tot.tot) + '</td></tr>' : '<tr><td colspan="14" class="c" style="width:auto">Không có đơn trong kỳ này</td></tr>';
+  h += '</tbody></table></div></div><div class="foot">Nguồn: Dữ liệu gốc ELSA (tab DV). Không tính đơn Hủy. KDVC: Tổng phải thu = REVENUE_TOT, Thuế VAT = REVENUE_VAT_TOT, DT trước thuế = Tổng − VAT. QC: doanh thu = TT_DONGIA_VENDOR (không VAT). Chỉ đơn KDVC và QC (xem tab Nguyên tắc và lỗi). Tiền: đồng. Loại xe = ORD_CAR_TYPE; Route = mã tuyến ELSA.</div>';
   return { spec: spec, html: h };
 }
 function kdBkBind(el, F) {
@@ -6576,9 +6602,9 @@ function kdBkBind(el, F) {
     var L = S.bkLast; if (!L) return;
     function d(n) { return n ? Math.floor(n / 10000) + '-' + KDCalc.pad2(Math.floor(n / 100) % 100) + '-' + KDCalc.pad2(n % 100) : ''; }
     function q(v) { v = String(v === null || v === undefined ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
-    var lines = [['Đơn hàng', 'Customer', 'Route', 'Item Name', 'Loại xe', 'Container No.', 'Số xe VN', 'Ngày bốc hàng', 'Ngày trả hàng', 'Xe xuất phát', 'DT trước thuế', 'Thuế VAT', 'Tổng phải thu']];
-    L.B.rows.forEach(function (o) { lines.push([o.wo, o.kh, o.route, o.item, o.car, o.cont, o.plate, d(o.boc), d(o.tra), d(o.xp), o.dt, o.vat, o.tot]); });
-    lines.push(['Tổng cộng', '', '', '', '', '', '', '', '', '', L.B.tot.dt, L.B.tot.vat, L.B.tot.tot]);
+    var lines = [['Đơn hàng', 'Loại', 'Customer', 'Route', 'Item Name', 'Loại xe', 'Container No.', 'Số xe VN', 'Ngày bốc hàng', 'Ngày trả hàng', 'Xe xuất phát', 'DT trước thuế', 'Thuế VAT', 'Tổng phải thu']];
+    L.B.rows.forEach(function (o) { lines.push([o.wo, o.loai, o.kh, o.route, o.item, o.car, o.cont, o.plate, d(o.boc), d(o.tra), d(o.xp), o.dt, o.vat, o.tot]); });
+    lines.push(['Tổng cộng', '', '', '', '', '', '', '', '', '', '', L.B.tot.dt, L.B.tot.vat, L.B.tot.tot]);
     var blob = new Blob(['﻿' + lines.map(function (r) { return r.map(q).join(','); }).join('\r\n')], { type: 'text/csv;charset=utf-8' });
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'BangKe_' + (L.kh || 'TatCa') + '_' + L.txt.replace(/[^\w]+/g, '_') + '.csv';
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
