@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796438434859"></script>
+<script src="sbweb.js?v=1796449513163"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3028,7 +3028,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"05/12/2026 09:40","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"05/12/2026 12:45","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -6404,7 +6404,7 @@ function kdBind(el, F, saveKey, packKey) {
   });
   el.querySelectorAll('[data-kdblk]').forEach(function (b) { b.onclick = function () { F.block = b.dataset.kdblk; store(saveKey, F); render(); }; });
   var rb = el.querySelector('#kdReload');
-  if (rb) rb.onclick = function () { S[packKey] = null; S[packKey + 'Err'] = ''; S.cnState = null; S.bkRaw = null; render(); };
+  if (rb) rb.onclick = function () { S[packKey] = null; S[packKey + 'Err'] = ''; S.cnState = null; S.cnFail = ''; S.bkRaw = null; render(); };
 }
 /** Month options newest first, none after maxYm (yyyymm, optional). */
 function kdMonthOpts(ys, maxYm) { var o = []; ys.forEach(function (y) { for (var m = 1; m <= 12; m++) if (!maxYm || y * 100 + m <= maxYm) o.push([y + '-' + KDCalc.pad2(m), 'T' + m + '/' + y]); }); return o.reverse(); }
@@ -6647,6 +6647,10 @@ function kdCnSpec(F, P, t, ys) {
   var to = Math.min(y * 10000 + 1231, t.y * 10000 + t.m * 100 + t.d), months = KDCalc.kdBkMonths((y - 1) * 10000 + 1201, to, 202412, t.ym);
   S.bkRaw = S.bkRaw || {};
   var miss = months.filter(function (ym) { return !S.bkRaw[ym]; }), h = '';
+  if (S.cnFail) {
+    spec.push({ key: 'cnKh', label: 'Khách hàng', opts: [['', 'Tất cả']] });
+    return { spec: spec, html: '<div class="err" role="alert">Không tải được dữ liệu công nợ: ' + esc(S.cnFail) + ' Bấm "Làm mới dữ liệu" để thử lại.</div>' };
+  }
   if (miss.length || !S.cnState) {
     spec.push({ key: 'cnKh', label: 'Khách hàng', opts: [['', 'Tất cả']] });
     h += '<div class="card" style="padding:14px">Đang tải dữ liệu gốc ' + months.length + ' tháng và danh sách chốt công nợ…</div>';
@@ -6654,9 +6658,8 @@ function kdCnSpec(F, P, t, ys) {
       S.cnLoading = true;
       var jobs = miss.map(function (ym) { return gs('webRawMonth', 'DV', ym).then(function (p) { S.bkRaw[ym] = p; }); });
       if (!S.cnState) jobs.push(gs('webCnRead').then(function (r) { S.cnState = r; }));
-      Promise.all(jobs).then(function () { S.cnLoading = false; render(); }, function (e) { S.cnLoading = false; S.cnErr = (e && e.message) || String(e); render(); });
+      Promise.all(jobs).then(function () { S.cnLoading = false; render(); }, function (e) { S.cnLoading = false; S.cnFail = (e && e.message) || String(e); render(); });
     }
-    if (S.cnErr) { h += '<div class="err" role="alert">' + esc(S.cnErr) + '</div>'; S.cnErr = ''; }
     return { spec: spec, html: h };
   }
   var all = KDCalc.kdCongNo(rawJoin(months.map(function (ym) { return S.bkRaw[ym]; })), kdCnM());
