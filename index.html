@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796510232523"></script>
+<script src="sbweb.js?v=1796664242765"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -172,6 +172,8 @@ button,select,input,textarea{font:inherit;color:inherit}
 .pltbl th.st{background:var(--card);z-index:2}
 .pltbl td.bq{background:var(--hi);font-weight:700}
 .pltbl tr.b td{font-weight:700}
+.pltbl tr.key td{background:rgba(237,161,0,.13);font-weight:700}.pltbl tr.key td.st{box-shadow:inset 3px 0 0 #EDA100}
+.pltbl td.tgok{color:var(--pos)}.pltbl td.tgno{color:var(--neg)}
 .pltbl tr.psec td{background:var(--priSoft);color:var(--pri);font-weight:700;font-size:12px}
 .pltbl tr.rt td{font-style:italic;color:var(--neg)}
 .pltbl tr.rt.profit td{color:var(--pos)}
@@ -667,30 +669,50 @@ var PVTCalc = (function () {
     }
     var tongSC = T.ttAll.map(function (x, i) { return x + T.pbAll[i]; }), lnn = V.lng.map(function (x, i) { return x - CD.cf[i]; });
     var sum8 = z12(); LOAI.forEach(function (l) { T.loaiAll[l].forEach(function (x, i) { sum8[i] += x; }); });
+    function bq(a) { var s = 0; for (var i = 0; i < n; i++) s += a[i]; return n ? s / n : 0; }
+    function sum(a) { return a.reduce(function (s, x) { return s + x; }, 0); }
+    // Break-even (07/12/2026): DT HV = CFCĐ ÷ (% LN gộp / DT of the BQ column = closed months; no closed month yet -> whole year so far).
+    var gm = n ? div(bq(V.lng), bq(V.dt)) : div(sum(V.lng), sum(V.dt)), ND = cfg.ngay || 26, live = function (i) { return CD.days[i] > 0; };
+    var dthv = CD.cf.map(function (x) { return gm > 0 ? x / gm : 0; }), vuot = V.dt.map(function (x, i) { return x - dthv[i]; });
+    var perDay = function (a) { return a.map(function (x, i) { return live(i) ? x / CD.days[i] : null; }); };
+    var dHV = perDay(dthv), dDT = perDay(V.dt);
+    // TG dự kiến hòa vốn = days needed at the actual revenue per day to reach the FULL-month break-even (ND standard days)
+    var tg = dHV.map(function (x, i) { return x !== null && dDT[i] > 0 ? ND * x / dDT[i] : null; });
+    var sN = function (a) { var t = 0; for (var i = 0; i < n; i++) t += a[i]; return t; };
+    var bqD = { hv: div(sN(dthv), sN(CD.days)), dt: div(sN(V.dt), sN(CD.days)) }, totD = { hv: div(sum(dthv), sum(CD.days)), dt: div(sum(V.dt), sum(CD.days)) };
+    var F_ = function (vals, b, t) { return { vals: vals, bq: b, tot: t }; };
     var R = [
+      ['', 'Số xe hiện có (xe)', CD.xe, 'x'],
       ['', 'Sản lượng (số đơn đã trả xong hàng)', V.slPL, 'c'], [1, 'Doanh thu', V.dt, 'v', 'b'], [2, 'Chi phí TT (chỉ đơn có doanh thu)', V.cp, 'v', 'b'],
       ['', 'TL CF = Chi phí TT / Doanh thu', V.cp, 'r', 'cost'], [3, 'LN gộp = Doanh thu − Chi phí TT', V.lng, 'v', 'b'], ['', '% LN gộp / Doanh thu', V.lng, 'r', 'profit'],
+      [4, 'CF cố định (CFCĐ) = số xe × đơn giá × số ngày', CD.cf, 'v', 'b'], ['', '% CF cố định / Doanh thu', CD.cf, 'r', 'cost'],
+      [5, 'LN net = LN gộp − CF cố định', lnn, 'v', 'key'], ['', '% LN net / Doanh thu', lnn, 'r', 'profit'],
+      ['', 'ĐIỂM HÒA VỐN (theo % LN gộp / DT bình quân ' + (n ? n + ' tháng đã kết thúc' : 'từ đầu năm') + ': ' + (Math.round(gm * 1000) / 10).toFixed(1).replace('.', ',') + '%)', null, 's'],
+      [6, 'DT hòa vốn (DT HV) = CFCĐ ÷ % LN gộp / DT bình quân', dthv, 'v', 'key'],
+      ['', 'DT vượt hòa vốn = DT − DT HV', vuot, 'v', 'b'], ['', 'Biên an toàn = (DT − DT HV) / DT', vuot, 'r', 'profit'],
+      ['', 'DT HV / ngày = DT HV ÷ số ngày tính', F_(dHV, bqD.hv, totD.hv), 'f'],
+      ['', 'DT thực tế / ngày = DT ÷ số ngày tính', F_(dDT, bqD.dt, totD.dt), 'f'],
+      [7, 'TG dự kiến hòa vốn (ngày) = ' + ND + ' × DT HV/ngày ÷ DT thực tế/ngày', F_(tg, div(ND * bqD.hv, bqD.dt), div(ND * totD.hv, totD.dt)), 'tg', 'key'],
       ['', 'CHI TIẾT CHI PHÍ TRỰC TIẾP (CFTT)', null, 's'],
       ['', 'Dầu (tiền dầu khoán + dầu máy phát)', V.dau, 'v'], ['', 'Dầu / DT', V.dau, 'r', 'cost'], ['', 'VETC', V.vetc, 'v'], ['', 'ETC / DT', V.vetc, 'r', 'cost'],
       ['', 'Lương (lương khoán + lương CĐ)', V.luong, 'v'], ['', 'Lương / DT', V.luong, 'r', 'cost'], ['', 'Khác (khoán SC + tiền ăn + CF khoán + PS vận tải + PS chi hộ)', V.khac, 'v'], ['', 'Khác / DT', V.khac, 'r', 'cost'],
       ['', 'Tham khảo: Chi phí TT − cột "CP Thực tế" (QLVT)', V.tk, 'v'],
+      ['', 'CHI TIẾT CHI PHÍ CỐ ĐỊNH (số xe, đơn giá, số ngày chuẩn khai ở CauHinh)', null, 's'],
+      ['', 'Đơn giá CF cố định (nghìn đ / xe / ngày)', CD.rate, 'x'], ['', 'Số ngày tính (' + ND + ' ngày / tháng; tháng đang chạy theo tỷ lệ đã qua)', CD.days, 'days'],
+      ['', 'CF cố định = số xe × đơn giá × số ngày', CD.cf, 'v'],
       ['', 'CHI TIẾT CHI PHÍ SỬA CHỮA (CFSC) — tham khảo, không trừ vào LN; phân bổ đã nằm trong CF cố định', null, 's'],
       ['', 'Tổng CF sửa chữa (trực tiếp + phân bổ)', tongSC, 'v', 'b']
     ];
     LOAI.forEach(function (l, i) { R.push(['', (i < 5 ? 'Trực tiếp — ' : 'Phân bổ — ') + l, T.loaiAll[l], 'v']); });
     R.push(['', 'Kiểm tra: tổng các loại − Tổng CF sửa chữa', sum8.map(function (x, i) { return x - tongSC[i]; }), 'v'],
-      ['', 'CHI PHÍ CỐ ĐỊNH VÀ LN NET (số xe, đơn giá, số ngày chuẩn khai ở CauHinh)', null, 's'],
-      ['', 'Tổng số xe hiện có (xe)', CD.xe, 'x'], ['', 'Đơn giá CF cố định (nghìn đ / xe / ngày)', CD.rate, 'x'], ['', 'Số ngày tính (tháng đang chạy theo tỷ lệ đã qua)', CD.days, 'days'],
-      [4, 'CF cố định = số xe × đơn giá × số ngày', CD.cf, 'v', 'b'], ['', '% CF cố định / Doanh thu', CD.cf, 'r', 'cost'],
-      [5, 'LN net = LN gộp − CF cố định', lnn, 'v', 'b'], ['', '% LN net / Doanh thu', lnn, 'r', 'profit'],
       ['', 'Tham khảo (không trừ vào LN): CF SC trực tiếp (Bảo dưỡng, Phát sinh, SC trên đường, TNGT, chưa phân nhóm)', T.ttAll, 'v', 'b'], ['', '% CF SC trực tiếp / Doanh thu', T.ttAll, 'r', 'cost'],
-      ['', 'Số chuyến đã trả hàng, có DT nhưng chưa có Ngày duyệt chi', V.cd, 'c'], ['', 'Tham khảo: CF phân bổ thực tế (Lốp + Ắc quy + SC lớn), đã nằm trong CF cố định', T.pbAll, 'v']);
-    function bq(a) { var s = 0; for (var i = 0; i < n; i++) s += a[i]; return n ? s / n : 0; }
-    function sum(a) { return a.reduce(function (s, x) { return s + x; }, 0); }
+      ['', 'Tham khảo: CF phân bổ thực tế (Lốp + Ắc quy + SC lớn), đã nằm trong CF cố định', T.pbAll, 'v'],
+      ['', 'Số chuyến đã trả hàng, có DT nhưng chưa có Ngày duyệt chi', V.cd, 'c']);
     var dtBQ = bq(V.dt), dtS = sum(V.dt);
     var rows = R.map(function (r) {
-      var ty = r[3], a = r[2], o = { stt: r[0], label: r[1], type: ty, bold: r[4] === 'b', kind: r[4] };
+      var ty = r[3], a = r[2], o = { stt: r[0], label: r[1], type: ty, bold: r[4] === 'b' || r[4] === 'key', kind: r[4] };
       if (ty === 's') return o;
+      if (ty === 'f' || ty === 'tg') { o.vals = a.vals; o.bq = a.bq; o.tot = a.tot; if (ty === 'tg') o.nd = ND; return o; }
       if (ty === 'r') {
         o.vals = a.map(function (x, i) { return div(x, V.dt[i]); }); o.bq = div(bq(a), dtBQ); o.tot = div(sum(a), dtS);
         var fl = alertFlags(o.vals, V.dt, cfg, r[4]); o.flag = fl.flag; var dv = fl.dev[mx - 1];
@@ -1376,15 +1398,18 @@ function renderPL(el, P) {
   t += '<th class="n">So BQ T' + L.mx + '</th></tr></thead><tbody>';
   L.rows.forEach(function (r) {
     if (r.type === 's') { t += '<tr class="psec"><td class="st">' + esc(r.label) + '</td><td colspan="15"></td></tr>'; return; }
-    var f = r.type === 'r' ? fmt.p : r.type === 'c' || r.type === 'x' ? fmt.i : r.type === 'days' ? fmt.d1 : fmt.k;
-    var cls = (r.bold ? ' b' : '') + (r.type === 'r' ? ' rt ' + r.kind : '');
-    t += '<tr class="' + cls + '"><td class="st">' + (r.stt ? r.stt + '. ' : '') + esc(r.label) + '</td><td class="n bq">' + (r.bq === null ? '' : (r.type === 'c' ? fmt.d1(r.bq) : f(r.bq))) + '</td><td class="n">' + (r.tot === null ? '' : f(r.tot)) + '</td>';
-    r.vals.forEach(function (v, i) { var fl = r.flag ? r.flag[i] : 0; t += '<td class="n' + (fl === 1 ? ' fbad' : fl === 2 ? ' fgood' : '') + '">' + f(v) + '</td>'; });
+    var f0 = r.type === 'r' ? fmt.p : r.type === 'c' || r.type === 'x' ? fmt.i : r.type === 'days' || r.type === 'tg' ? fmt.d1 : fmt.k;
+    var f = function (v) { return v === null || v === undefined ? '' : f0(v); };
+    var cls = (r.bold ? ' b' : '') + (r.kind === 'key' ? ' key' : '') + (r.type === 'r' ? ' rt ' + r.kind : '');
+    // TG hòa vốn: within the standard days of a month = reaches break-even (green), beyond = does not (red); negative LN net red
+    var tone = function (v) { if (v === null || v === undefined) return ''; if (r.type === 'tg') return v <= r.nd ? ' tgok' : ' tgno'; return r.kind === 'key' && v < 0 ? ' tgno' : ''; };
+    t += '<tr class="' + cls + '"><td class="st">' + (r.stt ? r.stt + '. ' : '') + esc(r.label) + '</td><td class="n bq' + tone(r.bq) + '">' + (r.bq === null ? '' : (r.type === 'c' ? fmt.d1(r.bq) : f(r.bq))) + '</td><td class="n' + tone(r.tot) + '">' + (r.tot === null ? '' : f(r.tot)) + '</td>';
+    r.vals.forEach(function (v, i) { var fl = r.flag ? r.flag[i] : 0; t += '<td class="n' + (fl === 1 ? ' fbad' : fl === 2 ? ' fgood' : '') + tone(v) + '">' + f(v) + '</td>'; });
     var so = r.so ? ((r.so.dev >= 0 ? '▲ +' : '▼ ') + (Math.round(r.so.dev * 1000) / 10).toFixed(1).replace('.', ',') + ' điểm') : '';
     t += '<td class="n' + (r.so && r.so.flag === 1 ? ' fbad' : r.so && r.so.flag === 2 ? ' fgood' : '') + '">' + so + '</td></tr>';
   });
   h += t + '</tbody></table></div></div>';
-  h += '<div class="foot">Ô tỷ lệ tô <span class="fbad">&nbsp;ĐỎ&nbsp;</span> = lệch xấu so với BQ các tháng trước, <span class="fgood">&nbsp;CAM&nbsp;</span> = lệch tốt đột biến (ngưỡng khai ở CauHinh). BQ_nT = tổng tháng 1..n ÷ n. LN net = LN gộp − CF cố định (CF SC trực tiếp chỉ để tham khảo).</div>';
+  h += '<div class="foot">Ô tỷ lệ tô <span class="fbad">&nbsp;ĐỎ&nbsp;</span> = lệch xấu so với BQ các tháng trước, <span class="fgood">&nbsp;CAM&nbsp;</span> = lệch tốt đột biến (ngưỡng khai ở CauHinh). BQ_nT = tổng tháng 1..n ÷ n. LN net = LN gộp − CF cố định (CF SC trực tiếp chỉ để tham khảo). DT hòa vốn = CFCĐ ÷ % LN gộp / DT của cột BQ. TG dự kiến hòa vốn = số ngày chuẩn cần để DT đạt mức hòa vốn của cả tháng với DT/ngày thực tế: chữ <span style="color:var(--pos)">xanh</span> = trong tháng đạt hòa vốn, <span style="color:var(--neg)">đỏ</span> = chưa đạt.</div>';
   el.innerHTML = h;
   bindFilters(el, F, 'F_pl');
 }
@@ -3028,7 +3053,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"06/12/2026 05:37","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"08/12/2026 00:24","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
