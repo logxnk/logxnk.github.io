@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1796682152113"></script>
+<script src="sbweb.js?v=1797048457554"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3065,7 +3065,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"08/12/2026 05:22","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"12/12/2026 11:07","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -5908,6 +5908,7 @@ function hq3Bind(el, F, P) {
 .kd-pill{border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;font-size:12.5px}
 .kd-pill.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
 .kd-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 6px}
+.kd-mon{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px}.kd-mon .kd-note{margin:0 4px}
 .kd-bar .sp{flex:1}
 .kd-up{color:var(--pos)} .kd-dn{color:var(--neg)}
 .kd-tbl td.n,.kd-tbl th.n{text-align:right}
@@ -6194,7 +6195,23 @@ var KDCalc = {
       rows.push(mk(d[key][kk], M[kk]));
     }
     rows.sort(function (p, q) { return (q.total - p.total) || (p.name < q.name ? -1 : 1); });
-    return { rows: rows, tot: mk('TỔNG CỘNG', tv), byDay: byDay, W: W, nFin: nFin };
+    var tot = mk('TỔNG CỘNG', tv), months = [], kFin = nFin;
+    // F.mon (12/12/2026): months picked as columns when Cột = Tháng ([] = all 12). Tổng = picked months; BQ = their finished months.
+    if (!byDay) {
+      months = (F.mon || []).map(Number).filter(function (m, i2, a) { return m >= 1 && m <= 12 && a.indexOf(m) === i2; }).sort(function (a, b) { return a - b; });
+      if (!months.length) months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+      kFin = months.filter(function (m) { return m <= nFin; }).length;
+      if (months.length < 12) {
+        [tot].concat(rows).forEach(function (o) {
+          var full = o.vals, s2 = 0, q2 = 0;
+          o.vals = months.map(function (m) { return full[m - 1]; });
+          months.forEach(function (m) { s2 += full[m - 1]; if (m <= nFin) q2 += full[m - 1]; });
+          o.total = s2; o.bq = kFin ? q2 / kFin : null;
+        });
+        rows = rows.filter(function (o) { return o.total > 0; }).sort(function (p, q) { return (q.total - p.total) || (p.name < q.name ? -1 : 1); });
+      }
+    }
+    return { rows: rows, tot: tot, byDay: byDay, W: W, nFin: nFin, months: months, kFin: kFin };
   },
 
   // ---- Điều vận: phân bổ & BQ theo ngày xuất phát (CPC đi, Lào đi, Hàng về) ----
@@ -6889,11 +6906,14 @@ function renderDV(el) {
       { key: 'cols', label: 'Cột', opts: [['thang', 'Tháng'], ['ngay', 'Ngày']] },
       { key: 'month', label: 'Tháng (khi cột = Ngày)', opts: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (m) { return [m, 'T' + m]; }), disabled: F.cols !== 'ngay' },
       { key: 'nx', label: 'Trucker', opts: [['', 'Tất cả']].concat(d.nx) }];
-    var B2 = KDCalc.dvBC(P, F), heads = B2.byDay ? [] : MONTHS;
+    var B2 = KDCalc.dvBC(P, F), heads = B2.byDay ? [] : B2.months.map(function (m) { return 'T' + m; }), allM = !B2.byDay && B2.months.length === 12;
     if (B2.byDay) for (var q = 1; q <= B2.W; q++) heads.push(String(q));
-    body += '<div class="banner"><span>Báo cáo số đơn</span><span>' + (B2.byDay ? 'T' + F.month + '/' : 'Năm ') + F.year + '</span><span>' + esc(dtTxt) + '</span><span>' + esc(ctyTxt) + '</span></div>';
+    else body += '<div class="kd-mon" role="group" aria-label="Chọn tháng"><span class="kd-note">Tháng:</span><button class="chip' + (allM ? ' on' : '') + '" data-dvmon="all">Cả năm</button>' +
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (m) { return '<button class="chip' + (!allM && B2.months.indexOf(m) >= 0 ? ' on' : '') + '" data-dvmon="' + m + '">T' + m + '</button>'; }).join('') +
+      '<span class="kd-note">bấm để chọn nhiều tháng</span></div>';
+    body += '<div class="banner"><span>Báo cáo số đơn</span><span>' + (B2.byDay ? 'T' + F.month + '/' : 'Năm ') + F.year + (allM || B2.byDay ? '' : ' · ' + B2.months.map(function (m) { return 'T' + m; }).join(', ')) + '</span><span>' + esc(dtTxt) + '</span><span>' + esc(ctyTxt) + '</span></div>';
     body += kdGridHTML({ first: { pt: 'Route Group', nx: 'Trucker', kh: 'Customer', th: 'Tên hàng' }[F.by], heads: heads, rows: [Object.assign({ tot: true }, B2.tot)].concat(B2.rows), f: fmt.i, fbq: fmt.d1, heat: true, blank0: B2.byDay, bqHead: B2.byDay ? '' : 'BQ tháng' });
-    body += '<div class="foot">Đơn Hủy không được tính. BQ tháng = tổng các tháng đã kết thúc ÷ ' + B2.nFin + ' tháng.</div>';
+    body += '<div class="foot">Đơn Hủy không được tính. ' + (allM || B2.byDay ? 'BQ tháng = tổng các tháng đã kết thúc ÷ ' + B2.nFin + ' tháng.' : 'Tổng = các tháng đã chọn; BQ tháng = tổng các tháng đã chọn đã kết thúc ÷ ' + B2.kFin + ' tháng.') + '</div>';
   } else if (F.tab === 'ngay') {
     spec = [ctySpec, { key: 'nmonth', label: 'Tháng', opts: kdMonthOpts(ys, t.ym) }, { key: 'ndt', label: 'Theo ngày', opts: [['xp', 'Xuất phát'], ['tra', 'Trả hàng']] }, { key: 'nby', label: 'Chi tiết theo', opts: [['nx', 'Trucker'], ['kh', 'Customer']] }];
     if (!P.r.nh || !P.r.xe) body += '<div class="err" role="alert">Gói dữ liệu Điều vận chưa có cột xe / nhóm: hãy làm mới dữ liệu sau khi cập nhật báo cáo.</div>';
@@ -6912,6 +6932,13 @@ function renderDV(el) {
   h += (spec.length ? filterBar(spec, F) : '') + kdReloadBar(note) + body;
   el.innerHTML = h;
   kdBind(el, F, 'dv_F', 'dvPack');
+  el.querySelectorAll('[data-dvmon]').forEach(function (b) {
+    b.onclick = function () {
+      var v = b.dataset.dvmon, cur = (F.mon || []).map(Number);
+      if (v === 'all') cur = []; else { v = +v; var i = cur.indexOf(v); if (i >= 0) cur.splice(i, 1); else cur.push(v); if (cur.length >= 12) cur = []; }
+      F.mon = cur; store('dv_F', F); render();
+    };
+  });
   if (after) after();
 }
 </script>
