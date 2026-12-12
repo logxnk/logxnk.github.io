@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1797099329472"></script>
+<script src="sbweb.js?v=1797100736070"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3065,7 +3065,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"13/12/2026 01:15","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"13/12/2026 01:38","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -6764,19 +6764,35 @@ function kdVcSpec(F, P, t, ys) {
   if (R.old) return { spec: spec, html: h + '<div class="card" style="padding:14px">Dữ liệu chưa có cột FARE_TOT / cước vendor — chờ lần cập nhật dữ liệu tới.</div>' };
   h += '<div class="banner"><span>Báo cáo KDVC</span><span>' + esc(txt) + '</span><span>Phụ trách: ' + esc(F.vcOp || 'Tất cả') + '</span><span>Theo ' + (F.vcBy === 'tra' ? 'ngày trả hàng' : 'Billing date') + '</span><span>' + fmt.i(R.days) + ' ngày</span><span>Tiền: nghìn đồng</span></div>';
   function bq(v) { return (Math.round(v * 10) / 10).toLocaleString('vi-VN'); }
-  function grp(o, k) { var x = o[k]; return '<td class="n">' + fmt.i(x.n) + '</td><td class="n">' + fmt.k(x.dt) + '</td><td class="n">' + fmt.k(x.cf) + '</td><td class="n">' + fmt.k(x.lai) + '</td><td class="n">' + fmt.k(x.bq) + '</td>'; }
+  // column groups (user 13/12/2026): each truck group has its own tint, a thick divider on its left and a centred coloured title
+  var GC = [['g0', 'TỔNG CỘNG'], ['g1', 'NF'], ['g2', 'Vendor'], ['g3', 'LOG']];
+  function td(v, g, first, extra) { return '<td class="n ' + g + (first ? ' gl' : '') + (extra ? ' ' + extra : '') + '">' + v + '</td>'; }
+  function grp(o, k, g) { var x = o[k]; return td(fmt.i(x.n), g, 1) + td(fmt.k(x.dt), g) + td(fmt.k(x.cf), g) + td(fmt.k(x.lai), g, 0, 'lai') + td(fmt.k(x.bq), g, 0, 'bqd'); }
   function row(o, stt, cls) {
-    return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="c">' + stt + '</td><td class="st"><b>' + esc(o.name) + '</b></td><td class="n">' + fmt.i(o.n) + '</td><td class="n">' + fmt.k(o.dt) + '</td><td class="n">' + bq(o.bqNgay) + '</td>' +
-      grp(o, 'nf') + grp(o, 'v') + '<td class="n">' + fmt.i(o.log.n) + '</td><td class="n">' + fmt.k(o.log.dt) + '</td></tr>';
+    return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="c">' + stt + '</td><td class="st"><b>' + esc(o.name) + '</b></td>' +
+      td(fmt.i(o.n), 'g0', 1) + td(fmt.k(o.dt), 'g0') + td(bq(o.bqNgay), 'g0') +
+      grp(o, 'nf', 'g1') + grp(o, 'v', 'g2') + td(fmt.i(o.log.n), 'g3', 1) + td(fmt.k(o.log.dt), 'g3') + '</tr>';
   }
+  function th(t, g, first) { return '<th class="n ' + g + (first ? ' gl' : '') + '">' + t + '</th>'; }
   function table(first, rows) {
-    var sub = '<th class="n">SL</th><th class="n">DT TT</th><th class="n">CF Cước</th><th class="n">Lãi gộp</th><th class="n">BQ/đơn</th>';
-    var t2 = '<div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl"><thead><tr><th rowspan="2">STT</th><th rowspan="2" class="st">' + first + '</th><th colspan="3" class="c">TỔNG CỘNG</th><th colspan="5" class="c">NF</th><th colspan="5" class="c">Vendor</th><th colspan="2" class="c">LOG</th></tr>' +
-      '<tr><th class="n">SL</th><th class="n">DT TT</th><th class="n">BQ đơn/ngày</th>' + sub + sub + '<th class="n">SL</th><th class="n">DT TT</th></tr></thead><tbody>';
+    function sub(g) { return th('SL', g, 1) + th('DT TT', g) + th('CF Cước', g) + th('Lãi gộp', g) + th('BQ/đơn', g); }
+    var t2 = '<div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl vct"><thead><tr><th rowspan="2" class="c">STT</th><th rowspan="2" class="st">' + first + '</th>' +
+      [[3, 0], [5, 1], [5, 2], [2, 3]].map(function (a) { return '<th colspan="' + a[0] + '" class="vg ' + GC[a[1]][0] + ' gl">' + GC[a[1]][1] + '</th>'; }).join('') + '</tr>' +
+      '<tr>' + th('SL', 'g0', 1) + th('DT TT', 'g0') + th('BQ đơn/ngày', 'g0') + sub('g1') + sub('g2') + th('SL', 'g3', 1) + th('DT TT', 'g3') + '</tr></thead><tbody>';
     t2 += row(R.tot, '', 'b tot') + rows.map(function (o, i) { return row(o, i + 1, ''); }).join('');
     if (!rows.length) t2 += '<tr><td colspan="17" class="c" style="width:auto">Không có đơn trong kỳ này</td></tr>';
     return t2 + '</tbody></table></div></div>';
   }
+  h += '<style>' +
+    '.vct{--vg0:59,130,246;--vg1:16,163,127;--vg2:217,119,6;--vg3:124,58,237}' +
+    '.vct .g0{background:rgba(var(--vg0),.05)}.vct .g1{background:rgba(var(--vg1),.06)}.vct .g2{background:rgba(var(--vg2),.07)}.vct .g3{background:rgba(var(--vg3),.06)}' +
+    '.vct tr.tot .g0{background:rgba(var(--vg0),.12)}.vct tr.tot .g1{background:rgba(var(--vg1),.13)}.vct tr.tot .g2{background:rgba(var(--vg2),.14)}.vct tr.tot .g3{background:rgba(var(--vg3),.13)}' +
+    '.vct thead th.vg{text-align:center!important;font-weight:700;letter-spacing:.02em;border-bottom:2px solid}' +
+    '.vct thead th.vg.g0{color:rgb(var(--vg0));background:rgba(var(--vg0),.14)}.vct thead th.vg.g1{color:rgb(var(--vg1));background:rgba(var(--vg1),.16)}' +
+    '.vct thead th.vg.g2{color:rgb(var(--vg2));background:rgba(var(--vg2),.18)}.vct thead th.vg.g3{color:rgb(var(--vg3));background:rgba(var(--vg3),.16)}' +
+    '.vct .gl{border-left:2px solid rgba(127,127,127,.45)!important}' +
+    '.vct td.lai{font-weight:600}.vct td.bqd{font-weight:700}' +
+    '</style>';
   h += '<div class="sec">Theo Phân nhóm</div>' + table('Phân nhóm', R.pt);
   h += '<div class="sec">Theo Khách hàng (DT giảm dần)</div>' + table('Khách hàng', R.kh);
   h += '<div class="foot">Chỉ đơn KDVC (WO_DEPT_CD = LOG) đã trả hàng, bỏ đơn chưa có Phân tuyến. Theo ngày "Billing date" = tháng ghi nhận doanh thu (Billing date; không có thì ngày trả, sau 17h ngày cuối tháng sang tháng sau); "Trả hàng" = ngày trả hàng. ' +
