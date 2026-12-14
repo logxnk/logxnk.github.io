@@ -7220,9 +7220,9 @@ function kdLaiDmTable(Lr, perTxt) {
 }
 
 /** Điều vận Daily tables (tab 'ngay'): Trucker, indicators (fixed), then days newest first (scroll right for older days). */
-// Column sets (user 14/12/2026): Lào has no 2-driver orders → no 2 tài columns, plus BQ 45+/ngày; Hàng về: count columns only.
+// Column sets (user 14/12/2026): Lào has no 2-driver orders → no 2 tài columns; Lào and CPC show BQ 45+/ngày; Hàng về: count columns only.
 var KD_NG_COLS = [['sl', 'SL đơn', 'i'], ['pSl', '% SL đơn', 'p'], ['bq', 'BQ đơn/ ngày', 'd1'], ['nxe', 'SL xe', 'i'],
-  ['c45', 'Đơn 45+', 'i'], ['p45', '% 45+', 'p'], ['t2', 'Đơn 2 tài', 'i'], ['pt2', '% 2 tài', 'p'], ['th', 'Đơn thường', 'i']];
+  ['c45', 'Đơn 45+', 'i'], ['p45', '% 45+', 'p'], ['bq45', 'BQ 45+/ ngày', 'd1'], ['t2', 'Đơn 2 tài', 'i'], ['pt2', '% 2 tài', 'p'], ['th', 'Đơn thường', 'i']];
 var KD_NG_LAO = [['sl', 'SL đơn', 'i'], ['pSl', '% SL đơn', 'p'], ['bq', 'BQ đơn/ ngày', 'd1'], ['nxe', 'SL xe', 'i'],
   ['c45', 'Đơn 45+', 'i'], ['p45', '% 45+', 'p'], ['bq45', 'BQ 45+/ ngày', 'd1'], ['th', 'Đơn thường', 'i']];
 var KD_NG_VE = KD_NG_COLS.slice(0, 4);
