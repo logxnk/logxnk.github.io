@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1795492800000"></script>
+<script src="sbweb.js?v=1797272974826"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3065,7 +3065,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"24/11/2026 11:00","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"15/12/2026 01:29","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -6356,13 +6356,15 @@ var KDCalc = {
   /** Day number <-> yyyymmdd (UTC days). */
   dnum: function (v) { return Date.UTC((v / 10000) | 0, (((v / 100) | 0) % 100) - 1, v % 100) / 864e5; },
   dymd: function (n) { var d = new Date(n * 864e5); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); },
-  /** Hợp đồng & Công nợ (KDVC receivables, user 13/12/2026). Q: {asOf yyyymmdd, op, kh ('' = all), terms {kh: {days, limit đ}}, paid {wo: đ}}.
+  /** Hợp đồng & Công nợ (KDVC receivables, user 13–14/12/2026). Q: {asOf yyyymmdd, op, kh ('' = all), terms {kh: {days, limit đ}}, pays}.
    *  Receivable of an order = REVENUE_TOT, owed in the month of its Billing date; opening balance 01/2026 = 0.
-   *  Due date = Billing date + term (20 days hàng đi Lào/CPC, 45 days others; customer term overrides). Credit limit applies to the
-   *  customer's TOTAL outstanding: walking its open orders oldest first, an order that takes the total over the limit is due at once
-   *  (due = its Billing date). Payments (none yet) reduce the oldest orders first unless given per order (Q.paid). */
+   *  Term (BC CN of the accounting file): Thời hạn days after Billing date; customers without one: 20 days hàng đi Lào/CPC, 45 others.
+   *  Hạn mức applies to the customer's TOTAL outstanding: walking its open orders oldest first, an order that takes the total over the
+   *  limit is due at once (due = its Billing date). Payments pays [kh, debt yyyymm (0 = none), amount, paid yyyymmdd, offset] up to the
+   *  date: paid to that customer's orders of the debt month (oldest first), the rest to its oldest open orders, the rest is "chưa phân bổ";
+   *  payments for debts before 2026 are left out (opening 2026 = 0). */
   kdCn: function (P, Q) {
-    var C = KDCalc, rows = P.cn || [], asOf = Q.asOf, aDn = C.dnum(asOf), terms = Q.terms || {}, paid = Q.paid || {};
+    var C = KDCalc, rows = P.cn || [], asOf = Q.asOf, aDn = C.dnum(asOf), terms = Q.terms || {}, pays = Q.pays || [];
     var ym0 = ((asOf / 100) | 0), mStart = ym0 * 100 + 1;
     var O = [], noInv = [], zero = [];
     rows.forEach(function (x) {
@@ -6372,12 +6374,29 @@ var KDCalc = {
       if (x[4] > asOf) return;
       if (!x[6]) { zero.push(x); return; }
       var t = terms[x[1]] || {}, days = t.days || (x[7] ? C.CN_DAYS_DI : C.CN_DAYS);
-      O.push({ wo: x[0], kh: x[1], op: x[2], pt: x[3], inv: x[4], ym: (x[4] / 100) | 0, amt: x[6], paid: Math.min(paid[x[0]] || 0, x[6]), days: days, due: C.dnum(x[4]) + days, by: 'time' });
+      O.push({ wo: x[0], kh: x[1], op: x[2], pt: x[3], inv: x[4], ym: (x[4] / 100) | 0, amt: x[6], paid: 0, days: days, due: C.dnum(x[4]) + days, by: t.days ? 'bccn' : 'def' });
     });
     O.sort(function (a, b) { return a.inv - b.inv || (a.wo < b.wo ? -1 : 1); });
-    // credit limit on total outstanding, per customer
     var byKh = {};
     O.forEach(function (o) { (byKh[o.kh] || (byKh[o.kh] = [])).push(o); });
+    // payments of the customers in view, 2026 debts only, by date
+    var PY = pays.filter(function (p) { return byKh[p[0]] || (!Q.op && (!Q.kh || p[0] === Q.kh)); })
+      .filter(function (p) { return !p[1] || p[1] >= 202601; }).slice().sort(function (a, b) { return a[3] - b[3]; });
+    function alloc(at) {   // sets o.paid from payments dated <= at; returns unallocated per customer
+      O.forEach(function (o) { o.paid = 0; });
+      var du = {};
+      PY.forEach(function (p) {
+        if (p[3] > at) return;
+        var L = byKh[p[0]] || [], left = p[2];
+        function take(o) { if (left <= 0) return; var x = Math.min(o.amt - o.paid, left); if (x > 0) { o.paid += x; left -= x; } }
+        if (p[1]) L.forEach(function (o) { if (o.ym === p[1] && o.inv <= at) take(o); });
+        L.forEach(function (o) { if (o.inv <= at) take(o); });
+        if (left) du[p[0]] = (du[p[0]] || 0) + left;
+      });
+      return du;
+    }
+    var du = alloc(asOf);
+    // credit limit on total outstanding, per customer
     var over = [];
     Object.keys(byKh).forEach(function (k) {
       var L = (terms[k] || {}).limit, cum = 0, tot = 0;
@@ -6392,16 +6411,15 @@ var KDCalc = {
       if (o.due <= at + 7) return { k: 'due', open: open, d: 0 };
       return { k: 'ok', open: open, d: 0 };
     }
-    var K = { ps: 0, thu: 0, con: 0, qh: 0, d7: 0, d7n: 0, d7m: {}, ok: 0 }, M = {}, KH = {}, MX = {};
+    var K = { ps: 0, thu: 0, con: 0, qh: 0, d7: 0, d7n: 0, d7m: {}, ok: 0, du: 0 }, M = {}, KH = {}, MX = {};
     function mrow(ym) { return M[ym] || (M[ym] = { ym: ym, ps: 0, thu: 0, con: 0, qh: 0, d7: 0, ok: 0, maxD: 0 }); }
-    function krow(k) { return KH[k] || (KH[k] = { kh: k, op: '', dau: 0, ps: 0, thu: 0, con: 0, qh: 0, d7: 0, ok: 0, b: [0, 0, 0, 0, 0], maxD: 0, limit: (terms[k] || {}).limit || 0, n: 0 }); }
+    function krow(k) { return KH[k] || (KH[k] = { kh: k, op: '', dau: 0, ps: 0, thu: 0, cuoi: 0, con: 0, qh: 0, d7: 0, ok: 0, du: 0, b: [0, 0, 0, 0, 0], maxD: 0, limit: (terms[k] || {}).limit || 0, days: (terms[k] || {}).days || 0, n: 0 }); }
     var list = [];
     O.forEach(function (o) {
       var s = st(o, aDn), m = mrow(o.ym), k = krow(o.kh);
       k.op = o.op; k.n++;
       m.ps += o.amt; m.thu += o.paid; m.con += s.open;
-      if (o.ym === ym0) { K.ps += o.amt; k.ps += o.amt; } else k.dau += o.amt - o.paid;   // no payment dates yet: payments counted in the order's own month
-      if (o.ym === ym0) { K.thu += o.paid; k.thu += o.paid; }
+      if (o.ym === ym0) { K.ps += o.amt; k.ps += o.amt; } else k.dau += o.amt;
       K.con += s.open; k.con += s.open;
       var mx = MX[o.kh + '|' + o.ym] || (MX[o.kh + '|' + o.ym] = { q: 0, d: 0, c: 0 });
       if (s.k === 'over') { K.qh += s.open; m.qh += s.open; k.qh += s.open; mx.q += s.open; m.maxD = Math.max(m.maxD, s.d); k.maxD = Math.max(k.maxD, s.d); k.b[s.d <= 30 ? 1 : s.d <= 60 ? 2 : s.d <= 90 ? 3 : 4] += s.open; }
@@ -6409,20 +6427,31 @@ var KDCalc = {
       else if (s.k === 'ok') { K.ok += s.open; m.ok += s.open; k.ok += s.open; mx.c += s.open; k.b[0] += s.open; }
       list.push({ wo: o.wo, kh: o.kh, op: o.op, pt: o.pt, inv: o.inv, ym: o.ym, due: C.dymd(o.due), by: o.by, days: o.days, amt: o.amt, paid: o.paid, open: s.open, st: s.k, d: s.d });
     });
-    // DSO: outstanding ÷ average billed per day over the last 3 months up to asOf
+    // ledger: payments of the month / before the month (by payment date)
+    PY.forEach(function (p) {
+      if (p[3] > asOf || !KH[p[0]]) return;
+      var k = KH[p[0]];
+      if (p[3] >= mStart) { k.thu += p[2]; K.thu += p[2]; } else k.dau -= p[2];
+    });
+    Object.keys(KH).forEach(function (k) { var o = KH[k]; o.cuoi = o.dau + o.ps - o.thu; o.du = du[k] || 0; K.du += o.du; });
+    var duOut = Object.keys(du).filter(function (k) { return !KH[k]; }).map(function (k) { return { kh: k, amt: du[k] }; });
+    // DSO: outstanding ÷ average billed per day over the last 90 days up to asOf
     var d3 = C.dymd(aDn - 90), b3 = 0; O.forEach(function (o) { if (o.inv > d3) b3 += o.amt; });
     K.dso = b3 ? K.con / (b3 / 90) : 0;
-    // 12-month trend of the asOf year: billed, outstanding and overdue at each month end (up to asOf)
+    // trend of the asOf year: billed, collected, outstanding and overdue at each month end (up to asOf)
     var y = (asOf / 10000) | 0, trend = [];
     for (var mm = 1; mm <= 12; mm++) {
       var ym = y * 100 + mm; if (ym > ym0) break;
-      var end = ym === ym0 ? asOf : y * 10000 + mm * 100 + C.dim(y, mm), eDn = C.dnum(end), t = { ym: ym, ps: 0, con: 0, qh: 0 };
+      var end = ym === ym0 ? asOf : y * 10000 + mm * 100 + C.dim(y, mm), eDn = C.dnum(end), t = { ym: ym, ps: 0, thu: 0, con: 0, qh: 0 };
+      alloc(end);
       O.forEach(function (o) { if (o.inv > end) return; if (o.ym === ym) t.ps += o.amt; var s = st(o, eDn); t.con += s.open; if (s.k === 'over') t.qh += s.open; });
+      PY.forEach(function (p) { if (byKh[p[0]] && ((p[3] / 100) | 0) === ym) t.thu += p[2]; });
       trend.push(t);
     }
+    alloc(asOf);
     function vals(o) { return Object.keys(o).map(function (k) { return o[k]; }); }
     return { k: K, months: vals(M).sort(function (a, b) { return a.ym - b.ym; }), kh: vals(KH).sort(function (a, b) { return b.con - a.con; }), mx: MX,
-      list: list, over: over.sort(function (a, b) { return (b.con - b.limit) - (a.con - a.limit); }), trend: trend, noInv: noInv, zero: zero, asOf: asOf, ym: ym0 };
+      list: list, over: over.sort(function (a, b) { return (b.con - b.limit) - (a.con - a.limit); }), trend: trend, noInv: noInv, zero: zero, duOut: duOut, asOf: asOf, ym: ym0, hasPay: !!pays.length };
   },
   NEW_GAP: 30,   // days without orders after which a trucker counts as new / returning (Điều vận Daily)
   dvNgay: function (P, F) {
@@ -6859,9 +6888,10 @@ function kdCnSpec(F, P, t, ys) {
   var h = '<div role="tablist" style="display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 12px">' + CN_SUBS.map(function (x) {
     return '<button class="btn' + (x[0] === F.cnSub ? ' pri' : '') + '" data-cnsub="' + x[0] + '" role="tab" aria-selected="' + (x[0] === F.cnSub) + '">' + x[1] + '</button>'; }).join('') + '</div>';
   if (!P.cn) return { spec: spec, html: h + '<div class="card" style="padding:14px">Dữ liệu công nợ chưa có — chờ lần cập nhật dữ liệu tới.</div>' };
-  var R = KDCalc.kdCn(P, { asOf: asOf, op: F.cnOp, kh: F.cnKh, terms: P.cnTerms || {}, paid: P.cnPaid || {} });
+  var R = KDCalc.kdCn(P, { asOf: asOf, op: F.cnOp, kh: F.cnKh, terms: P.cnTerms || {}, pays: P.cnPay || [] });
   h += '<div class="banner"><span>Công nợ KDVC</span><span>Tính đến ' + kdD(asOf) + '</span><span>Phụ trách: ' + esc(F.cnOp || 'Tất cả') + '</span><span>Khách: ' + esc(F.cnKh || 'Tất cả') + '</span><span>Tiền: triệu đồng</span></div>';
-  if (!P.cnPaid) h += '<div class="kdalert" role="status">ℹ Chưa có dữ liệu thanh toán của kế toán: <b>Đã thu = 0</b>, nên còn nợ = toàn bộ số đã Billing từ 01/2026 (đầu kỳ 01/2026 = 0).</div>';
+  if (!P.cnPay) h += '<div class="kdalert" role="status">ℹ Chưa nạp được dữ liệu thanh toán của kế toán: <b>Đã thu = 0</b>.</div>';
+  S.cnPays = P.cnPay || [];
   var f = { tq: kdCnTq, thang: kdCnThang, so: kdCnSo, tuoi: kdCnTuoi, ct: kdCnCt, dk: kdCnDk, tt: kdCnTt, nt: kdCnNt }[F.cnSub];
   h += f(R, F, P);
   return { spec: spec, html: h };
@@ -6876,7 +6906,8 @@ function kdCnTq(R) {
     kdCnKpi('Quá hạn', '<span style="color:var(--neg)">' + kdTr(K.qh) + '</span>', (K.con ? (K.qh / K.con * 100).toFixed(1) : '0') + '% số còn nợ') +
     kdCnKpi('Đến hạn trong 7 ngày tới', '<span style="color:#b45309">' + kdTr(K.d7) + '</span>', fmt.i(K.d7n) + ' đơn' + (d7m ? ', Billing ' + d7m : '')) +
     kdCnKpi('Số ngày thu tiền BQ (DSO)', fmt.i(Math.round(K.dso)), 'còn nợ ÷ phải thu BQ/ngày 90 ngày') +
-    kdCnKpi('KH vượt hạn mức', fmt.i(R.over.length), R.over.slice(0, 4).map(function (o) { return esc(o.kh); }).join(', ') || 'chưa khai hạn mức') + '</div>';
+    kdCnKpi('Thu chưa phân bổ', kdTr(K.du + R.duOut.reduce(function (x, o) { return x + o.amt; }, 0)), 'khách trả nhiều hơn nợ / chưa có đơn') +
+    kdCnKpi('KH vượt hạn mức', fmt.i(R.over.length), R.over.slice(0, 4).map(function (o) { return esc(o.kh); }).join(', ') || 'theo hạn mức BC CN') + '</div>';
   h += '<div class="sec">Còn nợ theo tháng phát sinh (tháng Billing date)</div>' + kdCnMonthTable(R, true);
   var a = [0, 0, 0, 0, 0]; R.kh.forEach(function (k) { for (var i = 0; i < 5; i++) a[i] += k.b[i]; });
   var tot = a.reduce(function (x, v) { return x + v; }, 0), col = ['#4CAF7A', '#F2C14E', '#F08A4B', '#E05A47', '#9B2C2C'], lab = ['Chưa quá hạn', 'Quá hạn 1–30 ngày', '31–60', '61–90', 'Trên 90'];
@@ -6889,7 +6920,7 @@ function kdCnTq(R) {
   if (R.over.length) h += '<div class="sec">Vượt hạn mức</div>' + R.over.map(function (o) { return '<div class="kdalert">⚠ <b>' + esc(o.kh) + '</b> tổng nợ ' + kdTr(o.con) + ' / hạn mức ' + kdTr(o.limit) + ' — vượt ' + kdTr(o.con - o.limit) + '; các đơn làm vượt tính đến hạn ngay.</div>'; }).join('');
   if (R.trend.length) {
     h += '<div class="sec">Xu hướng theo tháng</div><div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl"><thead><tr><th class="st">Chỉ tiêu</th>' + R.trend.map(function (x) { return '<th class="n">T' + (x.ym % 100) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      [['Phát sinh', 'ps', ''], ['Còn nợ cuối tháng', 'con', ''], ['Quá hạn cuối tháng', 'qh', 'color:var(--neg)']].map(function (d) { return '<tr><td class="st">' + d[0] + '</td>' + R.trend.map(function (x) { return '<td class="n" style="' + d[2] + '">' + kdTr(x[d[1]]) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div></div>';
+      [['Phát sinh', 'ps', ''], ['Đã thu trong tháng', 'thu', 'color:var(--pos,#1BAF7A)'], ['Còn nợ cuối tháng', 'con', ''], ['Quá hạn cuối tháng', 'qh', 'color:var(--neg)']].map(function (d) { return '<tr><td class="st">' + d[0] + '</td>' + R.trend.map(function (x) { return '<td class="n" style="' + d[2] + '">' + kdTr(x[d[1]]) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div></div>';
   }
   return h;
 }
@@ -6929,14 +6960,14 @@ function kdCnThang(R) {
   return h;
 }
 function kdCnSo(R) {
-  var T = { dau: 0, ps: 0, thu: 0, con: 0, qh: 0 };
-  var rows = R.kh.filter(function (k) { return k.con || k.ps || k.dau; });
+  var T = { dau: 0, ps: 0, thu: 0, cuoi: 0, qh: 0 };
+  var rows = R.kh.filter(function (k) { return k.cuoi || k.ps || k.dau || k.thu; });
   rows.forEach(function (k) { for (var x in T) T[x] += k[x]; });
   return '<div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl"><thead><tr><th>STT</th><th class="st">Khách hàng</th><th>Phụ trách</th><th class="n">Nợ đầu kỳ</th><th class="n">Phát sinh trong kỳ</th><th class="n">Đã thu trong kỳ</th><th class="n">Nợ cuối kỳ</th><th class="n">Trong đó: quá hạn</th><th class="n">Hạn mức</th><th class="n">Còn được nợ</th></tr></thead><tbody>' +
-    '<tr class="b tot"><td></td><td class="st">Tổng cộng</td><td></td><td class="n">' + kdTr(T.dau) + '</td><td class="n">' + kdTr(T.ps) + '</td><td class="n">' + kdTr(T.thu) + '</td><td class="n">' + kdTr(T.con) + '</td><td class="n">' + kdTr(T.qh) + '</td><td></td><td></td></tr>' +
+    '<tr class="b tot"><td></td><td class="st">Tổng cộng</td><td></td><td class="n">' + kdTr(T.dau) + '</td><td class="n">' + kdTr(T.ps) + '</td><td class="n">' + kdTr(T.thu) + '</td><td class="n">' + kdTr(T.cuoi) + '</td><td class="n">' + kdTr(T.qh) + '</td><td></td><td></td></tr>' +
     rows.map(function (k, i) { var cd = k.limit ? k.limit - k.con : null;
-      return '<tr><td class="c">' + (i + 1) + '</td><td class="st"><b>' + esc(k.kh) + '</b></td><td>' + esc(k.op) + '</td><td class="n">' + kdTr(k.dau) + '</td><td class="n">' + kdTr(k.ps) + '</td><td class="n">' + kdTr(k.thu) + '</td><td class="n"><b>' + kdTr(k.con) + '</b></td><td class="n" style="color:var(--neg)">' + (k.qh ? kdTr(k.qh) : '') + '</td><td class="n">' + (k.limit ? kdTr(k.limit) : '<span class="sub">chưa khai</span>') + '</td><td class="n"' + (cd !== null && cd < 0 ? ' style="color:var(--neg)"' : '') + '>' + (cd === null ? '' : kdTr(cd)) + '</td></tr>'; }).join('') +
-    '</tbody></table></div></div><div class="foot">Triệu đồng. Nợ cuối kỳ = Nợ đầu kỳ + Phát sinh (đơn có Billing date trong tháng) − Đã thu. Đầu kỳ 01/2026 = 0.</div>';
+      return '<tr><td class="c">' + (i + 1) + '</td><td class="st"><b>' + esc(k.kh) + '</b></td><td>' + esc(k.op) + '</td><td class="n">' + kdTr(k.dau) + '</td><td class="n">' + kdTr(k.ps) + '</td><td class="n">' + kdTr(k.thu) + '</td><td class="n"><b>' + kdTr(k.cuoi) + '</b></td><td class="n" style="color:var(--neg)">' + (k.qh ? kdTr(k.qh) : '') + '</td><td class="n">' + (k.limit ? kdTr(k.limit) : '<span class="sub">không</span>') + '</td><td class="n"' + (cd !== null && cd < 0 ? ' style="color:var(--neg)"' : '') + '>' + (cd === null ? '' : kdTr(cd)) + '</td></tr>'; }).join('') +
+    '</tbody></table></div></div><div class="foot">Triệu đồng. Nợ cuối kỳ = Nợ đầu kỳ + Phát sinh (đơn có Billing date trong tháng) − Đã thu (theo ngày khách trả, chỉ khoản trả cho công nợ từ 2026). Đầu kỳ 01/2026 = 0. Số âm = khách trả trước / trả thừa.</div>';
 }
 function kdCnTuoi(R) {
   var rows = R.kh.filter(function (k) { return k.con; });
@@ -6961,28 +6992,44 @@ function kdCnCt(R, F) {
   h += '<div class="card pl"><div class="tbox" style="max-height:600px"><table class="tbl pltbl bct kd-tbl"><thead><tr><th class="st">Số đơn</th><th>Khách hàng</th><th>Phụ trách</th><th>Phân tuyến</th><th>Billing date</th><th>Hạn thanh toán</th><th>Hạn theo</th><th class="n">Phải thu</th><th class="n">Đã thu</th><th class="n">Còn lại</th><th>Trạng thái</th><th class="n">Ngày quá hạn</th></tr></thead><tbody>' +
     '<tr class="b tot"><td class="st">' + fmt.i(L.length) + ' đơn</td><td colspan="6"></td><td class="n">' + fmt.i(sum.amt) + '</td><td class="n">' + fmt.i(sum.paid) + '</td><td class="n">' + fmt.i(sum.open) + '</td><td colspan="2"></td></tr>' +
     show.map(function (o) { var s = stl[o.st];
-      return '<tr><td class="st"><b>' + esc(o.wo) + '</b></td><td>' + esc(o.kh) + '</td><td>' + esc(o.op) + '</td><td>' + esc(o.pt) + '</td><td>' + kdD(o.inv) + '</td><td>' + kdD(o.due) + '</td><td>' + (o.by === 'limit' ? '<span style="color:var(--neg)">Vượt hạn mức</span>' : o.days + ' ngày') + '</td>' +
+      return '<tr><td class="st"><b>' + esc(o.wo) + '</b></td><td>' + esc(o.kh) + '</td><td>' + esc(o.op) + '</td><td>' + esc(o.pt) + '</td><td>' + kdD(o.inv) + '</td><td>' + kdD(o.due) + '</td><td>' + (o.by === 'limit' ? '<span style="color:var(--neg)">Vượt hạn mức</span>' : o.days + ' ngày' + (o.by === 'def' ? ' <span class="sub">(mặc định)</span>' : '')) + '</td>' +
         '<td class="n">' + fmt.i(o.amt) + '</td><td class="n">' + fmt.i(o.paid) + '</td><td class="n"><b>' + fmt.i(o.open) + '</b></td><td style="color:' + s[1] + ';font-weight:600">' + s[0] + '</td><td class="n" style="color:var(--neg)">' + (o.d || '') + '</td></tr>'; }).join('') +
     (L.length ? '' : '<tr><td colspan="12" class="c" style="width:auto">Không có đơn</td></tr>') + '</tbody></table></div></div>';
   return h + '<div class="foot">Đồng. ' + (L.length > show.length ? 'Hiện 1.000 đơn đầu, tải CSV để xem đủ ' + fmt.i(L.length) + ' đơn. ' : '') + '"Hạn theo": số ngày theo điều khoản, hoặc "Vượt hạn mức" khi đơn làm tổng nợ vượt hạn mức (đến hạn ngay tại Billing date).</div>';
 }
 function kdCnDk(R, F, P) {
   var terms = P.cnTerms || {}, rows = {};
-  (P.cn || []).forEach(function (x) { if (!x[4] || x[4] > R.asOf) return; var o = rows[x[1]] || (rows[x[1]] = { kh: x[1], op: x[2], di: 0, ve: 0 }); if (x[7]) o.di++; else o.ve++; });
+  (P.cn || []).forEach(function (x) { if (!x[4] || x[4] > R.asOf) return; if (F.cnKh && x[1] !== F.cnKh) return; var o = rows[x[1]] || (rows[x[1]] = { kh: x[1], op: x[2], di: 0, ve: 0 }); if (x[7]) o.di++; else o.ve++; });
   var list = Object.keys(rows).map(function (k) { return rows[k]; }).sort(function (a, b) { return String(a.kh).localeCompare(String(b.kh)); });
-  var h = '<div class="card" style="padding:12px 16px;line-height:1.6"><b>Điều khoản thanh toán</b> — hai điều kiện, <b>điều kiện nào đến trước thì áp dụng</b>:<ul style="margin:4px 0 4px 18px;padding:0">' +
-    '<li><b>Thời gian</b>: hạn = Billing date + số ngày. Tạm áp dụng hợp đồng chung: <b>hàng đi Lào, đi CPC: ' + KDCalc.CN_DAYS_DI + ' ngày</b>; hàng khác: <b>' + KDCalc.CN_DAYS + ' ngày</b> (xét từng đơn; Phân tuyến HĐ Lào, HĐ HCM là hàng đi).</li>' +
-    '<li><b>Hạn mức giá trị</b>: tính trên <b>tổng nợ</b> của khách (cả phần chưa đến hạn). Đơn làm tổng nợ vượt hạn mức đến hạn ngay.</li>' +
-    '<li>Khai điều khoản riêng / hạn mức cho từng khách: <b>làm ở bước tiếp theo</b> (lưu lịch sử thay đổi như bảng lãi định mức). Hiện mọi khách dùng mặc định, chưa có hạn mức.</li></ul></div>';
-  h += '<div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl"><thead><tr><th class="st">Khách hàng</th><th>Phụ trách</th><th class="n">Đơn hàng đi (' + KDCalc.CN_DAYS_DI + ' ngày)</th><th class="n">Đơn khác (' + KDCalc.CN_DAYS + ' ngày)</th><th>Điều khoản riêng</th><th class="n">Hạn mức (triệu đ)</th></tr></thead><tbody>' +
-    list.map(function (o) { var t = terms[o.kh] || {}; return '<tr><td class="st"><b>' + esc(o.kh) + '</b></td><td>' + esc(o.op) + '</td><td class="n">' + (o.di ? fmt.i(o.di) : '') + '</td><td class="n">' + (o.ve ? fmt.i(o.ve) : '') + '</td><td>' + (t.days ? t.days + ' ngày' : '<span class="sub">Mặc định</span>') + '</td><td class="n">' + (t.limit ? kdTr(t.limit) : '<span class="sub">Chưa khai</span>') + '</td></tr>'; }).join('') +
-    '</tbody></table></div></div><div class="foot">Số đơn có Billing date từ 01/2026 đến ngày tính.</div>';
+  var noT = list.filter(function (o) { return !(terms[o.kh] || {}).days; });
+  var h = '<div class="card" style="padding:12px 16px;line-height:1.6"><b>Điều khoản thanh toán</b> — lấy từ tab <b>BC CN</b> của file kế toán "LOG_BC công nợ phải thu" (cột Thời hạn, Hạn mức), cập nhật 12h và 18h hằng ngày. <b>Điều kiện nào đến trước thì áp dụng</b>:<ul style="margin:4px 0 4px 18px;padding:0">' +
+    '<li><b>Thời hạn</b>: hạn thanh toán = Billing date + số ngày của khách. Khách chưa có thời hạn ở BC CN: tạm <b>' + KDCalc.CN_DAYS_DI + ' ngày</b> với hàng đi Lào / đi CPC, <b>' + KDCalc.CN_DAYS + ' ngày</b> với hàng khác.</li>' +
+    '<li><b>Hạn mức</b>: tính trên <b>tổng nợ</b> của khách (cả phần chưa đến hạn). Đơn làm tổng nợ vượt hạn mức đến hạn ngay.</li>' +
+    '<li>Muốn đổi thời hạn / hạn mức: sửa ở tab BC CN của file kế toán.</li></ul></div>';
+  if (noT.length) h += '<div class="kdalert">⚠ ' + fmt.i(noT.length) + ' khách có đơn KDVC nhưng chưa có thời hạn ở BC CN (đang dùng mặc định): ' + noT.slice(0, 30).map(function (o) { return '<b>' + esc(o.kh) + '</b>'; }).join(', ') + (noT.length > 30 ? '…' : '') + '</div>';
+  h += '<div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl"><thead><tr><th class="st">Khách hàng</th><th>Phụ trách</th><th class="n">Đơn hàng đi</th><th class="n">Đơn khác</th><th class="n">Thời hạn (ngày)</th><th class="n">Hạn mức (triệu đ)</th><th class="n">Tổng nợ hiện tại</th></tr></thead><tbody>' +
+    list.map(function (o) {
+      var t = terms[o.kh] || {}, k = R.kh.filter(function (x) { return x.kh === o.kh; })[0], con = k ? k.con : 0, ov = t.limit && con > t.limit;
+      return '<tr><td class="st"><b>' + esc(o.kh) + '</b></td><td>' + esc(o.op) + '</td><td class="n">' + (o.di ? fmt.i(o.di) : '') + '</td><td class="n">' + (o.ve ? fmt.i(o.ve) : '') + '</td>' +
+        '<td class="n">' + (t.days ? fmt.i(t.days) : '<span class="sub">mặc định ' + (o.di && !o.ve ? KDCalc.CN_DAYS_DI : !o.di ? KDCalc.CN_DAYS : KDCalc.CN_DAYS_DI + '/' + KDCalc.CN_DAYS) + '</span>') + '</td>' +
+        '<td class="n">' + (t.limit ? kdTr(t.limit) : '<span class="sub">không</span>') + '</td><td class="n"' + (ov ? ' style="color:var(--neg);font-weight:600"' : '') + '>' + kdTr(con) + (ov ? ' (vượt)' : '') + '</td></tr>'; }).join('') +
+    '</tbody></table></div></div><div class="foot">Số đơn có Billing date từ 01/2026 đến ngày tính. Tiền: triệu đồng.</div>';
   return h;
 }
-function kdCnTt() {
-  return '<div class="card" style="padding:14px 16px;line-height:1.6"><b>Thanh toán của khách hàng</b> — <b>chưa có dữ liệu</b>. Khi kế toán có file, hệ thống sẽ nạp và trừ vào công nợ.<br>' +
-    '<b>Mẫu cột đề xuất cho file kế toán:</b> Ngày chứng từ · Số chứng từ · Mã KH · Số tiền · Nội dung · Số đơn / số hóa đơn (nếu có) · Hình thức (CK / TM / bù trừ).<br>' +
-    'Phân bổ: phiếu thu ghi số đơn / hóa đơn thì trừ đúng đơn đó; không ghi thì trừ đơn cũ nhất trước (FIFO). Tiền trả trước / dư để "chưa phân bổ" và tự trừ khi có đơn mới.</div>';
+function kdCnTt(R, F) {
+  var P = S.cnPays || [], lo = Math.floor(R.asOf / 10000) * 10000;
+  var L = P.filter(function (p) { return (!F.cnKh || p[0] === F.cnKh) && p[3] <= R.asOf; }).slice().sort(function (a, b) { return b[3] - a[3]; });
+  var h = '<div class="card" style="padding:12px 16px;line-height:1.6"><b>Thanh toán của khách hàng</b> — lấy từ tab <b>112</b> của file kế toán "LOG_BC công nợ phải thu" (toàn LOG), chép sang file API_TT_KH lúc 12h và 18h hằng ngày.<br>' +
+    'Mỗi khoản trừ vào nợ của <b>đúng khách và tháng công nợ</b> ghi trên khoản thu (đơn cũ trước); dư thì trừ tiếp vào đơn cũ nhất của khách; còn dư nữa là <b>thu chưa phân bổ</b>. Khoản trả cho công nợ trước 2026 không tính (đầu kỳ 01/2026 = 0).</div>';
+  var old = 0, cur = 0; L.forEach(function (p) { if (p[1] && p[1] < 202601) old += p[2]; else cur += p[2]; });
+  h += '<div class="banner"><span>' + fmt.i(L.length) + ' khoản đến ' + kdD(R.asOf) + '</span><span>Trả công nợ 2026: ' + kdTr(cur) + ' tr</span><span>Trả công nợ trước 2026 (không tính): ' + kdTr(old) + ' tr</span></div>';
+  if (R.duOut.length) h += '<div class="kdalert">⚠ Khoản thu của khách không có đơn KDVC có Billing date (chưa phân bổ): ' + R.duOut.map(function (o) { return '<b>' + esc(o.kh) + '</b> ' + kdTr(o.amt) + ' tr'; }).join(', ') + '</div>';
+  var show = L.slice(0, 1000);
+  h += '<div class="card pl"><div class="tbox" style="max-height:600px"><table class="tbl pltbl bct kd-tbl"><thead><tr><th>Ngày trả</th><th class="st">Khách hàng</th><th class="n">Số tiền (đ)</th><th>Trả cho công nợ tháng</th><th>Đối trừ</th></tr></thead><tbody>' +
+    show.map(function (p) { var o = p[1] && p[1] < 202601;
+      return '<tr' + (o ? ' style="color:var(--sub)"' : '') + '><td>' + kdD(p[3]) + '</td><td class="st"><b>' + esc(p[0]) + '</b></td><td class="n">' + fmt.i(p[2]) + '</td><td>' + (p[1] ? 'T' + (p[1] % 100) + '/' + Math.floor(p[1] / 100) + (o ? ' (trước 2026)' : '') : '<span class="sub">không ghi</span>') + '</td><td>' + (p[4] ? 'Đối trừ' : '') + '</td></tr>'; }).join('') +
+    (L.length ? '' : '<tr><td colspan="5" class="c" style="width:auto">Chưa có khoản thu</td></tr>') + '</tbody></table></div></div>';
+  return h + '<div class="foot">' + (L.length > show.length ? 'Hiện 1.000 khoản mới nhất. ' : '') + 'Lọc theo Khách hàng ở trên; bộ lọc Phụ trách không áp dụng cho bảng này.</div>';
 }
 function kdCnNt(R) {
   var li = function (a) { return '<ol style="margin:4px 0 10px 18px;padding:0">' + a.map(function (x) { return '<li style="margin:3px 0">' + x + '</li>'; }).join('') + '</ol>'; };
@@ -6991,8 +7038,8 @@ function kdCnNt(R) {
     '<b>Phải thu</b> của đơn = <code>REVENUE_TOT</code> (gồm VAT và chi hộ).',
     'Đơn có <b>Billing date</b> là công nợ của tháng đó (đã xuất hóa đơn). Cách chốt tháng của từng khách có thể lệch vài đơn cuối tháng; hệ thống theo đúng Billing date.',
     '<b>Đầu kỳ 01/2026 = 0</b>; chỉ tính đơn có Billing date từ 01/01/2026.',
-    '<b>Hạn thanh toán</b> = Billing date + ' + KDCalc.CN_DAYS_DI + ' ngày (hàng đi Lào, đi CPC) hoặc ' + KDCalc.CN_DAYS + ' ngày (hàng khác); hạn mức tính trên tổng nợ — điều kiện nào đến trước thì áp dụng.',
-    '<b>Đã thu</b>: từ file kế toán (chưa có). <b>Còn nợ</b> = Phải thu − Đã thu. <b>Quá hạn</b> = phần còn nợ đã qua hạn tại ngày tính; <b>Đến hạn ≤ 7 ngày</b> = hạn rơi vào 7 ngày tới.']) + '</div>';
+    '<b>Hạn thanh toán</b> = Billing date + Thời hạn của khách ở tab BC CN (file kế toán); khách chưa có thời hạn: ' + KDCalc.CN_DAYS_DI + ' ngày (hàng đi Lào, đi CPC) / ' + KDCalc.CN_DAYS + ' ngày (hàng khác). Hạn mức (BC CN) tính trên tổng nợ — điều kiện nào đến trước thì áp dụng.',
+    '<b>Đã thu</b>: tab 112 của file kế toán (12h, 18h hằng ngày), trừ vào đúng khách + tháng công nợ, dư thì trừ đơn cũ nhất. <b>Còn nợ</b> = Phải thu − Đã thu. <b>Quá hạn</b> = phần còn nợ đã qua hạn tại ngày tính; <b>Đến hạn ≤ 7 ngày</b> = hạn rơi vào 7 ngày tới.']) + '</div>';
   h += '<div class="sec">Lỗi cần kiểm tra</div>';
   function tbl(title, L, col) {
     return '<div class="card pl"><div style="padding:10px 14px"><b>' + title + ': ' + fmt.i(L.length) + ' đơn</b></div>' + (L.length ? '<div class="tbox" style="max-height:320px"><table class="tbl pltbl bct kd-tbl"><thead><tr><th class="st">Số đơn</th><th>Khách hàng</th><th>Phụ trách</th><th>Phân tuyến</th><th>' + col + '</th></tr></thead><tbody>' +
@@ -7012,7 +7059,7 @@ function kdCnBind(el, F) {
     function d(n) { return n ? Math.floor(n / 10000) + '-' + KDCalc.pad2(Math.floor(n / 100) % 100) + '-' + KDCalc.pad2(n % 100) : ''; }
     function q(v) { v = String(v === null || v === undefined ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
     var lines = [['Số đơn', 'Khách hàng', 'Phụ trách', 'Phân tuyến', 'Billing date', 'Hạn thanh toán', 'Hạn theo', 'Phải thu', 'Đã thu', 'Còn lại', 'Trạng thái', 'Ngày quá hạn']]
-      .concat(L.map(function (o) { return [o.wo, o.kh, o.op, o.pt, d(o.inv), d(o.due), o.by === 'limit' ? 'Vượt hạn mức' : o.days + ' ngày', o.amt, o.paid, o.open, stx[o.st], o.d || '']; }));
+      .concat(L.map(function (o) { return [o.wo, o.kh, o.op, o.pt, d(o.inv), d(o.due), o.by === 'limit' ? 'Vượt hạn mức' : o.days + ' ngày' + (o.by === 'def' ? ' (mặc định)' : ' (BC CN)'), o.amt, o.paid, o.open, stx[o.st], o.d || '']; }));
     var blob = new Blob(['﻿' + lines.map(function (l) { return l.map(q).join(','); }).join('\r\n')], { type: 'text/csv;charset=utf-8' });
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'CongNo_KDVC_' + (F.cnKh || 'TatCa') + '.csv';
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
