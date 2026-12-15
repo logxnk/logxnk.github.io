@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1797362589769"></script>
+<script src="sbweb.js?v=1797364210821"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3065,7 +3065,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"16/12/2026 02:23","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"16/12/2026 02:50","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -6368,6 +6368,15 @@ var KDCalc = {
     return out;
   },
   isoWeek: function (a) { var th = a + 3 - ((new Date(a * 864e5).getUTCDay() + 6) % 7), yy = new Date(th * 864e5).getUTCFullYear(); return Math.floor((th - KDCalc.dnum(yy * 10000 + 101)) / 7) + 1; },
+  /** Receivables follow the customer, not the order (user 16/12/2026, CFW split between DUONGTV and LOANPB): every order of a customer gets
+   *  the operator of its latest order (Billing date, else delivery; same day: the one with more orders). -> P with the new cn. */
+  cnOwned: function (P) {
+    if (!P.cn) return P;
+    var L = {}, N = {}, O = {};
+    P.cn.forEach(function (x) { var d = x[4] || x[5] || 0, k = x[1]; if (!x[2] || x[2] === '(Trống)') return; L[k] = Math.max(L[k] || 0, d); var n = N[k] || (N[k] = {}), o = n[x[2]] || (n[x[2]] = { n: 0, d: 0 }); o.n++; o.d = Math.max(o.d, d); });
+    Object.keys(N).forEach(function (k) { O[k] = Object.keys(N[k]).filter(function (p) { return N[k][p].d === L[k]; }).sort(function (a, b) { return N[k][b].n - N[k][a].n || (a < b ? -1 : 1); })[0]; });
+    return Object.assign({}, P, { cn: P.cn.map(function (x) { if (!O[x[1]] || O[x[1]] === x[2]) return x; var y = x.slice(); y[2] = O[x[1]]; return y; }) });
+  },
   /** Filter test for the multi-select filters: Q.ops / Q.khs arrays (empty = all) or old single Q.op / Q.kh. */
   cnMatch: function (Q, op, kh) {
     var ops = Q.ops || (Q.op ? [Q.op] : []), khs = Q.khs || (Q.kh ? [Q.kh] : []);
@@ -7000,6 +7009,7 @@ var CN_SUBS = [['tq', 'Tổng quan'], ['kh', 'Thu nợ Weekly'], ['mon', 'Thu n�
 function kdTr(v) { return Math.round((v || 0) / 1e6).toLocaleString('vi-VN'); }   // triệu đồng
 function kdD(n) { return n ? KDCalc.pad2(n % 100) + '/' + KDCalc.pad2(Math.floor(n / 100) % 100) + '/' + Math.floor(n / 10000) : ''; }
 function kdCnSpec(F, P, t, ys) {
+  P = KDCalc.cnOwned(P);
   ys = ys.filter(function (y) { return y >= 2026; }); if (!ys.length) ys = [t.y];
   F.cnSub = kdPick(F.cnSub, CN_SUBS, 'tq');
   F.cnY = String(kdPick(String(F.cnY), ys.map(String), String(t.y)));
@@ -7025,6 +7035,14 @@ function kdCnSpec(F, P, t, ys) {
   if (!P.cn) return { spec: spec, top: top, html: h + '<div class="card" style="padding:14px">Dữ liệu công nợ chưa có — chờ lần cập nhật dữ liệu tới.</div>' };
   var R = KDCalc.kdCn(P, { asOf: asOf, ops: F.cnOps, khs: F.cnKhs, terms: P.cnTerms || {}, pays: P.cnPay || [] });
   h += '<div class="banner"><span>Công nợ KDVC</span><span>Tính đến ' + kdD(asOf) + '</span><span>Phụ trách: ' + esc(F.cnOps.length ? F.cnOps.join(', ') : 'Tất cả') + '</span><span>Khách: ' + esc(F.cnKhs.length ? (F.cnKhs.length > 5 ? F.cnKhs.length + ' khách' : F.cnKhs.join(', ')) : 'Tất cả') + '</span><span>Tiền: triệu đồng</span></div>';
+  if (F.cnOps.length) {   // customers left out by the operator filter that still owe money
+    var all = KDCalc.kdCn(P, { asOf: asOf, khs: F.cnKhs, terms: P.cnTerms || {}, pays: P.cnPay || [] }).kh, inR = {}, byO = {};
+    R.kh.forEach(function (k) { inR[k.kh] = 1; });
+    all = all.filter(function (k) { return !inR[k.kh] && k.con > KDCalc.CN_EPS; });
+    all.forEach(function (k) { (byO[k.op] || (byO[k.op] = [])).push(k.kh + ' ' + kdTr(k.con)); });
+    if (all.length) h += '<div class="kdalert" role="status">ℹ Bộ lọc Phụ trách đang ẩn <b>' + all.length + ' khách còn nợ ' + kdTr(all.reduce(function (s, k) { return s + k.con; }, 0)) + '</b>: ' +
+      Object.keys(byO).map(function (o) { return esc(o) + ' (' + esc(byO[o].join(', ')) + ')'; }).join('; ') + '. Chọn Tất cả để xem đủ.</div>';
+  }
   if (!P.cnPay) h += '<div class="kdalert" role="status">ℹ Chưa nạp được dữ liệu thanh toán của kế toán: <b>Đã thu = 0</b>.</div>';
   S.cnPays = P.cnPay || [];
   var f = { tq: kdCnTq, kh: kdCnKh, mon: kdCnMon, thang: kdCnThang, so: kdCnSo, tuoi: kdCnTuoi, ct: kdCnCt, dk: kdCnDk, tt: kdCnTt, nt: kdCnNt }[F.cnSub];
@@ -7305,6 +7323,7 @@ function kdCnNt(R) {
   var h = '<div class="card" style="padding:12px 16px;line-height:1.55"><b>Nguyên tắc công nợ KDVC</b>' + li([
     'Chỉ công nợ của hàng <b>KDVC</b> (WO_DEPT_CD = LOG), đơn không Hủy; <b>không gồm TRT, LEX</b> (thuộc QC). Mã đuôi 2 (TDT2, AHM2, PLO2…) gộp vào mã gốc. Công nợ toàn LOG (cộng khách CBT) làm ở phần Kế toán.',
     '<b>Phải thu</b> của đơn = <code>REVENUE_TOT</code> (gồm VAT và chi hộ). Đơn có 2 dòng cước mà 1 dòng <b>trống ghép xe</b>: dòng trống coi như hủy, chỉ tính dòng có xe.',
+    '<b>Phụ trách</b> tính theo khách: cả công nợ của khách thuộc người phụ trách đơn mới nhất của khách đó (đổi người thì nợ cũ đi theo).',
     'Đơn có <b>Billing date</b> là công nợ của tháng đó (đã xuất hóa đơn). Cách chốt tháng của từng khách có thể lệch vài đơn cuối tháng; hệ thống theo đúng Billing date.',
     '<b>Đầu kỳ 01/2026 = 0</b>; chỉ tính đơn có Billing date từ 01/01/2026.',
     'Mỗi khách xuất hóa đơn <b>một lần cho nợ của một tháng Billing</b> và trả một lần: <b>cả nợ của tháng đó đến hạn cùng lúc</b>, hạn = <b>ngày cuối tháng Billing + thời hạn</b> (nợ tính từ hết tháng).',
