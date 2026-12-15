@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1797364913701"></script>
+<script src="sbweb.js?v=1797366092247"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3065,7 +3065,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"16/12/2026 03:01","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"16/12/2026 03:21","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -6384,6 +6384,8 @@ var KDCalc = {
   },
   /** Payments PY dated <= at onto the orders (sets o.paid). Each payment first pays its stated debt month (oldest order first); then what is
    *  left pays OLDER months only, never later ones (user 14/12/2026: the extra is for orders outside KDVC). No stated month: oldest orders.
+   *  An order's debt month here = the month accounting put it in (o.pm), not its Billing month: SPI paid T9 for an order billed 27/08
+   *  that accounting closed into T9 (user 16/12/2026). The reports still show the debt by Billing month.
    *  Returns {du: unallocated per customer, used: allocated đ per PY index}. */
   cnAlloc: function (O, byKh, PY, at) {
     var left = PY.map(function (p) { return p[3] > at ? 0 : p[2]; }), du = {};
@@ -6394,8 +6396,8 @@ var KDCalc = {
         var x = Math.min(o.amt - o.paid, left[i]); if (x > 0) { o.paid += x; left[i] -= x; }
       });
     }
-    PY.forEach(function (p, i) { if (p[1]) pay(i, function (o) { return o.ym === p[1]; }); });
-    PY.forEach(function (p, i) { pay(i, function (o) { return !p[1] || o.ym < p[1]; }); if (left[i] > 0) du[p[0]] = (du[p[0]] || 0) + left[i]; });
+    PY.forEach(function (p, i) { if (p[1]) pay(i, function (o) { return (o.pm || o.ym) === p[1]; }); });
+    PY.forEach(function (p, i) { pay(i, function (o) { return !p[1] || (o.pm || o.ym) < p[1]; }); if (left[i] > 0) du[p[0]] = (du[p[0]] || 0) + left[i]; });
     return { du: du, used: PY.map(function (p, i) { return p[3] > at ? 0 : p[2] - left[i]; }) };
   },
   /** Shared base of the receivables views. Orders billed (Billing date, REVENUE_TOT > 0) of the filtered customers; payments (2026 debts)
@@ -6410,7 +6412,7 @@ var KDCalc = {
     rows.forEach(function (x) {
       if (!x[4] || !x[6]) return;
       var t = terms[x[1]] || {}, days = t.days || (x[7] ? C.CN_DAYS_DI : C.CN_DAYS);
-      O.push({ wo: x[0], kh: x[1], op: x[2], pt: x[3], inv: x[4], ym: (x[4] / 100) | 0, amt: x[6], paid: 0, days: days, due0: C.cnEnd(x[4]) + days, due: 0, dueG: 0, by: t.days ? 'bccn' : 'def' });
+      O.push({ wo: x[0], kh: x[1], op: x[2], pt: x[3], inv: x[4], ym: (x[4] / 100) | 0, pm: x[8] || (x[4] / 100) | 0, amt: x[6], paid: 0, days: days, due0: C.cnEnd(x[4]) + days, due: 0, dueG: 0, by: t.days ? 'bccn' : 'def' });
     });
     O.sort(function (a, b) { return a.inv - b.inv || (a.wo < b.wo ? -1 : 1); });
     var byKh = {}; O.forEach(function (o) { (byKh[o.kh] || (byKh[o.kh] = [])).push(o); });
@@ -6516,7 +6518,7 @@ var KDCalc = {
       if (x[4] > asOf) return;
       if (!x[6]) { zero.push(x); return; }
       var t = terms[x[1]] || {}, days = t.days || (x[7] ? C.CN_DAYS_DI : C.CN_DAYS);
-      O.push({ wo: x[0], kh: x[1], op: x[2], pt: x[3], inv: x[4], ym: (x[4] / 100) | 0, amt: x[6], paid: 0, days: days, due: C.cnEnd(x[4]) + days, by: t.days ? 'bccn' : 'def' });
+      O.push({ wo: x[0], kh: x[1], op: x[2], pt: x[3], inv: x[4], ym: (x[4] / 100) | 0, pm: x[8] || (x[4] / 100) | 0, amt: x[6], paid: 0, days: days, due: C.cnEnd(x[4]) + days, by: t.days ? 'bccn' : 'def' });
     });
     O.sort(function (a, b) { return a.inv - b.inv || (a.wo < b.wo ? -1 : 1); });
     var byKh = {};
@@ -7328,7 +7330,7 @@ function kdCnNt(R, F, P) {
     '<b>Đầu kỳ 01/2026 = 0</b>; chỉ tính đơn có Billing date từ 01/01/2026.',
     'Mỗi khách xuất hóa đơn <b>một lần cho nợ của một tháng Billing</b> và trả một lần: <b>cả nợ của tháng đó đến hạn cùng lúc</b>, hạn = <b>ngày cuối tháng Billing + thời hạn</b> (nợ tính từ hết tháng).',
     '<b>Thời hạn</b> của khách ở tab BC CN (file kế toán); khách chưa có thời hạn: ' + KDCalc.CN_DAYS_DI + ' ngày (hàng đi Lào, đi CPC) / ' + KDCalc.CN_DAYS + ' ngày (hàng khác). Hạn mức (BC CN) so với tổng nợ hôm nay, chỉ để cảnh báo.',
-    '<b>Đã thu</b>: tab 112 của file kế toán (12h, 18h hằng ngày), trừ vào đúng khách + tháng công nợ; dư chỉ trừ vào các tháng trước đó, không trừ sang tháng sau, còn lại là thu chưa phân bổ. <b>Còn nợ</b> = Phải thu − Đã thu. <b>Quá hạn</b> = phần còn nợ đã qua hạn tại ngày tính; <b>Đến hạn ≤ 7 ngày</b> = hạn rơi vào 7 ngày tới.']) + '</div>';
+    '<b>Đã thu</b>: tab 112 của file kế toán (12h, 18h hằng ngày), trừ vào đúng khách + tháng công nợ (tháng kế toán chốt của từng đơn ở bảng kê, có đơn lệch với tháng Billing); dư chỉ trừ vào các tháng trước đó, không trừ sang tháng sau, còn lại là thu chưa phân bổ. <b>Còn nợ</b> = Phải thu − Đã thu. <b>Quá hạn</b> = phần còn nợ đã qua hạn tại ngày tính; <b>Đến hạn ≤ 7 ngày</b> = hạn rơi vào 7 ngày tới.']) + '</div>';
   h += '<div class="sec">Lỗi cần kiểm tra</div>';
   function tbl(title, L, col) {
     return '<div class="card pl"><div style="padding:10px 14px"><b>' + title + ': ' + fmt.i(L.length) + ' đơn</b></div>' + (L.length ? '<div class="tbox" style="max-height:320px"><table class="tbl pltbl bct kd-tbl"><thead><tr><th class="st">Số đơn</th><th>Khách hàng</th><th>Phụ trách</th><th>Phân tuyến</th><th>' + col + '</th></tr></thead><tbody>' +
