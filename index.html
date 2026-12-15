@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1797373309265"></script>
+<script src="sbweb.js?v=1797374070324"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3168,7 +3168,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"16/12/2026 05:21","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"16/12/2026 05:34","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -7365,7 +7365,7 @@ function kdCnKh(R, F, P) {
   if (showP) W.forEach(function (w, i) { var nw = i === D.nowI ? ' now' : '';
     h1 += '<th colspan="2" class="cnh gW gl' + nw + '">W' + w.w + '<br><span class="wd2">(' + dm(KDCalc.dymd(w.a)) + '–' + dm(KDCalc.dymd(w.b)) + ')</span></th>';
     h2 += sh('p:' + i, 'KH', 'n gW gl' + nw) + sh('t:' + i, 'TH', 'n gW' + nw); });
-  if (showM) { h1 += '<th colspan="3" class="cnh gM gl">Tổng kỳ</th>'; h2 += sh('khT', 'KH', 'n gM gl') + sh('thT', 'TH', 'n gM') + sh('pct', '%', 'n gM'); }
+  if (showM) { h1 += '<th colspan="3" class="cnh gM gl">Tổng kỳ ' + m + '</th>'; h2 += sh('khT', 'KH', 'n gM gl') + sh('thT', 'TH', 'n gM') + sh('pct', '%', 'n gM'); }
   if (showC) { h1 += '<th colspan="' + (cM.length + 1) + '" class="cnh gC gl">CN cuối kỳ<br><span class="wd2">(' + kdD(D.asOf) + ')</span></th>';
     h2 += cM.map(function (x, i) { return sh('c:' + x, x === D.ym ? curLab : mlab(x), 'n gC' + (i ? '' : ' gl')); }).join('') + sh('cuoiT', 'TC cuối kỳ', 'n gC'); }
   function v(x) { return x > KDCalc.CN_EPS ? kdTr(x) : ''; }
