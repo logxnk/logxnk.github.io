@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1797301606409"></script>
+<script src="sbweb.js?v=1797316950766"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3065,7 +3065,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"15/12/2026 09:26","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"15/12/2026 13:42","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -7192,8 +7192,9 @@ function kdCnKh(R, F, P) {
     '.cnp thead th{background-color:var(--card,#fff)!important;background-clip:padding-box}.cnp thead tr:first-child th{height:32px;top:0;z-index:3}.cnp thead tr:nth-child(2) th{top:32px;z-index:3}.cnp thead th.st{z-index:5!important}' +
     '.cnp thead th.gD{background-image:linear-gradient(rgba(16,163,127,.10),rgba(16,163,127,.10))}.cnp thead th.gW{background-image:linear-gradient(rgba(217,119,6,.10),rgba(217,119,6,.10))}.cnp thead th.gW.now{background-image:linear-gradient(rgba(217,119,6,.22),rgba(217,119,6,.22))}.cnp thead th.gM{background-image:linear-gradient(rgba(59,130,246,.10),rgba(59,130,246,.10))}.cnp thead th.gC{background-image:linear-gradient(rgba(124,58,237,.10),rgba(124,58,237,.10))}' +
     '.cnp thead th.gD.cnh{background-image:linear-gradient(rgba(16,163,127,.2),rgba(16,163,127,.2))}.cnp thead th.gW.cnh{background-image:linear-gradient(rgba(217,119,6,.2),rgba(217,119,6,.2))}.cnp thead th.gW.cnh.now{background-image:linear-gradient(rgba(217,119,6,.34),rgba(217,119,6,.34))}.cnp thead th.gM.cnh{background-image:linear-gradient(rgba(59,130,246,.2),rgba(59,130,246,.2))}.cnp thead th.gC.cnh{background-image:linear-gradient(rgba(124,58,237,.2),rgba(124,58,237,.2))}' +
-    '.cnp tr.cngrp td{font-weight:700;background:rgba(127,127,127,.12)}.cnp tr.cngrp td.st{background:linear-gradient(rgba(127,127,127,.12),rgba(127,127,127,.12)),var(--card,#fff)}.cnp td.st,.cnp th.st{position:sticky;left:0;z-index:1;background:var(--card,#fff);min-width:120px}</style>';
-  var h1 = '<tr><th rowspan="2" class="st" data-cnsort="kh" style="cursor:pointer">Khách hàng' + (sk === 'kh' ? (sd > 0 ? ' ▲' : ' ▼') : '') + '</th>', h2 = '<tr>';
+    '.cnp tr.cngrp td{font-weight:700;background:rgba(127,127,127,.12)}.cnp tr.cngrp td.st{background:linear-gradient(rgba(127,127,127,.12),rgba(127,127,127,.12)),var(--card,#fff)}.cnp td.st,.cnp th.st{position:sticky;left:0;z-index:1;background:var(--card,#fff);min-width:120px}.cnp td.st,.cnp th.st{left:40px!important}' +
+    '.cnp td.tt,.cnp th.tt{position:sticky;left:0!important;z-index:1;width:40px;min-width:40px;max-width:40px;box-sizing:border-box;padding-left:4px;padding-right:4px;text-align:center!important;background:var(--card,#fff)}.cnp thead th.tt{z-index:5!important}.cnp tr.cngrp td.tt{background:linear-gradient(rgba(127,127,127,.12),rgba(127,127,127,.12)),var(--card,#fff)}</style>';
+  var h1 = '<tr><th rowspan="2" class="tt">TT</th><th rowspan="2" class="st" data-cnsort="kh" style="cursor:pointer">Khách hàng' + (sk === 'kh' ? (sd > 0 ? ' ▲' : ' ▼') : '') + '</th>', h2 = '<tr>';
   if (showD) { h1 += '<th colspan="' + (dM.length + 2) + '" class="cnh gD gl">CN đầu kỳ (1/' + m + ')</th>';
     h2 += sh('dauT', 'TC đầu kỳ', 'n gD gl') + dM.map(function (x) { return sh('d:' + x, mlab(x), 'n gD'); }).join('') + sh('cur', curLab, 'n gD'); }
   if (showP) W.forEach(function (w, i) { var nw = i === D.nowI ? ' now' : '';
@@ -7217,8 +7218,8 @@ function kdCnKh(R, F, P) {
     return '<td class="n gD' + c + '" title="' + tip + '">' + v(d) + '</td>';
   }
   function bys(o, kfn) { return Object.keys(o).sort().map(function (x) { return kdTr(o[x]) + ' ' + kfn(+x); }).join(' · '); }
-  function line(r, cls) {
-    var s = '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="st"><b>' + esc(r.kh) + '</b>' + (r.op && !cls ? ' <span class="sub" style="font-size:11px">' + esc(r.op) + '</span>' : '') + '</td>';
+  function line(r, cls, tt) {
+    var s = '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="tt">' + (tt || '') + '</td><td class="st"><b>' + esc(r.kh) + '</b>' + (r.op && !cls ? ' <span class="sub" style="font-size:11px">' + esc(r.op) + '</span>' : '') + '</td>';
     var lim = !cls && r.limit, over = lim && r.cuoiT > r.limit;
     if (showD) s += '<td class="n gD gl"><b>' + v(r.dauT) + '</b></td>' + dM.map(function (x) { return cls ? '<td class="n gD">' + v(r.dau[x]) + '</td>' : stCell(r, x); }).join('') + '<td class="n gD">' + v(r.cur) + '</td>';
     if (showP) W.forEach(function (w, i) { var nw = i === D.nowI ? ' now' : '', late = r.plan[i] > KDCalc.CN_EPS && D.nowI >= 0 && i < D.nowI && r.th[i] < r.plan[i];
@@ -7228,7 +7229,7 @@ function kdCnKh(R, F, P) {
     if (showC) s += cM.map(function (x, i) { return '<td class="n gC' + (i ? '' : ' gl') + '">' + (r.cuoi[x] > KDCalc.CN_EPS ? kdTr(r.cuoi[x]) : (r.dau[x] ? '0' : '')) + '</td>'; }).join('') + '<td class="n gC' + (over ? ' wq' : '') + '"' + (lim ? ' title="' + (over ? 'Vượt hạn mức ' + kdTr(r.cuoiT - r.limit) + ': TC cuối kỳ ' + kdTr(r.cuoiT) + ' / hạn mức HĐ ' + kdTr(r.limit) : 'Hạn mức HĐ ' + kdTr(r.limit) + ' (còn ' + kdTr(r.limit - r.cuoiT) + ')') + '"' : '') + '><b>' + v(r.cuoiT) + '</b>' + (over ? ' ⚠' : '') + '</td>';
     return s + '</tr>';
   }
-  h += '<div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl cnp"><thead>' + h1 + '</tr>' + h2 + '</tr></thead><tbody>' + line(T, 'cngrp') + rows.map(function (r) { return line(r); }).join('') +
+  h += '<div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl cnp"><thead>' + h1 + '</tr>' + h2 + '</tr></thead><tbody>' + line(T, 'cngrp') + rows.map(function (r, i) { return line(r, '', i + 1); }).join('') +
     (rows.length ? '' : '<tr><td colspan="99" class="c" style="width:auto">Không có công nợ</td></tr>') + '</tbody></table></div></div>';
   h += '<div class="foot">Triệu đồng. Rê chuột: ô CN đầu kỳ = tình trạng hôm nay (quá hạn bao lâu, ví dụ 9d = 9 ngày, 1m9d = 1 tháng 9 ngày); ô KH = gồm nợ tháng nào; ô TH = tiền trả cho nợ tháng nào.<br>' +
     '<b>Nguyên tắc</b>: mỗi khách xuất hóa đơn một lần cho nợ của một tháng Billing và trả một lần, nên <b>cả nợ của tháng đó đến hạn cùng lúc</b> = <b>ngày cuối tháng Billing + thời hạn HĐ</b> (BC CN; chưa có thì ' + KDCalc.CN_DAYS_DI + ' / ' + KDCalc.CN_DAYS + ' ngày), ví dụ nợ T11 hạn 30 ngày đến hạn 30/12. <b>Hạn mức</b> so với tổng nợ hôm nay của khách, cảnh báo ở cột TC đầu kỳ.<br>' +
