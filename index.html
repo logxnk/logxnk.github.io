@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1797364210821"></script>
+<script src="sbweb.js?v=1797364913701"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3065,7 +3065,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"16/12/2026 02:50","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"16/12/2026 03:01","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -7318,11 +7318,11 @@ function kdCnTt(R, F) {
     (L.length ? '' : '<tr><td colspan="5" class="c" style="width:auto">Chưa có khoản thu</td></tr>') + '</tbody></table></div></div>';
   return h + '<div class="foot">' + (L.length > show.length ? 'Hiện 1.000 khoản mới nhất. ' : '') + 'Lọc theo Khách hàng ở trên; bộ lọc Phụ trách không áp dụng cho bảng này.</div>';
 }
-function kdCnNt(R) {
+function kdCnNt(R, F, P) {
   var li = function (a) { return '<ol style="margin:4px 0 10px 18px;padding:0">' + a.map(function (x) { return '<li style="margin:3px 0">' + x + '</li>'; }).join('') + '</ol>'; };
   var h = '<div class="card" style="padding:12px 16px;line-height:1.55"><b>Nguyên tắc công nợ KDVC</b>' + li([
     'Chỉ công nợ của hàng <b>KDVC</b> (WO_DEPT_CD = LOG), đơn không Hủy; <b>không gồm TRT, LEX</b> (thuộc QC). Mã đuôi 2 (TDT2, AHM2, PLO2…) gộp vào mã gốc. Công nợ toàn LOG (cộng khách CBT) làm ở phần Kế toán.',
-    '<b>Phải thu</b> của đơn = <code>REVENUE_TOT</code> (gồm VAT và chi hộ). Đơn có 2 dòng cước mà 1 dòng <b>trống ghép xe</b>: dòng trống coi như hủy, chỉ tính dòng có xe.',
+    '<b>Phải thu</b> của đơn = số <b>sau thuế</b> <code>REVENUE_TOT</code> (gồm VAT và chi hộ). Đơn ELSA chưa nhập VAT: cộng VAT của bảng kê kế toán (tab Data, 12h và 18h hằng ngày). Đơn có 2 dòng cước mà 1 dòng <b>trống ghép xe</b>: dòng trống coi như hủy, chỉ tính dòng có xe.',
     '<b>Phụ trách</b> tính theo khách: cả công nợ của khách thuộc người phụ trách đơn mới nhất của khách đó (đổi người thì nợ cũ đi theo).',
     'Đơn có <b>Billing date</b> là công nợ của tháng đó (đã xuất hóa đơn). Cách chốt tháng của từng khách có thể lệch vài đơn cuối tháng; hệ thống theo đúng Billing date.',
     '<b>Đầu kỳ 01/2026 = 0</b>; chỉ tính đơn có Billing date từ 01/01/2026.',
@@ -7334,6 +7334,12 @@ function kdCnNt(R) {
     return '<div class="card pl"><div style="padding:10px 14px"><b>' + title + ': ' + fmt.i(L.length) + ' đơn</b></div>' + (L.length ? '<div class="tbox" style="max-height:320px"><table class="tbl pltbl bct kd-tbl"><thead><tr><th class="st">Số đơn</th><th>Khách hàng</th><th>Phụ trách</th><th>Phân tuyến</th><th>' + col + '</th></tr></thead><tbody>' +
       L.slice(0, 500).map(function (x) { return '<tr><td class="st"><b>' + esc(x[0]) + '</b></td><td>' + esc(x[1]) + '</td><td>' + esc(x[2]) + '</td><td>' + esc(x[3]) + '</td><td>' + kdD(x[4] || x[5]) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '') + '</div>';
   }
+  var by = {}, vt = {}, vs = 0; (P.cn || []).forEach(function (x) { by[x[0]] = x; });
+  (P.cnVat || []).forEach(function (v) { if (by[v[0]]) { vt[v[0]] = v[1]; vs += v[1]; } });
+  var inV = {}; R.list.forEach(function (o) { inV[o.wo] = 1; });
+  function pick(L) { return L.filter(function (w) { return by[w] && inV[w]; }).map(function (w) { return by[w]; }); }
+  h += tbl('ELSA chưa nhập VAT, đã cộng VAT theo bảng kê kế toán (' + kdTr(vs) + ' triệu đ cho mọi khách)', pick(Object.keys(vt)), 'Billing date');
+  h += tbl('Nghi thiếu VAT: cả ELSA và bảng kê kế toán đều chưa có (khách này thường có VAT; phải thu đang là số trước thuế)', pick(P.cnNoVat || []), 'Billing date');
   h += tbl('Có Billing date nhưng REVENUE_TOT = 0 (chưa vào công nợ)', R.zero, 'Billing date');
   h += tbl('Đã trả hàng nhưng chưa có Billing date (chưa vào công nợ)', R.noInv, 'Ngày trả hàng');
   return h;
