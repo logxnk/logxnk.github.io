@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1797470738183"></script>
+<script src="sbweb.js?v=1797474723700"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3168,7 +3168,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"17/12/2026 08:25","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"17/12/2026 09:32","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -6428,10 +6428,14 @@ var KDCalc = {
     });
     // weekly plan, rolling (user 16/12/2026): KH of a week = debt still open at the week's start (payments before it, up to the report
     // day) that is already overdue + debt falling due within the week. An overdue amount not paid in a week is planned again next week.
-    var asOfDn = C.dnum(Q.asOf);
+    // The next week is planned from SATURDAY of the running week (user 17/12/2026: customers do not pay at weekends): what is still open then is
+    // carried over at once; a payment dated Saturday / Sunday stays in TH of its own week and lowers the next KH by itself (alloc up to w.a - 1).
+    // Q.now = real date (the data pack may be from the evening before); default asOf.
+    var asOfDn = C.dnum(Q.asOf), nowDn = Math.max(asOfDn, Q.now ? C.dnum(Q.now) : 0), early = -1;
     W.forEach(function (w, i) {
       X.alloc(C.dymd(Math.min(w.a - 1, asOfDn)));
-      var fut = w.a > asOfDn;   // week not started yet: only debt falling due in it (no overdue carried in advance, user 16/12/2026)
+      var fut = nowDn < w.a - 2;   // before that Saturday: only debt falling due in the week (no overdue carried in advance, user 16/12/2026)
+      if (!fut && nowDn < w.a) early = i;
       O.forEach(function (o) {
         if (C.dnum(o.inv) >= w.a || o.dueG > w.b || (fut && o.dueG < w.a)) return;
         var op = o.amt - o.paid; if (op <= EPS) return;
@@ -6471,7 +6475,7 @@ var KDCalc = {
     var mt = {}; list.forEach(function (r) { for (var x in r.dau) mt[x] = (mt[x] || 0) + r.dau[x]; });
     var dMonths = Object.keys(mt).map(Number).filter(function (x) { return mt[x] > EPS; }).sort(function (a, b) { return a - b; });
     var nowI = -1; W.forEach(function (w, i) { if (atDn >= w.a && atDn <= w.b) nowI = i; });
-    return { W: W, list: list, dMonths: dMonths, ym: ym, asOf: at, atDn: atDn, open: Q.asOf < B, nowI: nowI };
+    return { W: W, list: list, dMonths: dMonths, ym: ym, asOf: at, atDn: atDn, open: Q.asOf < B, nowI: nowI, early: early };   // early = week not started but already planned (Saturday / Sunday)
   },
   /** Thu nợ Monthly (user 15/12/2026). Q: {y, mode 'm' (months) | 'k' (kỳ = ISO weeks whose Thursday is in the month), asOf, ops, khs,
    *  terms, pays}. Per period [a, b]: KH = debt open at the start (payments before a) that is overdue or falls due by b (cnPrep.setDue);
@@ -7172,14 +7176,16 @@ function kdCnHead(F, P, D) {
   }
   var aOf = KDCalc.dnum(t.ymd);
   return '<div class="cnks">' +
-    D.W.map(function (w, i) { var fut = w.a > aOf; return card('W' + w.w, sum(function (r) { return r.th[i]; }), sum(function (r) { return r.plan[i]; }), dm(w.a) + '–' + dm(w.b) + ': thực hiện và % kế hoạch' + (i === D.nowI ? ' (tuần đang chạy)' : fut ? ' (chưa đến)' : ''), i === D.nowI ? ' now' : fut ? ' fut' : '', fut); }).join('') +
+    D.W.map(function (w, i) { var fut = w.a > aOf, ea = i === D.early; return card('W' + w.w, sum(function (r) { return r.th[i]; }), sum(function (r) { return r.plan[i]; }), dm(w.a) + '–' + dm(w.b) + ': thực hiện và % kế hoạch' + (i === D.nowI ? ' (tuần đang chạy)' : ea ? ' (kế hoạch đã kết chuyển từ thứ 7)' : fut ? ' (chưa đến)' : ''), i === D.nowI ? ' now' : fut && !ea ? ' fut' : '', fut); }).join('') +
     card('Tổng kỳ ' + mA, sum(function (r) { return r.thT; }), sum(function (r) { return r.khT; }), 'Cả kỳ W' + D.W[0].w + '–W' + D.W[D.W.length - 1].w + '; nợ chuyển tuần chỉ tính một lần', ' sum') +
     card('Cả năm ' + y, yt, yk, 'Cộng các kỳ 1–' + mA + ', như tab Tổng quan nợ xem theo Kỳ', ' sum') + '</div>';
 }
+/** Today in Vietnam (yyyymmdd), whatever the time zone of the browser. */
+function kdVnYmd() { var d = new Date(Date.now() + 7 * 36e5); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); }
 function kdCnKh(R, F, P) {
   var y = +F.cnY, m = +F.cnM, t = KDCalc.todayParts(P);
   var by = F.cnBy, byLab = CN_BY;
-  var D = KDCalc.kdCnPlan(P, Object.assign({ ym: y * 100 + m, asOf: t.ymd, by: by }, kdCnQ(F, P)));
+  var D = KDCalc.kdCnPlan(P, Object.assign({ ym: y * 100 + m, asOf: t.ymd, now: kdVnYmd(), by: by }, kdCnQ(F, P)));
   var W = D.W, hide = String(F.cnHide || '');
   function dm(n) { return KDCalc.pad2(n % 100) + '/' + KDCalc.pad2(Math.floor(n / 100) % 100); }
   function mlab(x) { return 'T' + (x % 100) + (Math.floor(x / 100) !== y ? '/' + String(Math.floor(x / 100)).slice(2) : ''); }
@@ -7271,7 +7277,7 @@ function kdCnKh(R, F, P) {
   h += '<div class="foot" style="margin-top:10px">Triệu đồng. Màu ở CN đầu kỳ tính đến ' + kdD(D.asOf) + ', hạn = cuối tháng Billing + thời hạn HĐ; ô TC cuối kỳ ⚠ = nợ hôm nay vượt hạn mức HĐ. Tên khách <b>bôi vàng</b> = có nợ quá hạn lâu nhất từ ' + KDCalc.CN_WARN + ' ngày, <b>bôi đỏ</b> = từ ' + KDCalc.CN_STOP + ' ngày (đề nghị dừng nhận hàng); tháng nợ quá hạn dưới 1 triệu không tính. Bấm tiêu đề cột để sắp xếp. Rê chuột: ô CN đầu kỳ = tình trạng hôm nay (quá hạn bao lâu, ví dụ 9d = 9 ngày, 1m9d = 1 tháng 9 ngày); ô KH = gồm nợ tháng nào; ô TH = tiền trả cho nợ tháng nào.<br>' +
     '<b>Nguyên tắc</b>: mỗi khách xuất hóa đơn một lần cho nợ của một tháng Billing và trả một lần, nên <b>cả nợ của tháng đó đến hạn cùng lúc</b> = <b>ngày cuối tháng Billing + thời hạn HĐ</b> (BC CN; chưa có thì ' + KDCalc.CN_DAYS_DI + ' / ' + KDCalc.CN_DAYS + ' ngày), ví dụ nợ T11 hạn 30 ngày đến hạn 30/12. <b>Hạn mức</b> so với tổng nợ hôm nay của khách, cảnh báo ở cột TC đầu kỳ.<br>' +
     '<b>CN đầu kỳ</b>: nợ còn lại lúc 0h ngày 1/' + m + ' theo tháng Billing date (số dư dưới 1.000 đ coi như đã thu). Cột ' + curLab + ': phát sinh trong tháng (đơn chưa có Billing date tạm theo ngày trả hàng); không tính vào TC đầu kỳ.<br>' +
-    '<b>KH tuần</b> = nợ đã quá hạn còn lại lúc đầu tuần (kể cả phần tuần trước chưa trả) + nợ đến hạn trong tuần (cả nợ của một tháng Billing đến hạn cùng lúc). Ví dụ W1: quá hạn 100 + đến hạn 50 = KH 150; thu 100 thì W2 = 50 quá hạn mang sang + nợ đến hạn trong W2. Nợ quá hạn chỉ mang sang khi tuần trước đã kết thúc; tuần chưa bắt đầu chỉ gồm nợ sẽ đến hạn trong tuần đó. Tuần đủ thứ Hai–Chủ nhật. <b>TH</b>: tiền khách trả trong tuần (tab 112, khoản trả công nợ từ 2026).<br>' +
+    '<b>KH tuần</b> = nợ đã quá hạn còn lại lúc đầu tuần (kể cả phần tuần trước chưa trả) + nợ đến hạn trong tuần (cả nợ của một tháng Billing đến hạn cùng lúc). Ví dụ W1: quá hạn 100 + đến hạn 50 = KH 150; thu 100 thì W2 = 50 quá hạn mang sang + nợ đến hạn trong W2. <b>Kết chuyển từ thứ 7</b>: sang thứ 7, phần còn nợ của tuần đang chạy được mang ngay sang KH tuần sau. Tiền về chiều thứ 7, Chủ nhật vẫn ghi TH của tuần đó và KH tuần sau tự giảm theo. Các tuần xa hơn chỉ gồm nợ sẽ đến hạn trong tuần đó. Tuần đủ thứ Hai–Chủ nhật. <b>TH</b>: tiền khách trả trong tuần (tab 112, khoản trả công nợ từ 2026).<br>' +
     '<b>Tổng kỳ</b>: KH = nợ lúc đầu tuần đầu tiên đã quá hạn hoặc đến hạn trước hết tuần cuối (không cộng lặp phần quá hạn mang sang các tuần); TH = Σ TH các tuần; % = TH ÷ KH.<br>' +
     '<b>CN cuối kỳ</b>: nợ còn lại đến ngày báo cáo theo tháng Billing (0 = đã thu hết).</div>';
   return h;
