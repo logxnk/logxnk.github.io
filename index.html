@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1797492955941"></script>
+<script src="sbweb.js?v=1797540034775"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3168,7 +3168,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"17/12/2026 14:35","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"18/12/2026 03:40","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -7756,7 +7756,7 @@ var DXCalc = {
    *  truck: xe nx ext drv ln (L|C: lane of the last outbound trip, or of the next one when loading; a ready LOG truck: its fixed lane) fix (fixed lane) home (lane it is expected to serve next)
    *         st col lv o (departure) age tha (released) days (age, or days since unloading when released) nm late eta idle inact cur nxt back m (trips {L, C, pL, pC}) ci t (orders) */
   build: function (P, today) {
-    var D = DXCalc.DAY, now = DXCalc.ms(today), by = {}, pend = [], X = [], ms = DXCalc.ms;
+    var D = DXCalc.DAY, now = DXCalc.ms(today), by = {}, pend = [], X = [], H = [], co = P.co || {}, hasCo = Object.keys(co).length > 0, ms = DXCalc.ms;
     var cur = today.slice(0, 7), prev = DXCalc.ymd(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 2, 1)).slice(0, 7);
     function out(o) { return o.g === 'L' || o.g === 'C'; }
     P.o.forEach(function (r) {
@@ -7773,7 +7773,7 @@ var DXCalc = {
       var nOut = next.filter(out)[0], nBack = next.filter(function (o) { return !out(o); })[0];
       if (!O && !nOut) return;
       var t = { xe: xe, nx: L[L.length - 1].nx, drv: L[L.length - 1].drv, nxt: nOut ? nOut.wo : '', back: nBack ? nBack.wo : '', ci: (P.ci || {})[xe] || null, t: L };
-      t.ext = !DXCalc.HOUSE[t.nx]; t.fix = t.nx === 'LOG' && P.fix && P.fix[xe] ? P.fix[xe][0] : ''; t.ss = t.fix ? P.fix[xe][1] : '';
+      t.ext = !DXCalc.HOUSE[t.nx]; t.fix = t.nx === 'LOG' && P.fix && P.fix[xe] ? P.fix[xe][0] : ''; t.ss = t.fix ? P.fix[xe][1] : ''; if (t.nx !== 'LOG') t.fix = co[xe] || '';
       if (nOut && (!last || last.un)) { t.st = 'NHAN'; t.ln = nOut.g; t.cur = nOut.wo; }   // a truck still on the road keeps its stage
       else if (!O) return;
       else { t.st = last === O ? (O.un ? 'TRA' : 'DI') : last.un ? 'SAN' : 'VE'; t.ln = O.g; t.cur = last.wo; }
@@ -7812,10 +7812,12 @@ var DXCalc = {
       t.av = t.off ? Math.max(t.eta, ms(t.off) + D) : t.eta;   // day it can take an order
       function n(g, ym) { return outs.filter(function (o) { return o.g === g && o.dep.slice(0, 7) === ym; }).length; }
       t.m = { L: n('L', cur), C: n('C', cur), pL: n('L', prev), pC: n('C', prev) };
-      X.push(t);
+      // one-off hire (not LOG, not on the list of regular trucks): off the board once the outbound cargo is delivered, unless it carries a return order (user 17/12/2026)
+      t.hd = hasCo && t.nx !== 'LOG' && co[xe] === undefined;
+      (t.hd && (t.st === 'SAN' || t.st === 'TRA' && !t.back || t.col === 'OLD') ? H : X).push(t);
     });
     var have = {}; X.forEach(function (t) { have[t.xe] = 1; });
-    return { X: X, pend: pend, none: Object.keys(P.fix || {}).concat(Object.keys(P.ci || {})).filter(function (k) { return !have[k] && (have[k] = 1); }).sort(), cur: cur, prev: prev, now: now };
+    return { X: X, H: H, pend: pend, none: Object.keys(P.fix || {}).concat(Object.keys(P.ci || {})).filter(function (k) { return !have[k] && (have[k] = 1); }).sort(), cur: cur, prev: prev, now: now };
   },
   /** Order of the ready trucks: ready first, longest waiting on top; then those with driver leave, by the end of the leave. */
   bySan: function (a, b) { var p = (a.off ? '1' + a.off : '0') + '|' + a.rd, q = (b.off ? '1' + b.off : '0') + '|' + b.rd; return p < q ? -1 : p > q ? 1 : a.xe < b.xe ? -1 : 1; },
@@ -7854,7 +7856,7 @@ function dxSrc() {
     var old = dxNow() - Date.UTC(+m[5], +m[4] - 1, +m[3], +m[1], +m[2]) > DXCalc.DAY;
     return n + ' <b' + (old ? ' class="dx-p w"' : '') + '>' + m[1] + ':' + m[2] + ' ' + m[3] + '/' + m[4] + (old ? ' (file chưa cập nhật hơn 1 ngày)' : '') + '</b>';
   }
-  return 'File DS_XE_SAN_SANG: ' + one('phân tuyến', S.dxPack.fixAt) + ' · ' + one('lịch nghỉ', S.dxPack.ngAt) + '.';
+  return 'File DS_XE_SAN_SANG: ' + one('phân tuyến', S.dxPack.fixAt) + ' · ' + one('lịch nghỉ', S.dxPack.ngAt) + '. Xe cố định nhà xe ngoài: <b' + (S.dxPack.coOk ? '' : ' class="dx-p b"') + '>' + Object.keys(S.dxPack.co || {}).length + ' xe' + (S.dxPack.coOk ? '' : ' (không đọc được file, đang dùng bản lưu gần nhất)') + '</b>.';
 }
 function dxNow() { return Date.now() + 7 * 36e5; }   // GMT+7 clock as a UTC value
 function dxToday() { return DXCalc.ymd(dxNow()); }
@@ -7954,7 +7956,7 @@ function dxBoard(A, lns, B, N) {
       }).join('') || '<span class="sub">Không có xe</span>') + '</div>';
     }).join('') + '</div></section>';
   });
-  return h + '<div class="foot">Xe đang chạy đếm theo tuyến của chuyến thật; xe LOG đã về, sẵn sàng đếm theo tuyến được phân. Thẻ ghi "phân Lào" hoặc "phân CPC" là xe LOG đang chạy khác tuyến được phân. Xe Lào có tích "về không" trên ELSA: coi như đã về sau ngày trả hàng 1 ngày. Xe thả quá hạn: có thể đã về nhưng ELSA không ghi, cần hỏi nhà xe. Ô đã trả hàng về xếp xe sẵn sàng trước lên trên; xe có lịch nghỉ trong ' + DXCalc.OFF + ' ngày tới hiện màu vàng từ lúc đang về có hàng, khi về xếp sau, theo ngày hết nghỉ, và không tính là sẵn sàng. Đủ hay thiếu = xe sẵn sàng + xe dự kiến về trong 2 ngày − đơn đi chưa có xe tạo trong ' + DXCalc.PEND + ' ngày; không tính xe đã có đơn đi và xe ngoài quá hạn.</div>';
+  return h + (B.H.length ? '<div class="foot" title="' + esc(B.H.map(function (t) { return t.nx + ' ' + t.xe; }).sort().join(', ')) + '">Đã ẩn <b>' + B.H.length + '</b> xe huy động (không có trong danh sách xe cố định) đã trả hàng đi: ' + (function (m) { return Object.keys(m).sort(function (a, b) { return m[b].length - m[a].length || (a < b ? -1 : 1); }).map(function (k) { return esc(k) + ' ' + m[k].length; }).join(', '); })(dxBy(B.H)) + '. Xe hiện lại khi được ghép đơn mới.</div>' : '') + '<div class="foot">Xe đang chạy đếm theo tuyến của chuyến thật; xe đã về, sẵn sàng đếm theo tuyến được phân. Thẻ ghi "phân Lào" hoặc "phân CPC" là xe đang chạy khác tuyến được phân. Xe Lào có tích "về không" trên ELSA: coi như đã về sau ngày trả hàng 1 ngày. Xe thả quá hạn: có thể đã về nhưng ELSA không ghi, cần hỏi nhà xe. Ô đã trả hàng về xếp xe sẵn sàng trước lên trên; xe có lịch nghỉ trong ' + DXCalc.OFF + ' ngày tới hiện màu vàng từ lúc đang về có hàng, khi về xếp sau, theo ngày hết nghỉ, và không tính là sẵn sàng. Đủ hay thiếu = xe sẵn sàng + xe dự kiến về trong 2 ngày − đơn đi chưa có xe tạo trong ' + DXCalc.PEND + ' ngày; không tính xe đã có đơn đi và xe ngoài quá hạn.</div>';
 }
 function dxTime(A, lns, B) {
   var D = DXCalc.DAY, T0 = B.now - 23 * D, N = 34, W = 100 / N, nowT = Math.max(B.now, dxNow());
@@ -7980,7 +7982,9 @@ function dxTime(A, lns, B) {
 function dxMon(ym) { return 'T' + (+ym.slice(5, 7)); }
 function dxTable(head, rows) { return '<div class="card pl" style="margin-top:6px"><div class="tbox"><table class="tbl pltbl bct kd-tbl"><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table></div></div>'; }
 function dxNha(A, lns, B) {
-  var m = dxBy(A), K = dxNx(m);
+  var F = S.dvF, q = (S.dxQ || '').trim().toLowerCase(), Hd = B.H.filter(function (t) { return (!F.dxNx || (F.dxNx === '*' ? t.ext : F.dxNx === '+' ? !t.ext : t.nx === F.dxNx)) && (!F.dxLn || t.ln === F.dxLn) && (!q || (t.xe + ' ' + t.drv).toLowerCase().indexOf(q) >= 0); });   // hidden one-off trucks: their trips still count
+  var m = dxBy(A), mh = dxBy(Hd); Object.keys(mh).forEach(function (k) { m[k] = m[k] || []; });
+  var K = dxNx(m);
   function row(n, L, tot) {
     var h = '<tr class="' + (tot ? 'b tot' : 'k') + '"' + (tot ? '' : ' data-dxn="' + esc(n) + '"') + '><td class="st"><b>' + esc(n) + '</b></td><td class="n b2">' + L.length + '</td>';
     lns.forEach(function (l) {
@@ -7989,12 +7993,12 @@ function dxNha(A, lns, B) {
     });
     var b = dxN(L, function (t) { return t.att; });
     h += '<td class="n">' + (b ? '<span class="dx-p b">' + b + '</span>' : '') + '</td><td class="n">' + (dxN(L, function (t) { return t.col === 'OLD'; }) || '') + '</td>';
-    ['', 'p'].forEach(function (x) { lns.forEach(function (l) { h += '<td class="n">' + (L.reduce(function (s, t) { return s + t.m[x + l]; }, 0) || '') + '</td>'; }); });
+    ['', 'p'].forEach(function (x) { lns.forEach(function (l) { h += '<td class="n">' + (L.concat(tot ? Hd : mh[n] || []).reduce(function (s, t) { return s + t.m[x + l]; }, 0) || '') + '</td>'; }); });
     return h + '</tr>';
   }
   var hd = '<th class="st">Nhà xe</th><th class="n">Số xe</th>' + lns.map(function (l) { return '<th class="n ' + l + '">Tuyến ' + DX_LN[l] + '</th><th class="n">Đang đi</th><th class="n">Chờ về, đang về</th><th class="n">Sẵn sàng</th>'; }).join('') + '<th class="n">Cần chú ý</th><th class="n">Lâu chưa quay lại</th>' +
     [B.cur, B.prev].map(function (ym) { return lns.map(function (l) { return '<th class="n">Chuyến ' + DX_LN[l] + ' ' + dxMon(ym) + '</th>'; }).join(''); }).join('');
-  return dxTable(hd, row('Tổng cộng', A, true) + K.map(function (k) { return row(k, m[k]); }).join('')) + '<div class="foot">Bấm vào nhà xe để xem danh sách biển số. Số xe theo tuyến không gồm xe lâu chưa quay lại.</div>';
+  return dxTable(hd, row('Tổng cộng', A, true) + K.map(function (k) { return row(k, m[k]); }).join('')) + '<div class="foot">Bấm vào nhà xe để xem danh sách biển số. Số xe theo tuyến không gồm xe lâu chưa quay lại. Số xe không gồm xe huy động đã trả hàng; số chuyến thì có.</div>';
 }
 function dxList(A, lns, B) {
   var C = [['xe', 'Biển số'], ['nx', 'Nhà xe'], ['ln', 'Tuyến'], ['fix', 'Được phân'], ['col', 'Trạng thái'], ['o', 'Xuất phát đi', 1], ['days', 'Số ngày', 1], ['nm', 'Cảnh báo khi quá', 1], ['eta', 'Dự kiến về', 1], ['L', 'Lào ' + dxMon(B.cur), 1], ['C', 'CPC ' + dxMon(B.cur), 1], ['pL', 'Lào ' + dxMon(B.prev), 1], ['pC', 'CPC ' + dxMon(B.prev), 1], ['ci', 'Check-in LOG'], ['drv', 'Tài xế']];
