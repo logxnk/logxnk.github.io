@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1797541433156"></script>
+<script src="sbweb.js?v=1797542286300"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3168,7 +3168,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"18/12/2026 04:03","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"18/12/2026 04:18","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -6029,6 +6029,15 @@ function hq3Bind(el, F, P) {
 .kd-cmp td.b{font-weight:700}
 /* Điều vận Daily: Trucker + indicator columns stay fixed (wide screens), days newest first scroll horizontally */
 .kdng{table-layout:auto}
+/* Daily tables are wider than the page, so they scroll sideways in a box and their header cannot stick to the page: a copy of the header row
+   (kdHdPin) sticks under the pinned bars and follows the sideways scroll (user 17/12/2026) */
+.kdng-card.kdhp{overflow:visible;position:relative}.kdhw{position:absolute;inset:0;z-index:6;pointer-events:none}.kdng-card.kdhp>.tbox{max-height:none;overflow-x:auto;overflow-y:hidden}
+.kdhd{position:sticky;top:var(--kdPin,var(--head));overflow:hidden;background:var(--card);border-bottom:1px solid var(--line)}
+.kdhd table{table-layout:fixed!important;margin:0}.kdhd .kdng thead th{position:static}.kdhd .kdng thead th.sn,.kdhd .kdng thead th.st,.kdhd .kdng thead th.fx{position:sticky}
+@media (max-width:900px){.kdhd{top:var(--head)}}
+@media (max-width:759px){.kdhd .kdng thead th.fx,.kdhd .kdng thead th.sn{position:static}
+  .kdng tr.kgrp td.st{background:linear-gradient(var(--ks),var(--ks)),var(--card)!important}.kdng tr.tot td.st,.kdng thead th.st{background:linear-gradient(var(--kt),var(--kt)),var(--card)!important}
+  .kdng tr.nwr td.st{background:linear-gradient(rgba(235,104,52,.12),rgba(235,104,52,.12)),var(--card)!important}}
 .kdng th,.kdng td{white-space:nowrap}
 .kdng th.fx{white-space:normal;line-height:1.2;vertical-align:bottom}
 .kdng .fx,.kdng .st{box-sizing:border-box}
@@ -7418,6 +7427,23 @@ function kdCnFit() {
   });
   if (!window.__cnFit) { window.__cnFit = 1; window.addEventListener('resize', kdCnFit); }
 }
+/** Điều vận Daily: pinned copy of the header of every table that scrolls sideways (see .kdhd). Column widths are measured, so it is redone on resize. */
+function kdHdPin() {
+  document.querySelectorAll('.kdng-card').forEach(function (c) {
+    var old = c.querySelector('.kdhw'), box = c.querySelector('.tbox'), t = box && box.querySelector('table');
+    if (old) old.remove();
+    c.classList.remove('kdhp');
+    if (!t || !t.tHead || !t.offsetWidth || c.classList.contains('cnfree')) return;
+    c.classList.add('kdhp');
+    var wr = document.createElement('div'), hd = document.createElement('div'), n = t.cloneNode(false), H = t.tHead.offsetHeight;
+    wr.className = 'kdhw'; wr.setAttribute('aria-hidden', 'true'); hd.className = 'kdhd'; hd.style.height = H + 'px';   // .kdhw spans the card, so the copy leaves with its table
+    n.style.width = t.offsetWidth + 'px'; n.appendChild(t.tHead.cloneNode(true));
+    Array.prototype.forEach.call(t.tHead.rows[0].cells, function (th, i) { var w = th.getBoundingClientRect().width + 'px', x = n.tHead.rows[0].cells[i].style; x.width = x.minWidth = x.maxWidth = w; });
+    hd.appendChild(n); wr.appendChild(hd); c.appendChild(wr); hd.scrollLeft = box.scrollLeft;
+    box.onscroll = function () { hd.scrollLeft = box.scrollLeft; };
+  });
+  if (!window.__kdHd) { window.__kdHd = 1; window.addEventListener('resize', kdHdPin); }   // after kdCnFit, which is registered first
+}
 /** Filter popup of the main column of Thu nợ Weekly (Khách hàng / Phụ trách / Phân nhóm): sort A–Z, search, tick several, apply. It shares
  *  its choice with the filter of the same name above the table. Fixed position, so the scrolling table does not clip it. */
 function kdCnColBind(el, F) {
@@ -7691,7 +7717,8 @@ function renderDV(el) {
     body += '<div class="sec">Lỗi dữ liệu (Điều vận)</div>' + kdErrHTML(P.err) + '<div class="foot">Chi tiết từng đơn xem sheet Lỗi trong file BC_KD_DV.</div>';
   }
   h += (spec.length ? filterBar(spec, F) : '') + kdReloadBar(note) + body;
-  el.innerHTML = h;
+  el.innerHTML = F.tab === 'ngay' ? '<div class="kdpin">' + h + '</div>' : h;   // Daily: tabs + filters + day header stay in view (user 17/12/2026)
+  if (F.tab === 'ngay') { kdCnFit(); kdHdPin(); }
   kdBind(el, F, 'dv_F', 'dvPack');
   el.querySelectorAll('[data-dvmon]').forEach(function (b) {
     b.onclick = function () {
