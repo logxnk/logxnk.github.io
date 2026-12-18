@@ -198,6 +198,10 @@
     webDispatch: function () {
       return getPacks(['dx']).then(function (p) { if (!p.dx) throw err('Chưa có dữ liệu điều phối xe hoặc không có quyền xem.'); return p.dx; });
     },
+    /** CBT page (docs/40): pack 'cbt' (RLS: page cbt/ln). */
+    webCbt: function () {
+      return getPacks(['cbt']).then(function (p) { if (!p.cbt) throw err('Chưa có dữ liệu CBT hoặc không có quyền xem.'); return p.cbt; });
+    },
     /** Check-in page (docs/29): pack 'bcc' (RLS: page pvt/checkin). */
     webCheckin: function () {
       return getPacks(['bcc']).then(function (p) {
