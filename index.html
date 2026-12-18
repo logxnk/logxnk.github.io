@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1797570770006"></script>
+<script src="sbweb.js?v=1797573046118"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3170,7 +3170,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"18/12/2026 12:12","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"18/12/2026 12:50","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -8155,8 +8155,9 @@ var CBTCalc = (function () {
   function line(pack, cb, lai, T, cmp) {
     var drv = lai === 2, w = [], pts = [], cfi = [];
     var ban = pick(pack.ban || [], T, function (r) { return r.c === cb.c && r.d === cb.d && r.e === cb.e && r.cont === cb.cont && r.kh === cb.kh; });
-    var mc = cb.cont === '45+' ? '45HC' : cb.cont;
-    var mua = pick(pack.mua || [], T, function (r) { return r.c === cb.c && r.d === cb.d && r.e === cb.e && r.cont === mc; });
+    var mc = cb.cont === '45+' ? '45HC' : cb.cont, ea = cb.e;   // purchase price follows the converted drop point (Danh_Muc!F, e.g. MUK priced like SVA); border costs do not
+    (pack.dm || []).forEach(function (x) { if (x.ma === cb.e && x.alias) ea = x.alias; });
+    var mua = pick(pack.mua || [], T, function (r) { return r.c === cb.c && r.d === cb.d && r.e === ea && r.cont === mc; });
     function pt(ben, loai) { return pick(pack.pt || [], T, function (r) { return r.ben === ben && r.tt === cb.tt && r.loai === loai && r.tien !== null && r.tien !== undefined; }); }
     var o = { tt: cb.tt, kh: cb.kh, c: cb.c, d: cb.d, e: cb.e, cont: cb.cont, lai: lai, tuyen: cb.c + '-' + cb.d + '-' + cb.e, T: T };
     var rt = ban ? rate(pack, ban.tien, T) : null, dt = null, ptBan = 0;
@@ -8185,7 +8186,7 @@ var CBTCalc = (function () {
     });
     cf = R3(cf);
     var ln = dt !== null && mt !== null ? R3(dt - mt - cf) : null, rc = ban ? cmpRate(pack, ban.tien, cmp) : null;
-    o.ban = ban; o.mua = mua; o.gia = ban ? ban.gia : null; o.tien = ban ? ban.tien : ''; o.rate = rt; o.rateCmp = rc;
+    o.muaE = ea; o.muaAlias = ea !== cb.e; o.ban = ban; o.mua = mua; o.gia = ban ? ban.gia : null; o.tien = ban ? ban.tien : ''; o.rate = rt; o.rateCmp = rc;
     o.dt = dt; o.muaTot = mt; o.cf = cf; o.ln = ln; o.pct = ln !== null && dt > 0 ? ln / dt : null;
     o.res = ln === null ? 'thieu' : ln < 0 ? 'lo' : 'lai';
     o.fx = ln === null ? null : (ban && ban.tien !== 'VND' && rc !== null && rt !== null ? R3(ban.gia * (rc - rt)) : 0);
@@ -8264,9 +8265,19 @@ var CBTCalc = (function () {
   }
   /** Money (nghìn VND) shown as a whole number, like the Sheet format #,##0 (no "-0"). */
   function n0(v) { return Math.round(v) || 0; }
+  /** Source documents for a list of "Nguồn" texts: Van_Ban file name is the start of Nguồn; only Google Drive / Docs https links are accepted. */
+  function docs(pack, nguons) {
+    var out = [], seen = {};
+    (nguons || []).forEach(function (ng) {
+      var best = null; ng = String(ng || '');
+      (pack.vb || []).forEach(function (v) { if (v.ten && ng.indexOf(v.ten) === 0 && (!best || v.ten.length > best.ten.length)) best = v; });
+      if (best && /^https:\/\/(drive|docs)\.google\.com\/[^\s"'<>]*$/.test(best.link) && !seen[best.link]) { seen[best.link] = 1; out.push({ ten: best.ten, url: best.link }); }
+    });
+    return out;
+  }
   function today(ms) { return new Date(ms).toISOString().slice(0, 10); }
   return { pick: pick, defaultDate: defaultDate, rate: rate, cmpRate: cmpRate, combos: combos, line: line, rows: rows, filt: filt, counts: counts, fixSel: fixSel,
-    summary: summary, sortRows: sortRows, priceList: priceList, cpGroups: cpGroups, today: today, R3: R3, n0: n0 };
+    summary: summary, sortRows: sortRows, priceList: priceList, cpGroups: cpGroups, today: today, R3: R3, n0: n0, docs: docs };
 })();
 // </calc>
 
@@ -8378,6 +8389,11 @@ function cbtLnBody(rs, F) {
   return tiles + '<div class="card pl"><div class="tbox"><table class="tbl"><thead><tr>' + head + '</tr></thead><tbody>' + (body || '<tr><td colspan="10" class="sub" style="padding:18px;text-align:center">Không có dòng nào khớp bộ lọc.</td></tr>') + '</tbody></table></div></div>' +
     '<div class="sub" style="margin:6px 2px">Bấm một dòng để xem chi tiết (thông báo giá, phụ thu, từng khoản CF). Ngày tính ' + esc(cbtD(F.T)) + ', ' + F.lai + ' lái.</div>';
 }
+/** "Xem văn bản gốc" buttons (new tab) for the source files named in "Nguồn"; none when the Van_Ban tab has no link. */
+function cbtDoc(nguons) {
+  var L = CBTCalc.docs(S.cbtPack, nguons);
+  return L.map(function (d) { return ' <a class="btn sm" href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer">Xem văn bản gốc' + (L.length > 1 ? ' (' + esc(d.ten) + ')' : '') + '</a>'; }).join('');
+}
 function cbtN3(v) { var n = Number(v); return v === null || v === undefined || v === '' || !isFinite(n) ? '—' : n.toLocaleString('vi-VN', { maximumFractionDigits: 4 }); }
 
 function cbtPlainFilters(F) {
@@ -8411,7 +8427,7 @@ function cbtPrice(F, kind, o) {
   ord.sort(function (a, b) { return gr[b][0].r.hl < gr[a][0].r.hl ? -1 : gr[b][0].r.hl > gr[a][0].r.hl ? 1 : 0; });
   var rows = ord.map(function (k) {
     var f = gr[k][0].r, open = !!(S.cbtOpen || {})[kind + k];
-    return '<tr class="cbt-g" data-cbt-grp="' + esc(kind + k) + '"><td colspan="' + o.n + '">' + (open ? '▾ ' : '▸ ') + esc(k) + ' <span class="sub">· hiệu lực ' + cbtD(f.hl) + (kind === 'mua' ? ' · ' + esc(f.ncc) : '') + ' · ' + gr[k].length + ' dòng' + (gr[k].some(function (x) { return x.fut; }) ? ' · chưa đến hiệu lực' : '') + '</span></td></tr>' +
+    return '<tr class="cbt-g" data-cbt-grp="' + esc(kind + k) + '"><td colspan="' + o.n + '">' + (open ? '▾ ' : '▸ ') + esc(k) + ' <span class="sub">· hiệu lực ' + cbtD(f.hl) + (kind === 'mua' ? ' · ' + esc(f.ncc) : '') + ' · ' + gr[k].length + ' dòng' + (gr[k].some(function (x) { return x.fut; }) ? ' · chưa đến hiệu lực' : '') + '</span>' + cbtDoc(gr[k].map(function (x) { return x.r.nguon; })) + '</td></tr>' +
       (open ? gr[k].map(o.row).join('') : '');
   }).join('');
   var cnt = '<div class="sub" style="margin:0 2px 6px">' + ord.length + ' ' + (kind === 'ban' ? 'thông báo' : 'văn bản') + ', ' + L.length + ' dòng giá. Bấm tên để mở/đóng.' + (!cur ? '' : ' Đang chỉ hiện bản áp dụng ở ngày tính ' + cbtD(T) + '.') + '</div>';
@@ -8433,7 +8449,7 @@ function cbtCk(F) {
   });
   var rows = G.map(function (x) {
     var k = 'ck' + x.ma + x.vt, open = !!(S.cbtOpen || {})[k];
-    return '<tr class="cbt-g" data-cbt-grp="' + esc(k) + '"><td>' + (open ? '▾ ' : '▸ ') + '<b>' + esc(x.ma) + '</b> <span class="sub">' + esc(x.ten) + '</span></td><td>' + esc(x.vt) + '</td><td>' + x.tts.map(cbtTt).join(' ') + '</td><td class="n">' + (x.miss ? '—' : cbtN(x.total)) + '</td><td>' + (x.miss ? '<span class="cbt-w b">Thiếu số</span>' : '<span class="sub">' + x.items.length + ' khoản đang hiệu lực</span>') + '</td></tr>' +
+    return '<tr class="cbt-g" data-cbt-grp="' + esc(k) + '"><td>' + (open ? '▾ ' : '▸ ') + '<b>' + esc(x.ma) + '</b> <span class="sub">' + esc(x.ten) + '</span></td><td>' + esc(x.vt) + '</td><td>' + x.tts.map(cbtTt).join(' ') + '</td><td class="n">' + (x.miss ? '—' : cbtN(x.total)) + '</td><td>' + (x.miss ? '<span class="cbt-w b">Thiếu số</span>' : '<span class="sub">' + x.items.length + ' khoản đang hiệu lực</span>') + (open ? cbtDoc(x.all.map(function (y) { return y.nguon; })) : '') + '</td></tr>' +
       (open ? x.all.map(function (r) { var act = r.tien !== null && r.tien !== undefined && r.tu <= F.T && (!r.den || r.den >= F.T); return '<tr class="sub2"' + (act ? '' : ' style="opacity:.55"') + '><td>&nbsp;&nbsp;' + esc(r.khoan) + '</td><td>' + esc(r.ncc || '') + '</td><td class="sub">' + cbtD(r.tu) + (r.den ? ' → ' + cbtD(r.den) : ' →') + '</td><td class="n">' + cbtN(r.tien) + '</td><td class="sub" style="white-space:normal">' + (act ? '' : 'Không hiệu lực ở ngày tính. ') + esc(r.ghi || '') + '</td></tr>'; }).join('') : '');
   }).join('');
   return '<div class="sub" style="margin:0 2px 6px">' + G.length + ' nhóm mã + vai trò, tổng các khoản đang hiệu lực ở ngày tính ' + cbtD(F.T) + '. Bấm một dòng để xem từng khoản.</div>' + cbtTable([['Mã CK'], ['Vai trò'], ['Thị trường'], ['Tổng đang áp dụng', 1], ['Ghi chú']], rows);
@@ -8463,8 +8479,8 @@ function cbtDetail(i) {
   box.innerHTML = '<aside class="cbt-dr" role="dialog" aria-label="Chi tiết tuyến"><button class="btn sm x" id="cbtX">Đóng</button><h2>' + esc(r.kh) + ' · ' + esc(r.tuyen) + '</h2><div class="sub">' + cbtTt(r.tt) + ' ' + esc(r.cont) + ' · ' + r.lai + ' lái · ngày tính ' + cbtD(r.T) + '</div>' +
     '<table class="tbl" style="margin-top:10px"><tbody>' + kv('Doanh thu', cbtN(r.dt)) + kv('Giá mua (gồm phụ thu)', cbtN(r.muaTot)) + kv('CF cửa khẩu', cbtN(r.cf)) + kv('<b>LN gộp</b>', '<b>' + cbtN(r.ln) + '</b>', cbtCls(r.ln)) + kv('% LN', cbtP(r.pct), cbtCls(r.ln)) + kv('Ảnh hưởng tỷ giá', cbtSg(r.fx), cbtCls(r.fx)) + '</tbody></table>' +
     (r.warn.length ? '<p>' + r.warn.map(function (w) { return '<span class="cbt-w' + (/giá/.test(w) ? ' b' : '') + '">' + esc(w) + '</span>'; }).join('') + '</p>' : '') +
-    '<h4>Giá bán</h4>' + (ban ? '<div>Thông báo <b>' + esc(ban.so) + '</b>, hiệu lực ' + cbtD(ban.hl) + ' (ban hành ' + cbtD(ban.nb) + ')<br>' + cbtN(ban.gia) + ' ' + esc(ban.tien) + (ban.tien !== 'VND' ? ' × tỷ giá ' + cbtN3(r.rate) + ' (so sánh ' + cbtN3(r.rateCmp) + ')' : '') + ' = ' + cbtN(ban.gia * (r.rate || 0)) + '</div><div class="sub">' + esc(ban.nguon || '') + '</div>' : '<div class="sub">Chưa có giá bán hiệu lực ở ngày tính.</div>') +
-    '<h4>Giá mua</h4>' + (mua ? '<div>' + esc(mua.vb) + ', hiệu lực ' + cbtD(mua.hl) + '<br>' + esc(mua.ncc) + ': <b>' + cbtN(mua.gia) + '</b></div><div class="sub">' + esc(mua.nguon || '') + '</div>' : '<div class="sub">Chưa có giá mua (cont ' + esc(r.cont === '45+' ? '45HC' : r.cont) + ') hiệu lực ở ngày tính.</div>') +
+    '<h4>Giá bán</h4>' + (ban ? '<div>Thông báo <b>' + esc(ban.so) + '</b>, hiệu lực ' + cbtD(ban.hl) + ' (ban hành ' + cbtD(ban.nb) + ')<br>' + cbtN(ban.gia) + ' ' + esc(ban.tien) + (ban.tien !== 'VND' ? ' × tỷ giá ' + cbtN3(r.rate) + ' (so sánh ' + cbtN3(r.rateCmp) + ')' : '') + ' = ' + cbtN(ban.gia * (r.rate || 0)) + '</div><div class="sub">' + esc(ban.nguon || '') + cbtDoc([ban.nguon]) + '</div>' : '<div class="sub">Chưa có giá bán hiệu lực ở ngày tính.</div>') +
+    '<h4>Giá mua</h4>' + (mua ? '<div>' + esc(mua.vb) + ', hiệu lực ' + cbtD(mua.hl) + '<br>' + esc(mua.ncc) + ': <b>' + cbtN(mua.gia) + '</b></div><div class="sub">' + esc(mua.nguon || '') + cbtDoc([mua.nguon]) + '</div>' + (r.muaAlias ? '<div class="sub">Giá mua lấy theo ' + esc(r.c + '-' + r.d + '-' + r.muaE) + ' (' + esc(r.e) + ' tính như ' + esc(r.muaE) + '); CF điểm trả vẫn theo ' + esc(r.e) + '.</div>' : '') : '<div class="sub">Chưa có giá mua (cont ' + esc(r.cont === '45+' ? '45HC' : r.cont) + ') hiệu lực ở ngày tính.</div>') +
     '<h4>Phụ thu</h4>' + (r.pts.length ? '<table class="tbl"><tbody>' + r.pts.map(function (p) { return kv(esc(p.lbl) + ' <span class="sub">từ ' + cbtD(p.hl) + '</span>', cbtN(p.tien)); }).join('') + '</tbody></table>' : '<div class="sub">Không có phụ thu áp dụng.</div>') +
     '<h4>CF cửa khẩu</h4><table class="tbl"><thead><tr><th>Mã · vai trò</th><th>Khoản chi</th><th>NCC</th><th class="n">Số tiền</th></tr></thead><tbody>' + r.cfi.map(function (c) { return '<tr><td>' + esc(c.ma + ' · ' + c.vt) + '</td><td>' + esc(c.khoan) + '</td><td class="sub">' + esc(c.ncc || '') + '</td><td class="n">' + cbtN(c.tien) + '</td></tr>'; }).join('') + '<tr class="tot"><td colspan="3">Tổng CF</td><td class="n">' + cbtN(r.cf) + '</td></tr></tbody></table></aside>';
   var x = document.getElementById('cbtX'); x.onclick = function () { cbtDetail(null); }; x.focus();
@@ -8487,6 +8503,7 @@ function cbtEv(e, type) {
     else again = false;
   } else {
     if (t.closest('summary') && t.closest('.cbt-ms')) { S.cbtMs = !t.closest('details').open; return; }
+    if (t.closest('a[href]')) return;   // source-document links open their own tab
     var b = t.closest('[data-cbt-lai],[data-cbt-cmp],[data-cbt-sort],[data-cbt-row],[data-cbt-grp],[data-cbt-clr],[data-cbt-reset]'); if (!b) { if (!t.closest('.cbt-ms') && S.cbtMs) { S.cbtMs = false; var ms = document.getElementById('cbtMs'); if (ms) ms.open = false; } return; }
     d = b.dataset;
     if (d.cbtLai) F.lai = +d.cbtLai;
