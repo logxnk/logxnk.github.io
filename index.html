@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1797654687922"></script>
+<script src="sbweb.js?v=1797655251262"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3227,7 +3227,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"19/12/2026 11:31","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"19/12/2026 11:40","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -7805,7 +7805,7 @@ button.dx-c{cursor:pointer}button.dx-c:hover{border-color:var(--c)}.dx-c>*{white
 .dx-k{position:relative;height:100%;overflow:hidden}.dx-k i{position:absolute;top:4px;height:13px;border-radius:3px;background:var(--c)}.dx-k i.r{background:repeating-linear-gradient(135deg,var(--c) 0 3px,var(--s) 3px 7px)}.dx-k i.k{background:var(--sub);opacity:.5}.dx-k u{position:absolute;top:0;bottom:0;border-left:2px dashed var(--ba)}.dx-k s{position:absolute;top:3px;height:15px;border-left:3px solid var(--ok)}
 .dx-r.h{position:sticky;top:var(--kdPin);z-index:4;background:var(--card);height:28px}.dx-r.h .dx-k span{position:absolute;font-size:11px;color:var(--sub);top:7px}
 .dx-fc{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.dx-fc>*{min-width:0}.dx-bars{display:flex;align-items:flex-end;gap:8px;height:170px;margin:12px 0 4px}.dx-bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}.dx-bars i{width:100%;max-width:44px;background:var(--c)}.dx-bars i.v{opacity:.4}.dx-bars small{color:var(--sub);font-size:11px;margin-top:4px}
-.dx-dr{position:fixed;right:0;top:0;bottom:0;width:min(580px,100vw);background:var(--card);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.2);z-index:70;padding:16px 18px;overflow:auto}.dx-dr h2{margin:0;font-size:21px}.dx-dr .x{float:right}
+.dx-dr{position:fixed;right:0;top:0;bottom:0;width:min(580px,100vw);background:var(--card);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.2);z-index:70;padding:0 18px 16px;overflow:auto}.dx-drh{position:sticky;top:0;z-index:2;margin:0 -18px;padding:14px 18px 10px;background:var(--card);border-bottom:1px solid var(--line)}.dx-dr h2{margin:0;font-size:21px}.dx-dr .x{float:right}
 .dx-stp{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:12px 0}.dx-stp div{border-top:4px solid var(--line);padding-top:5px;font-size:11.5px;color:var(--sub)}.dx-stp .on{border-color:var(--c);color:var(--ink)}.dx-stp b{display:block}
 @media(max-width:1000px){.dx-heads,.dx-fc{grid-template-columns:1fr}.dx-cols{grid-template-columns:1fr 1fr}.dx-scr{overflow-x:auto}.dx-scr>.in{min-width:800px}.dx-r.h{position:static}}
 @media(max-width:700px){.dx-ch{min-height:0}.dx-g{grid-template-columns:minmax(0,1fr)}.dx .filters>.f:first-child{grid-column:1/-1;flex:0 0 100%;max-width:none}.dx-bars{gap:3px}.dx-bars small{font-size:9px}}
@@ -8116,7 +8116,7 @@ function dxDetail(xe) {
   var box = document.getElementById('dxDr'), B = S.dxB; if (!box || !B) return;
   var t = B.X.filter(function (x) { return x.xe === xe; })[0]; if (!t) { box.innerHTML = ''; return; }
   var c = t.t.filter(function (o) { return o.wo === t.cur; })[0];
-  box.innerHTML = '<aside class="dx-dr ' + t.ln + '" role="dialog" aria-label="Chi tiết xe"><button class="btn sm x" id="dxX">Đóng</button><h2>' + esc(t.xe) + '</h2><div class="sub">' + esc(t.nx) + (t.drv ? ' · ' + esc(t.drv) : '') + (t.ci ? ' · check-in ' + dxD(t.ci[1]) + ': ' + esc(t.ci[0]) : '') + (t.fix ? '<br>Được phân tuyến ' + DX_LN[t.fix] + (t.ss ? ' · web Xe sẵn sàng: ' + esc(t.ss) : '') : '') + '</div><p>' + dxTag(t.ln) + ' ' + DX_ST[t.col][0] +
+  box.innerHTML = '<aside class="dx-dr ' + t.ln + '" role="dialog" aria-label="Chi tiết xe"><div class="dx-drh"><button class="btn sm x" id="dxX">Đóng</button><h2>' + esc(t.xe) + '</h2><div class="sub">' + esc(t.nx) + (t.drv ? ' · ' + esc(t.drv) : '') + (t.ci ? ' · check-in ' + dxD(t.ci[1]) + ': ' + esc(t.ci[0]) : '') + (t.fix ? '<br>Được phân tuyến ' + DX_LN[t.fix] + (t.ss ? ' · web Xe sẵn sàng: ' + esc(t.ss) : '') : '') + '</div></div><p>' + dxTag(t.ln) + ' ' + DX_ST[t.col][0] +
     (t.wn !== undefined ? ', ' + { DI: 'xuất phát ' + dxD(t.o), TRA: 'trả hàng ' + dxD((t.t.filter(function (o) { return o.wo === t.cur; })[0].un || '').slice(0, 10)), VE: 'bốc hàng về ' + dxD((c.arr || c.dep).slice(0, 10)) }[t.st] + ', đã <span class="dx-p ' + (t.bad ? 'b' : '') + '">' + t.days + ' ngày</span>' + (t.boc ? ', chưa xuất phát về' : '') + (t.st === 'TRA' && t.back ? '. Đã gán đơn về ' + esc(t.back) + ', chưa bốc hàng' : '') + '. Tổng ' + t.age + ' ngày từ lúc xuất phát đi' + (t.late ? '' : ', dự kiến về ' + dxDm(t.eta)) : t.st === 'SAN' ? ', đã chờ ' + t.idle + ' ngày' + (t.emp ? ' (về không, tính từ 1 ngày sau ngày trả hàng)' : '') : t.st === 'NHAN' ? (t.gh ? ', đã ghép <span class="dx-p ' + (t.bad ? 'b' : '') + '">' + t.gh + ' ngày</span> chưa xuất phát' : ', ghép hôm nay') + (t.ng.length ? '. <span class="dx-p b">Vướng lịch nghỉ của lái xe, cần đổi tài hoặc đổi xe</span>' : '') : '') + (t.st !== 'NHAN' && t.nxt ? '. Đã gán đơn đi ' + esc(t.nxt) : '') + '</p>' + (dxNghi(t.xe, 60).length ? '<p><span class="dx-p w">Lái xe ' + esc(dxNghi(t.xe, 60).join('; ')) + '</span></p>' : '') +
     '<b>Đơn gần nhất: ' + esc(c.wo) + '</b> <span class="sub">' + esc(c.kh + ' · ' + c.rt + ' · ' + c.pt) + '</span><div class="dx-stp">' + [['Nhận hàng', c.arr], ['Xuất phát', c.dep], ['Cửa khẩu', c.ck], ['Điểm trả', c.dt], ['Trả hàng', c.un]].map(function (s) { return '<div class="' + (s[1] ? 'on' : '') + '"><b>' + s[0] + '</b>' + (dxD(s[1]) || 'chưa có') + '</div>'; }).join('') + '</div>' +
     '<div class="dx-kv" style="margin-bottom:12px"><span>' + dxMon(B.cur) + ': Lào <b>' + t.m.L + '</b> · CPC <b>' + t.m.C + '</b></span><span>' + dxMon(B.prev) + ': Lào <b>' + t.m.pL + '</b> · CPC <b>' + t.m.pC + '</b></span></div><table class="tbl"><thead><tr><th>Đơn</th><th>Phân tuyến</th><th>Tuyến</th><th class="n">Xuất phát</th><th class="n">Trả hàng</th></tr></thead><tbody>' +
@@ -8161,12 +8161,14 @@ function dxDetail(xe) {
 .cbt .tbox{max-height:max(240px,calc(100vh - var(--pinH,206px) - 84px))}.cbt tr.k{cursor:pointer}.cbt tr.k:hover td{background:var(--priSoft)}
 .cbt th button{border:0;background:none;padding:0;font:inherit;font-weight:500;color:inherit;cursor:pointer}.cbt th button.on{color:var(--pri);font-weight:700}
 .cbt-sw{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
-.cbt-dr{position:fixed;right:0;top:0;bottom:0;width:min(600px,100vw);background:var(--card);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.2);z-index:70;padding:16px 18px;overflow:auto}
+.cbt-dr{position:fixed;right:0;top:0;bottom:0;width:min(600px,100vw);background:var(--card);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.2);z-index:70;padding:0 18px 16px;overflow:auto}
+.cbt-drh{position:sticky;top:0;z-index:2;margin:0 -18px;padding:14px 18px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.cbt-tg{flex:0 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:12.5px;color:var(--ink2)}.cbt-tg b{color:var(--ink);font-size:14px}.cbt-fl .cbt-tg .cbt-seg button{padding:2px 9px}.cbt-fl .cbt-tg input{width:84px;padding:3px 8px}
 .cbt-dr h2{margin:0 0 2px;font-size:19px}.cbt-dr h4{margin:14px 0 4px;font-size:13px}.cbt-dr .x{float:right}
 .cbt-dr table{width:100%}.cbt-dr .tot td{font-weight:700;border-top:2px solid var(--line)}
 .cbt tr.cbt-g{cursor:pointer}.cbt tr.cbt-g td{background:var(--line2);font-weight:600}.cbt tr.sub2 td{color:var(--ink2)}
 .cbt-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 6px}.cbt-bar .sp{flex:1}
-@media(max-width:700px){.cbt-fl .f{flex:1 1 46%}.cbt-fl .f select{max-width:none}.cbt-ms>summary{max-width:none}.cbt-dr{padding:12px}.cbt .tbox{max-height:none}}
+@media(max-width:700px){.cbt-fl .f{flex:1 1 46%}.cbt-fl .f select{max-width:none}.cbt-ms>summary{max-width:none}.cbt-dr{padding:0 12px 12px}.cbt-drh{margin:0 -12px;padding:12px}.cbt .tbox{max-height:none}}
 </style>
 <script>
 /* CbtUi.html: CBT page (menu "CBT"). All maths in block <calc> (pure, tested in Node). */
@@ -8555,17 +8557,29 @@ function cbtDvBox(F) {
   var sh = CBTCalc.dvAt(S.cbtPack, F.T), v = parseFloat(String(F.dv).replace(',', '.')), ass = String(F.dv).trim() !== '' && isFinite(v) && v >= 0;
   return '<div class="f"><label for="cbtDv">Cont ĐV (nghìn VND/chuyến)</label><span style="display:flex;gap:6px;align-items:center"><input id="cbtDv" type="number" min="0" step="50" data-cbt="dv" class="' + (ass ? 'cbt-as' : '') + '" style="width:110px" placeholder="' + esc(cbtN(sh)) + '" value="' + esc(F.dv) + '">' + (ass ? '<button class="btn sm" data-cbt-dvreset="1">Về số Sheet</button>' : '') + '</span><span class="sub" style="font-size:11px">' + (ass ? 'Đang dùng số giả định, không lưu. ' : 'Số Sheet: ' + esc(cbtN(sh)) + '. ') + 'Sửa số chính thức ở Sheet, tab CP_CuaKhau, dòng ALL.</span></div>';
 }
+/** Always-visible rate row of the filter bar: the rate in use at the date, today's market rate, and (ctrl) the comparison choice. ov = assumed rate of the "Tính giá" tab. */
+function cbtTgRow(F, ctrl, ov) {
+  var pk = S.cbtPack, mk = pk.tgmk || {}, cur = {};
+  (pk.ban || []).forEach(function (x) { if (x.tien && x.tien !== 'VND') cur[x.tien] = 1; });
+  var txt = Object.keys(cur).sort().map(function (c) {
+    var row = CBTCalc.pick(pk.tg || [], F.T, function (x) { return x.tien === c; }), m = mk[c], as = c === 'CNY' && ov > 0, v = as ? ov : row && row.tg, d = v && m > 0 ? Math.round((m - v) * 10000) / 10000 : null;
+    return '<span>Tỷ giá ' + esc(c) + ' đang áp dụng: <b' + (as ? ' style="color:var(--orange)"' : '') + '>' + cbtN3(v) + '</b> <span class="sub">' + (as ? '(giả định; số Sheet ' + cbtN3(row && row.tg) + ')' : row ? '(từ ' + cbtD(row.hl) + ')' : '(chưa có)') + '</span></span>' +
+      '<span>Thị trường hôm nay: <b>' + cbtN3(m) + '</b>' + (d === null ? '' : ' <span class="' + cbtCls(d) + '">(' + (d > 0 ? '+' : '') + cbtN3(d) + ')</span>') + '</span>';
+  }).join('');
+  if (ctrl) txt += '<span style="display:inline-flex;align-items:center;gap:6px">Ảnh hưởng tỷ giá so với <span class="cbt-seg"><button data-cbt-cmp="mk"' + (F.cmpMode === 'mk' ? ' class="on"' : '') + '>Thị trường</button><button data-cbt-cmp="num"' + (F.cmpMode === 'num' ? ' class="on"' : '') + '>Gõ số</button></span>' +
+    (F.cmpMode === 'num' ? '<input id="cbtNum" type="number" step="0.001" min="0" data-cbt="cmpNum" aria-label="Tỷ giá so sánh" value="' + esc(F.cmpNum) + '" placeholder="vd 3,9"' + (cbtCmp(F).mode === 'num' ? ' class="cbt-as"' : '') + '>' : '') + '</span>';
+  return '<div class="cbt-tg">' + txt + '</div>';
+}
 function cbtLnFilters(rs, F) {
   var cn = function (k) { return CBTCalc.counts(rs, F, k); }, kh = cn('kh'), khs = Object.keys(kh).sort();
   var allKh = {}; rs.forEach(function (r) { allKh[r.kh] = 1; }); var allK = Object.keys(allKh).sort();
   var ms = '<div class="f"><label>Khách hàng</label><details class="cbt-ms" id="cbtMs"' + (S.cbtMs ? ' open' : '') + '><summary>' + (F.kh.length ? (F.kh.length === 1 ? esc(F.kh[0]) : F.kh.length + ' khách') : 'Tất cả khách') + '</summary><div class="pop">' +
     '<button class="clr" data-cbt-clr="1">Bỏ chọn hết</button>' + allK.map(function (k) { return '<label><input type="checkbox" data-cbt-kh="' + esc(k) + '"' + (F.kh.indexOf(k) >= 0 ? ' checked' : '') + '> ' + esc(k) + '<span>' + (kh[k] || 0) + '</span></label>'; }).join('') + '</div></details></div>';
   var kt = CBTCalc.counts(rs, F, 'ket'), tt = cn('tt'), nm = function (k) { return k; };
-  var ex = F.cmpMode === 'num' ? '<div class="f"><label for="cbtNum">Tỷ giá so sánh (nghìn VND)</label><input id="cbtNum" type="number" step="0.001" min="0" data-cbt="cmpNum" value="' + esc(F.cmpNum) + '" placeholder="vd 3,9"></div>' : '';
   var ts = CBTCalc.tsOf(S.cbtPack), nf = function (v) { return Number(v).toLocaleString('vi-VN'); };
   var asm = cbtAsm(F, '<div class="f"><label>Số lái</label><div class="cbt-seg"><button data-cbt-lai="1"' + (F.lai === 1 ? ' class="on"' : '') + '>1 lái</button><button data-cbt-lai="2"' + (F.lai === 2 ? ' class="on"' : '') + '>2 lái</button></div></div>' +
-    '<div class="f"><label>Tỷ giá so sánh</label><div class="cbt-seg"><button data-cbt-cmp="mk"' + (F.cmpMode === 'mk' ? ' class="on"' : '') + '>Thị trường hôm nay</button><button data-cbt-cmp="num"' + (F.cmpMode === 'num' ? ' class="on"' : '') + '>Gõ số</button></div></div>' + ex + cbtDvBox(F),
-    (F.lai === 2 ? 1 : 0) + (cbtCmp(F).mode === 'num' ? 1 : 0) + (cbtDvAss(F) ? 1 : 0));
+    cbtDvBox(F),
+    (F.lai === 2 ? 1 : 0) + (cbtDvAss(F) ? 1 : 0));
   return '<div class="filters cbt-fl">' +
     '<div class="f"><label for="cbtT">Ngày tính</label><input id="cbtT" type="date" data-cbt="T" value="' + esc(F.T) + '"></div>' +
     cbtSel('Thị trường', 'tt', cbtOpts(tt, F, 'tt'), F.tt, 'Tất cả') + ms +
@@ -8573,7 +8587,7 @@ function cbtLnFilters(rs, F) {
     cbtSel('Loại cont', 'cont', cbtOpts(cn('cont'), F, 'cont'), F.cont, 'Tất cả') +
     cbtSel('Kết quả', 'ket', [['dat', 'Đạt ≥ ' + nf(ts.LN_VANG) + ' (' + (kt.dat || 0) + ')'], ['vang', 'Vàng ' + nf(ts.LN_DO) + '–' + nf(ts.LN_VANG) + ' (' + (kt.vang || 0) + ')'], ['do', 'Đỏ < ' + nf(ts.LN_DO) + ' (' + (kt.do || 0) + ')'], ['thieu', 'Thiếu dữ liệu (' + (kt.thieu || 0) + ')']], F.ket, 'Tất cả') +
     '<div class="f"><label for="cbtQ">Tìm nhanh</label><input id="cbtQ" type="search" data-cbt="q" placeholder="Khách, tuyến" value="' + esc(F.q) + '"></div>' +
-    '<div class="f"><label>&nbsp;</label><span style="display:flex;gap:4px">' + asm[0] + '<button class="btn sm" data-cbt-reset="1">Xoá lọc</button></span></div>';
+    '<div class="f"><label>&nbsp;</label><span style="display:flex;gap:4px">' + asm[0] + '<button class="btn sm" data-cbt-reset="1">Xoá lọc</button></span></div>' + cbtTgRow(F, true) + '</div>';
   S.cbtAsPanel = asm[1];
 }
 function cbtDvAss(F) { var v = parseFloat(String(F.dv).replace(',', '.')); return String(F.dv).trim() !== '' && isFinite(v) && v >= 0; }
@@ -8646,7 +8660,7 @@ function cbtGiaFilters(F) {
     var ms = '<div class="f"><label>Điểm trả</label><details class="cbt-ms" id="cbtMs2"' + (S.cbtMs2 ? ' open' : '') + '><summary>' + (g.e.length ? (g.e.length === 1 ? esc(g.e[0]) : g.e.length + ' điểm trả') : 'Tất cả điểm trả') + '</summary><div class="pop"><button class="clr" data-cbt-gclr="e">Bỏ chọn hết</button>' +
       Object.keys(es).sort().map(function (k) { return '<label><input type="checkbox" data-cbt-gi="e" data-val="' + esc(k) + '"' + (g.e.indexOf(k) >= 0 ? ' checked' : '') + '> ' + esc(k) + '</label>'; }).join('') + '</div></details></div>';
     return '<div class="filters cbt-fl">' + modes + t + cbtGiaSel('CK nhập', 'data-cbt-gi="c"', Object.keys(ents).sort(), g.c, '') + cbtGiaSel('CK xuất', 'data-cbt-gi="d"', Object.keys(ds).sort(), g.d, 'Tất cả') + ms +
-      cbtGiaSel('Loại cont', 'data-cbt-gi="cont"', Object.keys(cs).sort(), g.cont, 'Tất cả') + cbtGiaSel('Tiền chào', 'data-cbt-gi="tien"', [['CNY', 'CNY'], ['VND', 'VND']], g.tien, 'Theo thị trường') + tail + '</div>';
+      cbtGiaSel('Loại cont', 'data-cbt-gi="cont"', Object.keys(cs).sort(), g.cont, 'Tất cả') + cbtGiaSel('Tiền chào', 'data-cbt-gi="tien"', [['CNY', 'CNY'], ['VND', 'VND']], g.tien, 'Theo thị trường') + tail + cbtTgRow(F, false, o.rate) + '</div>';
   }
   var rows = S.cbtGs || [], G = cbtShockF(F), cn = function (k) { return CBTCalc.counts(rows, G, k); }, kh = cn('kh'), allK = {}; rows.forEach(function (r) { allK[r.kh] = 1; });
   var sf = F.s, khs = '<div class="f"><label>Khách hàng</label><details class="cbt-ms" id="cbtMs"' + (S.cbtMs ? ' open' : '') + '><summary>' + (sf.kh.length ? (sf.kh.length === 1 ? esc(sf.kh[0]) : sf.kh.length + ' khách') : 'Tất cả khách') + '</summary><div class="pop"><button class="clr" data-cbt-gclr="kh">Bỏ chọn hết</button>' +
@@ -8656,7 +8670,7 @@ function cbtGiaFilters(F) {
   var ts = CBTCalc.tsOf(pk), nf = function (v) { return Number(v).toLocaleString('vi-VN'); };
   return '<div class="filters cbt-fl">' + modes + t + cbtGiaSel('Thị trường', 'data-cbt-sf="tt"', so('tt'), sf.tt, 'Tất cả') + khs + cbtGiaSel('CK nhập', 'data-cbt-sf="c"', so('c'), sf.c, 'Tất cả') + cbtGiaSel('CK xuất', 'data-cbt-sf="d"', so('d'), sf.d, 'Tất cả') +
     cbtGiaSel('Điểm trả', 'data-cbt-sf="e"', so('e'), sf.e, 'Tất cả') + cbtGiaSel('Cont', 'data-cbt-sf="cont"', so('cont'), sf.cont, 'Tất cả') +
-    cbtMuaBox(F) + cbtGiaSel('Mức sau khi đổi', 'data-cbt-sf="lv"', [['dat', 'Đạt ≥ ' + nf(o.minLn) + ' (' + lc.dat + ')'], ['vang', 'Vàng (' + lc.vang + ')'], ['do', 'Đỏ < ' + nf(ts.LN_DO) + ' (' + lc.do + ')'], ['thieu', 'Thiếu dữ liệu (' + lc.thieu + ')']], sf.lv, 'Tất cả') + tail + '</div>';
+    cbtMuaBox(F) + cbtGiaSel('Mức sau khi đổi', 'data-cbt-sf="lv"', [['dat', 'Đạt ≥ ' + nf(o.minLn) + ' (' + lc.dat + ')'], ['vang', 'Vàng (' + lc.vang + ')'], ['do', 'Đỏ < ' + nf(ts.LN_DO) + ' (' + lc.do + ')'], ['thieu', 'Thiếu dữ liệu (' + lc.thieu + ')']], sf.lv, 'Tất cả') + tail + cbtTgRow(F, false, o.rate) + '</div>';
 }
 function cbtShockF(F) { var s = F.s; return { tt: s.tt, kh: s.kh, c: s.c, d: s.d, e: s.e, cont: s.cont, ket: '', q: s.q || '' }; }
 function cbtLvLab(lv) { return '<span class="sub">' + cbtLvW(lv) + '</span>'; }
@@ -8805,8 +8819,8 @@ function cbtDetail(i) {
   var kv = function (a, b, cls) { return '<tr><td>' + a + '</td><td class="n ' + (cls || '') + '">' + b + '</td></tr>'; };
   var ban = r.ban, mua = r.mua;
   var cfg = {}; r.cfi.forEach(function (c) { (cfg[c.ma + ' · ' + c.vt] = cfg[c.ma + ' · ' + c.vt] || []).push(c); });
-  box.innerHTML = '<aside class="cbt-dr" role="dialog" aria-label="Chi tiết tuyến"><button class="btn sm x" id="cbtX">Đóng</button><h2>' + esc(r.kh) + ' · ' + esc(r.tuyen) + '</h2><div class="sub">' + cbtTt(r.tt) + ' ' + esc(r.cont) + ' · ' + r.lai + ' lái · ngày tính ' + cbtD(r.T) + '</div>' +
-    '<table class="tbl" style="margin-top:10px"><tbody>' + kv('Doanh thu', cbtN(r.dt)) + kv('Giá mua (gồm phụ thu)', cbtN(r.muaTot)) + kv('CF cửa khẩu (không gồm Cont ĐV)', cbtN(r.cf)) + kv(r.dvAss ? 'Cont ĐV (giả định)' : 'Cont ĐV', cbtN(r.dv)) + kv('<b>LN gộp</b>', '<b>' + cbtN(r.ln) + '</b>', cbtCls(r.ln)) + kv('% LN', cbtP(r.pct), cbtCls(r.ln)) + kv('Ảnh hưởng tỷ giá', cbtSg(r.fx), cbtCls(r.fx)) + '</tbody></table>' +
+  box.innerHTML = '<aside class="cbt-dr" role="dialog" aria-label="Chi tiết tuyến"><div class="cbt-drh"><button class="btn sm x" id="cbtX">Đóng</button><h2>' + esc(r.kh) + ' · ' + esc(r.tuyen) + '</h2><div class="sub">' + cbtTt(r.tt) + ' ' + esc(r.cont) + ' · ' + r.lai + ' lái · ngày tính ' + cbtD(r.T) + (ban && ban.tien !== 'VND' ? ' · tỷ giá ' + esc(ban.tien) + ' <b>' + cbtN3(r.rate) + '</b>' : '') + '</div></div>' +
+    '<table class="tbl" style="margin-top:10px"><tbody>' + (ban ? kv('Giá nguyên tệ', cbtN(ban.gia) + ' ' + esc(ban.tien)) + (ban.tien !== 'VND' ? kv('Tỷ giá đang áp dụng <span class="sub">(thị trường hôm nay ' + cbtN3((S.cbtPack.tgmk || {})[ban.tien]) + ')</span>', '<b>' + cbtN3(r.rate) + '</b>') : '') : '') + kv('Doanh thu', cbtN(r.dt)) + kv('Giá mua (gồm phụ thu)', cbtN(r.muaTot)) + kv('CF cửa khẩu (không gồm Cont ĐV)', cbtN(r.cf)) + kv(r.dvAss ? 'Cont ĐV (giả định)' : 'Cont ĐV', cbtN(r.dv)) + kv('<b>LN gộp</b>', '<b>' + cbtN(r.ln) + '</b>', cbtCls(r.ln)) + kv('% LN', cbtP(r.pct), cbtCls(r.ln)) + kv('Ảnh hưởng tỷ giá', cbtSg(r.fx), cbtCls(r.fx)) + '</tbody></table>' +
     (r.warn.length ? '<p>' + r.warn.map(function (w) { return '<span class="cbt-w' + (/giá/.test(w) ? ' b' : '') + '">' + esc(w) + '</span>'; }).join('') + '</p>' : '') +
     (r.choose ? cbtAlts(r) : '') +
     (r.sh ? cbtShockBlock(r) : '') +
