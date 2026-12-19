@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1797654440980"></script>
+<script src="sbweb.js?v=1797654687922"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3227,7 +3227,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"19/12/2026 11:27","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"19/12/2026 11:31","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -8467,8 +8467,11 @@ function cbtLv(l) { return l === 'do' ? 'lv-do' : l === 'vang' ? 'lv-vang' : l =
 function cbtLvT(l) { return { do: 'Đỏ: dưới ngưỡng đỏ', vang: 'Vàng: dưới ngưỡng vàng', dat: 'Đạt', thieu: 'Thiếu dữ liệu' }[l] || ''; }
 function cbtLvW(l) { return { do: 'Đỏ', vang: 'Vàng', dat: 'Đạt', thieu: '—' }[l] || ''; }
 function cbtTt(t) { return '<span class="cbt-tt ' + esc(t) + '">' + esc(t) + '</span>'; }
+// Never kept between visits: the date (always back to the newest) and every assumption.
+var CBT_TMP = ['T', 'dv', 'lai', 'cmpMode', 'cmpNum'];
 function cbtF() {
-  var F = S.cbtF || store('cbt_F') || {};
+  var F = S.cbtF;
+  if (!F) { F = store('cbt_F') || {}; CBT_TMP.forEach(function (k) { delete F[k]; }); }   // also clears values stored by older builds
   F.tab = kdPick(F.tab, CBT_TABS, 'ln');
   F.lai = F.lai === 2 ? 2 : 1; F.cmpMode = F.cmpMode === 'num' ? 'num' : 'mk'; F.kh = Array.isArray(F.kh) ? F.kh : [];
   ['tt', 'c', 'd', 'e', 'cont', 'ket', 'q', 'T', 'cmpNum', 'dv'].forEach(function (k) { if (typeof F[k] !== 'string') F[k] = ''; });
@@ -8481,11 +8484,13 @@ function cbtF() {
   return (S.cbtF = F);
 }
 function cbtOn() { return S.page === 'cbt/ln'; }
+/** Comparison rate of the LN tab: the typed number, or today's market rate while the box is empty. */
+function cbtCmp(F) { var n = parseFloat(String(F.cmpNum).replace(',', '.')); return F.cmpMode === 'num' && n > 0 ? { mode: 'num', num: n } : { mode: 'mk' }; }
 function cbtSave(F) {
-  var c = {}; Object.keys(F).forEach(function (k) { if (k !== 'dv') c[k] = F[k]; });
+  var c = {}; Object.keys(F).forEach(function (k) { if (CBT_TMP.indexOf(k) < 0) c[k] = F[k]; });
   var g = {}; Object.keys(F.g || {}).forEach(function (k) { if (k !== 'minLn' && k !== 'mua' && k !== 'rate' && k !== 'try') g[k] = F.g[k]; }); c.g = g;   // assumptions are never stored
   store('cbt_F', c);
-}   // the Cont ĐV what-if is never stored
+}
 
 function renderCbt(el, P) {
   var F = cbtF();
@@ -8526,7 +8531,7 @@ function cbtLoad() {
 }
 /** Rows of the LN tab at the chosen date / drivers / comparison rate. */
 function cbtRows(F, rateOv) {
-  var cmp = { mode: F.cmpMode, num: parseFloat(String(F.cmpNum).replace(',', '.')) };
+  var cmp = cbtCmp(F);
   var dv = String(F.dv).trim() === '' ? NaN : parseFloat(String(F.dv).replace(',', '.'));
   return CBTCalc.rows(S.cbtPack, F.T, F.lai, cmp, isFinite(dv) && dv >= 0 ? dv : undefined, rateOv);
 }
@@ -8560,7 +8565,7 @@ function cbtLnFilters(rs, F) {
   var ts = CBTCalc.tsOf(S.cbtPack), nf = function (v) { return Number(v).toLocaleString('vi-VN'); };
   var asm = cbtAsm(F, '<div class="f"><label>Số lái</label><div class="cbt-seg"><button data-cbt-lai="1"' + (F.lai === 1 ? ' class="on"' : '') + '>1 lái</button><button data-cbt-lai="2"' + (F.lai === 2 ? ' class="on"' : '') + '>2 lái</button></div></div>' +
     '<div class="f"><label>Tỷ giá so sánh</label><div class="cbt-seg"><button data-cbt-cmp="mk"' + (F.cmpMode === 'mk' ? ' class="on"' : '') + '>Thị trường hôm nay</button><button data-cbt-cmp="num"' + (F.cmpMode === 'num' ? ' class="on"' : '') + '>Gõ số</button></div></div>' + ex + cbtDvBox(F),
-    (F.lai === 2 ? 1 : 0) + (F.cmpMode === 'num' ? 1 : 0) + (cbtDvAss(F) ? 1 : 0));
+    (F.lai === 2 ? 1 : 0) + (cbtCmp(F).mode === 'num' ? 1 : 0) + (cbtDvAss(F) ? 1 : 0));
   return '<div class="filters cbt-fl">' +
     '<div class="f"><label for="cbtT">Ngày tính</label><input id="cbtT" type="date" data-cbt="T" value="' + esc(F.T) + '"></div>' +
     cbtSel('Thị trường', 'tt', cbtOpts(tt, F, 'tt'), F.tt, 'Tất cả') + ms +
@@ -8580,7 +8585,7 @@ function cbtAsm(F, inner, n) {
 }
 function cbtLnBody(rs, F) {
   var L = CBTCalc.filt(rs, F), s = CBTCalc.summary(L), pk = S.cbtPack, rk = pk.tgmk || {};
-  var fxTxt = F.cmpMode === 'num' ? (parseFloat(String(F.cmpNum).replace(',', '.')) > 0 ? 'tỷ giá gõ ' + F.cmpNum : 'chưa gõ tỷ giá') : 'CNY thị trường ' + cbtN3(rk.CNY);
+  var fxTxt = cbtCmp(F).mode === 'num' ? 'tỷ giá gõ ' + F.cmpNum : 'CNY thị trường ' + cbtN3(rk.CNY);
   var tiles = '<div class="tiles">' + [
     ['Số tuyến', cbtN(s.n), 'đang hiển thị trên ' + rs.length, ''],
     ['LN gộp bình quân/chuyến', cbtN(s.avg), 'nghìn VND, tuyến tính được LN', s.avg !== null && s.avg < 0],
