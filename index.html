@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1797722341480"></script>
+<script src="sbweb.js?v=1797874229806"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3227,7 +3227,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"20/12/2026 06:19","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"22/12/2026 00:30","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -8253,6 +8253,8 @@ var CBTCalc = (function () {
   function ptOf(pack, tt, T, ben, loai) { return pick(pack.pt || [], T, function (r) { return r.ben === ben && r.tt === tt && r.loai === loai && r.tien !== null && r.tien !== undefined; }); }
   /** Cost side of a route (no sale price needed): purchase price + surcharges, border costs, Cont ĐV, and their warnings. Shared by line, quote and shock.
    *  opt.dv = what-if Cont ĐV; opt.muaAbs (nghìn VND) / opt.muaPct (% of the notice rate, surcharges not included) = change of the purchase rate. */
+  /** Customer rule (tab Khach_Hang): entry border costs (CKN) are not charged for this customer, e.g. FSH.RIO (user 22/12/2026). */
+  function noCkn(pack, kh) { return !!kh && (pack.kh || []).some(function (x) { return x.ma === kh && x.ckn === false; }); }
   function cost(pack, cb, lai, T, opt) {
     opt = opt || {};
     var drv = lai === 2, w = [], pts = [], cfi = [];
@@ -8269,7 +8271,8 @@ var CBTCalc = (function () {
       if (drv) { var p2 = ptOf(pack, cb.tt, T, 'Mua', '2drv'); if (p2) { mt += p2.tien; pts.push({ lbl: 'Phụ thu mua 2 lái', tien: p2.tien, hl: p2.hl }); } }
       mt = R3(mt);
     }
-    var need = [[cfC, 'CK nhập', 'Thiếu CF ' + cfC], [cb.d, 'CK xuất', 'Thiếu CF ' + cb.d]];
+    var need = [[cb.d, 'CK xuất', 'Thiếu CF ' + cb.d]], free = noCkn(pack, cb.kh);
+    if (!free) need.unshift([cfC, 'CK nhập', 'Thiếu CF ' + cfC]);
     if (cb.e !== cb.d) need.push([cb.e, 'Điểm trả', 'Thiếu CF ' + cb.e]);
     if (cb.tt === 'LAO') need.push([cfC, 'Quá cảnh Lào', 'Thiếu CF quá cảnh Lào (LKH) cho tuyến từ ' + cb.c]);
     var cf = 0, missCf = false;
@@ -8285,7 +8288,7 @@ var CBTCalc = (function () {
     dvi.forEach(function (x) { dv += x.tien; });
     if (ass) dv = opt.dv;
     dv = R3(dv);
-    return { mua: mua, mt: mt, delta: delta, pts: pts, cfi: cfi, cf: cf, ckn: ckn, ckx: R3(cf - ckn), missCf: missCf, dv: dv, dvi: dvi, dvAss: ass, w: w, ea: ea, cm: cm, cfC: cfC, mc: mc };
+    return { mua: mua, mt: mt, delta: delta, pts: pts, cfi: cfi, cf: cf, ckn: ckn, ckx: R3(cf - ckn), noCkn: free, missCf: missCf, dv: dv, dvi: dvi, dvAss: ass, w: w, ea: ea, cm: cm, cfC: cfC, mc: mc };
   }
   /** One computed line. lai = 1 | 2 (drivers). dvOv: optional what-if for Cont ĐV (nghìn VND per trip); rateOv: optional what-if rate of the quote currency. */
   function line(pack, cb, lai, T, cmp, dvOv, rateOv) {
@@ -8304,7 +8307,7 @@ var CBTCalc = (function () {
     var mt = co.mt, cf = co.cf, dv = co.dv;
     var ln = dt !== null && mt !== null ? R3(dt - mt - cf - dv) : null, rc = ban ? cmpRate(pack, ban.tien, cmp) : null;
     o.choose = chosen; o.muaE = co.ea; o.muaC = co.cm; o.cfC = co.cfC; o.muaAlias = co.ea !== cb.e || co.cm !== cb.c; o.ban = ban; o.mua = co.mua; o.gia = ban ? ban.gia : null; o.tien = ban ? ban.tien : ''; o.rate = rt; o.rateCmp = rc;
-    o.dt = dt; o.muaTot = mt; o.cf = cf; o.ckn = co.ckn; o.ckx = co.ckx; o.dv = dv; o.dvi = co.dvi; o.dvAss = co.dvAss; o.ln = ln; o.pct = ln !== null && dt > 0 ? ln / dt : null;
+    o.dt = dt; o.muaTot = mt; o.cf = cf; o.ckn = co.ckn; o.noCkn = co.noCkn; o.ckx = co.ckx; o.dv = dv; o.dvi = co.dvi; o.dvAss = co.dvAss; o.ln = ln; o.pct = ln !== null && dt > 0 ? ln / dt : null;
     o.res = ln === null ? 'thieu' : ln < 0 ? 'lo' : 'lai'; o.lv = level(ln, tsOf(pack));
     o.fx = ln === null ? null : (ban && ban.tien !== 'VND' && rc !== null && rt !== null ? R3(ban.gia * (rc - rt)) : 0);
     o.warn = w.concat(co.w); o.pts = pts.concat(co.pts); o.cfi = co.cfi;
@@ -8850,16 +8853,16 @@ function cbtDetail(i) {
   var ban = r.ban, mua = r.mua;
   var cfg = {}; r.cfi.forEach(function (c) { (cfg[c.ma + ' · ' + c.vt] = cfg[c.ma + ' · ' + c.vt] || []).push(c); });
   box.innerHTML = '<aside class="cbt-dr" role="dialog" aria-label="Chi tiết tuyến"><div class="cbt-drh"><button class="btn sm x" id="cbtX">Đóng</button><h2>' + esc(r.kh) + ' · ' + esc(r.tuyen) + '</h2><div class="sub">' + cbtTt(r.tt) + ' ' + esc(r.cont) + ' · ' + r.lai + ' lái · ngày tính ' + cbtD(r.T) + (ban && ban.tien !== 'VND' ? ' · tỷ giá ' + esc(ban.tien) + ' <b>' + cbtN3(r.rate) + '</b>' : '') + '</div></div>' +
-    '<table class="tbl" style="margin-top:10px"><tbody>' + (ban ? kv('Giá nguyên tệ', cbtN(ban.gia) + ' ' + esc(ban.tien)) + (ban.tien !== 'VND' ? kv('Tỷ giá đang áp dụng <span class="sub">(thị trường hôm nay ' + cbtN3((S.cbtPack.tgmk || {})[ban.tien]) + ')</span>', '<b>' + cbtN3(r.rate) + '</b>') : '') : '') + kv('Doanh thu', cbtN(r.dt)) + kv('Giá mua (gồm phụ thu)', cbtN(r.muaTot)) + kv('CKN <span class="sub">(cửa khẩu nhập)</span>', cbtN(r.ckn)) + kv('CKX <span class="sub">(cửa khẩu xuất + LKH + điểm trả)</span>', cbtN(r.ckx)) + kv(r.dvAss ? 'Cont ĐV (giả định)' : 'Cont ĐV', cbtN(r.dv)) + kv('<b>LN gộp</b>', '<b>' + cbtN(r.ln) + '</b>', cbtCls(r.ln)) + kv('% LN', cbtP(r.pct), cbtCls(r.ln)) + kv('Ảnh hưởng tỷ giá', cbtSg(r.fx), cbtCls(r.fx)) + '</tbody></table>' +
+    '<table class="tbl" style="margin-top:10px"><tbody>' + (ban ? kv('Giá nguyên tệ', cbtN(ban.gia) + ' ' + esc(ban.tien)) + (ban.tien !== 'VND' ? kv('Tỷ giá đang áp dụng <span class="sub">(thị trường hôm nay ' + cbtN3((S.cbtPack.tgmk || {})[ban.tien]) + ')</span>', '<b>' + cbtN3(r.rate) + '</b>') : '') : '') + kv('Doanh thu', cbtN(r.dt)) + kv('Giá mua (gồm phụ thu)', cbtN(r.muaTot)) + kv('CKN <span class="sub">(' + (r.noCkn ? 'không tính với khách này' : 'cửa khẩu nhập') + ')</span>', cbtN(r.ckn)) + kv('CKX <span class="sub">(cửa khẩu xuất + LKH + điểm trả)</span>', cbtN(r.ckx)) + kv(r.dvAss ? 'Cont ĐV (giả định)' : 'Cont ĐV', cbtN(r.dv)) + kv('<b>LN gộp</b>', '<b>' + cbtN(r.ln) + '</b>', cbtCls(r.ln)) + kv('% LN', cbtP(r.pct), cbtCls(r.ln)) + kv('Ảnh hưởng tỷ giá', cbtSg(r.fx), cbtCls(r.fx)) + '</tbody></table>' +
     (r.warn.length ? '<p>' + r.warn.map(function (w) { return '<span class="cbt-w' + (/giá/.test(w) ? ' b' : '') + '">' + esc(w) + '</span>'; }).join('') + '</p>' : '') +
     (r.choose ? cbtAlts(r) : '') +
     (r.sh ? cbtShockBlock(r) : '') +
     '<h4>Giá bán</h4>' + (ban ? '<div>Thông báo <b>' + esc(ban.so) + '</b>, hiệu lực ' + cbtD(ban.hl) + ' (ban hành ' + cbtD(ban.nb) + ')<br>' + cbtN(ban.gia) + ' ' + esc(ban.tien) + (ban.tien !== 'VND' ? ' × tỷ giá ' + cbtN3(r.rate) + ' (so sánh ' + cbtN3(r.rateCmp) + ')' : '') + ' = ' + cbtN(ban.gia * (r.rate || 0)) + '</div><div class="sub">' + esc(ban.nguon || '') + cbtDoc([ban.nguon]) + '</div>' : '<div class="sub">Chưa có giá bán hiệu lực ở ngày tính.</div>') +
-    '<h4>Giá mua</h4>' + (mua ? '<div>' + esc(mua.vb) + ', hiệu lực ' + cbtD(mua.hl) + '<br>' + esc(mua.ncc) + ': <b>' + cbtN(mua.gia) + '</b></div><div class="sub">' + esc(mua.nguon || '') + cbtDoc([mua.nguon]) + '</div>' + (r.muaAlias ? '<div class="sub">Giá mua tạm lấy theo ' + esc(r.muaC + '-' + r.d + '-' + r.muaE) + ' (' + [r.muaC !== r.c ? esc(r.c) + ' tính như ' + esc(r.muaC) : '', r.muaE !== r.e ? esc(r.e) + ' tính như ' + esc(r.muaE) : ''].filter(Boolean).join('; ') + ')' + (r.muaE !== r.e ? '; CF điểm trả vẫn theo ' + esc(r.e) : '') + '.</div>' : '') + (r.cfC !== r.c ? '<div class="sub">CF CK nhập lấy theo ' + esc(r.cfC) + ' (' + esc(r.c) + ' cùng cặp cửa khẩu với ' + esc(r.cfC) + ').</div>' : '') : '<div class="sub">Chưa có giá mua (cont ' + esc(r.cont === '45+' ? '45HC' : r.cont) + ') hiệu lực ở ngày tính.</div>') +
+    '<h4>Giá mua</h4>' + (mua ? '<div>' + esc(mua.vb) + ', hiệu lực ' + cbtD(mua.hl) + '<br>' + esc(mua.ncc) + ': <b>' + cbtN(mua.gia) + '</b></div><div class="sub">' + esc(mua.nguon || '') + cbtDoc([mua.nguon]) + '</div>' + (r.muaAlias ? '<div class="sub">Giá mua tạm lấy theo ' + esc(r.muaC + '-' + r.d + '-' + r.muaE) + ' (' + [r.muaC !== r.c ? esc(r.c) + ' tính như ' + esc(r.muaC) : '', r.muaE !== r.e ? esc(r.e) + ' tính như ' + esc(r.muaE) : ''].filter(Boolean).join('; ') + ')' + (r.muaE !== r.e ? '; CF điểm trả vẫn theo ' + esc(r.e) : '') + '.</div>' : '') + (r.cfC !== r.c && !r.noCkn ? '<div class="sub">CF CK nhập lấy theo ' + esc(r.cfC) + ' (' + esc(r.c) + ' cùng cặp cửa khẩu với ' + esc(r.cfC) + ').</div>' : '') : '<div class="sub">Chưa có giá mua (cont ' + esc(r.cont === '45+' ? '45HC' : r.cont) + ') hiệu lực ở ngày tính.</div>') +
     '<h4>Phụ thu</h4>' + (r.pts.length ? '<table class="tbl"><tbody>' + r.pts.map(function (p) { return kv(esc(p.lbl) + ' <span class="sub">từ ' + cbtD(p.hl) + '</span>', cbtN(p.tien)); }).join('') + '</tbody></table>' : '<div class="sub">Không có phụ thu áp dụng.</div>') +
     '<h4>CF cửa khẩu</h4><table class="tbl"><thead><tr><th>Mã · vai trò</th><th>Khoản chi</th><th>NCC</th><th class="n">Số tiền</th></tr></thead><tbody>' + [['CKN', r.ckn, true], ['CKX', r.ckx, false]].map(function (g) {
       return r.cfi.filter(function (c) { return (c.vt === 'CK nhập') === g[2]; }).map(function (c) { return '<tr><td>' + esc(c.vt === 'Quá cảnh Lào' ? 'LKH · quá cảnh Lào' : c.ma + ' · ' + c.vt) + '</td><td>' + esc(c.khoan) + '</td><td class="sub">' + esc(c.ncc || '') + '</td><td class="n">' + cbtN(c.tien) + '</td></tr>'; }).join('') +
-        '<tr class="tot"><td colspan="3">Cộng ' + g[0] + '</td><td class="n">' + cbtN(g[1]) + '</td></tr>';
+        '<tr class="tot"><td colspan="3">Cộng ' + g[0] + (g[2] && r.noCkn ? ' <span class="sub">(khách ' + esc(r.kh) + ' không tính phí CK nhập)</span>' : '') + '</td><td class="n">' + cbtN(g[1]) + '</td></tr>';
     }).join('') + '<tr class="tot"><td colspan="3">Tổng CF cửa khẩu</td><td class="n">' + cbtN(r.cf) + '</td></tr></tbody></table>' +
     '<h4>' + (r.dvAss ? 'Cont ĐV (giả định)' : 'Cont ĐV') + '</h4>' + (r.dvAss ? '<div>Số giả định <b>' + cbtN(r.dv) + '</b> mỗi chuyến, không lưu. Số Sheet: ' + cbtN(CBTCalc.dvAt(S.cbtPack, r.T)) + '.</div>' : '<table class="tbl"><tbody>' + (r.dvi.length ? r.dvi.map(function (x) { return '<tr><td>' + esc(x.khoan) + ' <span class="sub">từ ' + cbtD(x.tu) + '</span></td><td class="n">' + cbtN(x.tien) + '</td></tr>'; }).join('') : '<tr><td class="sub">Không có khoản Cont ĐV ở ngày tính.</td><td class="n">0</td></tr>') + '</tbody></table>') + '</aside>';
   var x = document.getElementById('cbtX'); x.onclick = function () { cbtDetail(null); }; x.focus();
