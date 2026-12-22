@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1797969647256"></script>
+<script src="sbweb.js?v=1795492800000"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3227,7 +3227,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"23/12/2026 03:00","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"24/11/2026 11:00","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -8968,7 +8968,7 @@ body.cbs-lock{overflow:hidden}
 .cbs-empty{padding:28px;text-align:center;color:var(--sub);background:var(--card);border:1px dashed var(--line);border-radius:8px}
 .cbs-err{background:var(--errBg);color:var(--neg);border:1px solid var(--errLine);border-radius:8px;padding:8px 12px;margin:8px 0}
 .cbs-warn{background:var(--warnBg);color:var(--warnTx);border:1px solid var(--warnLine);border-radius:8px;padding:8px 12px;margin:8px 0}
-.cbs-two{display:grid;grid-template-columns:minmax(260px,36%) 1fr;gap:14px;align-items:start}
+.cbs-two{display:grid;grid-template-columns:minmax(260px,27%) minmax(0,1fr);gap:14px;align-items:start}
 .cbs-orig{position:sticky;top:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
 .cbs-ob{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
 .cbs-os{overflow:auto;max-height:calc(100vh - 230px);border:1px solid var(--line);border-radius:6px;background:#000}
@@ -8976,10 +8976,10 @@ body.cbs-lock{overflow:hidden}
 .cbs-hf{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:10px}
 .cbs-hf .f{display:flex;flex-direction:column;gap:3px;min-width:0}.cbs-hf label{font-size:12px;color:var(--sub)}.cbs-hf .f.w{grid-column:span 2}
 .cbs-tb{overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--card);max-width:100%}
-.cbs-tb table{border-collapse:collapse;min-width:860px;width:100%}
+.cbs-tb table{border-collapse:collapse;min-width:920px;width:100%}
 .cbs-tb th{position:sticky;top:0;background:var(--card);text-align:left;font-weight:600;color:var(--sub);padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 .cbs-tb td{padding:3px 4px;border-bottom:1px solid var(--line2);vertical-align:middle}
-.cbs-tb td input[type=text]{width:100%;min-width:70px}.cbs-tb td select{width:100%;min-width:74px}.cbs-tb td input.g{width:92px;text-align:right}
+.cbs-tb td input[type=text]{width:100%;min-width:70px}.cbs-tb td select{width:100%;min-width:66px;padding-left:6px;padding-right:2px}.cbs-tb td input.g{width:92px;text-align:right}
 .cbs-tb tr.e>td{background:var(--errBg)}.cbs-tb tr.w>td{background:var(--warnBg)}
 .cbs-tb tr.cbs-n td{padding:0 8px 6px;font-size:12px;border-bottom:1px solid var(--line)}
 .cbs-tb tr.cbs-n.e td{color:var(--neg)}.cbs-tb tr.cbs-n.w td{color:var(--warnTx)}
@@ -9385,7 +9385,7 @@ function cbsStep2() {
 }
 function cbsTable() {
   var dr = CBS.draft, ban = CBS.loai === 'ban', cpc = dr.tt === 'CPC';
-  var head = ['#'].concat(ban ? ['Khách'] : []).concat(['Tuyến theo chứng từ', 'CK nhập', 'CK xuất', 'Điểm trả', 'Cont', 'Tiền', 'Giá', 'Cảnh báo', '']);
+  var head = ['#'].concat(ban ? ['Khách'] : []).concat(['Tuyến theo chứng từ', 'CK nhập', 'CK xuất', 'Điểm trả', 'Cont', 'Tiền', 'Giá', 'Cảnh báo', 'Ghi chú', '']);
   var body = dr.rows.map(function (r, i) {
     var lab = ' aria-label="', n = ' (dòng ' + (i + 1) + ')"';
     return '<tr class="cbs-r" data-id="' + r.id + '"><td>' + (i + 1) + '</td>' +
@@ -9398,6 +9398,7 @@ function cbsTable() {
       '<td><select data-f="tien"' + lab + 'Loại tiền' + n + '><option value="VND"' + (r.tien === 'VND' ? ' selected' : '') + '>VND</option><option value="CNY"' + (r.tien === 'CNY' ? ' selected' : '') + '>CNY</option></select></td>' +
       '<td><input type="text" class="g" inputmode="decimal" data-f="gia"' + lab + 'Giá' + n + ' value="' + esc(r.gia === undefined || r.gia === null || (typeof r.gia === 'number' && !isFinite(r.gia)) ? '' : r.gia) + '"></td>' +
       '<td class="sn"><label><input type="checkbox" data-f="seen"' + lab + 'Đã xem cảnh báo' + n + (r.seen ? ' checked' : '') + '> Đã xem</label></td>' +
+      '<td><input type="text" data-f="ghi" maxlength="200"' + lab + 'Ghi chú' + n + ' value="' + esc(r.ghi || '') + '"></td>' +   // saved to the Sheet, so the reviewer must see it
       '<td><button type="button" class="btn sm" data-cbs="del" data-id="' + r.id + '" aria-label="Xoá dòng ' + (i + 1) + '">Xoá</button></td></tr>' +
       '<tr class="cbs-n" data-nid="' + r.id + '"><td colspan="' + head.length + '"></td></tr>';
   }).join('');
