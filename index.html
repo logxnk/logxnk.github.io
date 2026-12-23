@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1798052507705"></script>
+<script src="sbweb.js?v=1798063588030"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3227,7 +3227,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"24/12/2026 02:01","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"24/12/2026 05:06","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -8412,7 +8412,7 @@ var GPUI = (function () {
   function vRule(box) {
     box.innerHTML = '<div class="gp-card"><h3>Quy tắc cảnh báo <span>trên trình = từ giờ xuất phát của đơn (ELSA) đến khi có ngày trả hàng</span></h3>' + tbl('<tr><th>Sự kiện</th><th>Điều kiện</th><th>Mức</th></tr>', RULES.map(function (r) { return '<tr><td><b>' + r[0] + '</b></td><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>'; }).join('')) + '</div>'
       + '<div class="gp-card"><h3>Kênh nhận cảnh báo</h3><div class="gp-ch3"><div><h4>Web <span class="pill p-grn">đang chạy</span></h4><div class="sm">Trang này tự làm mới 5 phút; hàng "Cần xử lý" ở tab Bản đồ điều hành.</div></div>'
-      + '<div><h4>Email nhóm Điều vận <span class="pill p-amb">chờ danh sách người nhận</span></h4><div class="sm">Bật khi phòng Điều vận chốt địa chỉ email nhận tin.</div></div>'
+      + '<div><h4>Email nhóm Điều vận <span class="pill p-amb">đang gửi thử</span></h4><div class="sm">Tối đa 1 email mỗi 30 phút, chỉ gồm cảnh báo mới hoặc từ vàng lên đỏ.</div></div>'
       + '<div><h4>Zalo <span class="pill p-gry">chờ đăng ký lại OA</span></h4><div class="sm">Khi công ty có Zalo OA: bot vào nhóm Điều vận, ZNS tới lái xe. Quy tắc giữ nguyên.</div></div></div></div>'
       + '<div class="gp-card"><h3>Dữ liệu</h3><p class="sm" style="padding:0 14px 6px">Vị trí xe lấy từ EUP 5 phút/lần. Mỗi đêm lưu toàn bộ điểm GPS hôm trước thành file CSV trên Google Drive (thư mục GPS, giữ 13 tháng) và tóm tắt ngày, các lần dừng, thời gian ở cửa khẩu/bãi lên Supabase. Vùng đã biết: bán kính 6 km quanh cửa khẩu, 3 km quanh bãi, 8–15 km quanh điểm trả.</p></div>';
   }
@@ -8468,7 +8468,7 @@ var GPUI = (function () {
     draw();
     if (!window.__gpTick) window.__gpTick = setInterval(function () { if (on() && !document.hidden) load(); }, 3e5);
   }
-  return { render: renderGps };
+  return { render: renderGps, trucks: build };   // trucks: also run on the server for the email alerts (GpsMail.gs)
 })();
 function renderGps(el, tabs, F) { GPUI.render(el, tabs, F); }
 </script>
