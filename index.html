@@ -2,10 +2,10 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1795492800000"></script>
+<script src="sbweb.js?v=1798050673800"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3227,7 +3227,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"24/11/2026 11:00","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"24/12/2026 01:31","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -6792,7 +6792,7 @@ var KDCalc = {
 
 /* ======================================================================== UI ======================================================================== */
 var KD_TABS = [['dash', 'Dashboard'], ['bc', 'BC tháng'], ['vc', 'BC KDVC'], ['bk', 'Bảng kê KH'], ['cnw', 'Thu nợ Weekly'], ['cnm', 'Tổng quan nợ'], ['cn', 'HĐ&TT'], ['loi', 'Nguyên tắc và lỗi']];
-var DV_TABS = [['dash', 'Dashboard'], ['bc', 'Báo cáo'], ['ngay', 'Điều vận Daily'], ['xe', 'Điều phối xe'], ['loi', 'Lỗi dữ liệu']];
+var DV_TABS = [['dash', 'Dashboard'], ['bc', 'Báo cáo'], ['ngay', 'Điều vận Daily'], ['xe', 'Điều phối xe'], ['gps', 'Theo dõi trình'], ['loi', 'Lỗi dữ liệu']];
 var KD_TAB_AS = { cnw: 'cn', cnm: 'cn' };   // split from tab cn (user 16/12/2026): same permission as tab cn
 var KD_NUMK = { year: 1, month: 1 };
 var KD_PERIOD_OPTS = null;
@@ -7735,6 +7735,7 @@ function renderDV(el) {
   var tabs = tabsFor('pkd/dv', DV_TABS);
   if (!tabs.length) { el.innerHTML = '<div class="err" role="alert">Chưa được cấp quyền xem tab nào của trang Điều vận.</div>'; return; }
   if (!tabs.some(function (x) { return x[0] === F.tab; })) F.tab = tabs[0][0];
+  if (F.tab === 'gps') { if (typeof renderGps === 'function') renderGps(el, tabs, F); else el.innerHTML = '<div class="err">Thiếu GpsUi.html.</div>'; return; }
   if (F.tab === 'xe') { if (typeof renderDx === 'function') renderDx(el, tabs, F); else el.innerHTML = '<div class="err">Thiếu DxUi.html.</div>'; return; }
   var dtSpec = { key: 'dt', label: 'Loại ngày', opts: [['xp', 'Xuất phát'], ['tra', 'Trả hàng'], ['tao', 'Tạo đơn']] };
   var ctySpec = { key: 'cty', label: 'Loại đơn', opts: [['all', 'Tất cả'], ['0', 'LOG'], ['1', 'CBT'], ['2', 'Khác']] }, yearSpec = { key: 'year', label: 'Năm', opts: ys };
@@ -8151,6 +8152,310 @@ function dxDetail(xe) {
     t.t.slice(-12).reverse().map(function (o) { return '<tr><td>' + esc(o.wo) + '</td><td>' + esc(o.pt) + '</td><td>' + esc(o.rt) + '</td><td class="n">' + dxD(o.dep.slice(0, 10)) + '</td><td class="n">' + dxD(o.un.slice(0, 10)) + '</td></tr>'; }).join('') + '</tbody></table></aside>';
   var x = document.getElementById('dxX'); x.onclick = function () { dxDetail(''); }; x.focus();
 }
+</script>
+<style>
+/* Điều vận › Theo dõi trình (GPS EUP, docs/50, mockup v3 duyệt 23/12/2026) */
+.gp{--pos:#2F8A5B;--neg:#C2453A;--warn:#D9952B;--orange:#E07B4C;--grey:#A6AFB8;--purple:#7A5AA6;--soft:rgba(46,110,142,.10);--l2:rgba(127,140,150,.14);font-size:13px;line-height:1.45}
+:root[data-theme="dark"] .gp{--pos:#4CC988;--neg:#FF7F79;--warn:#E8B90F;--purple:#C395F2;--soft:rgba(107,180,242,.16);--l2:rgba(160,170,180,.14)}
+.gp .sm{color:var(--sub);font-size:12px}.gp .num{text-align:right;font-variant-numeric:tabular-nums}
+.gpseg{display:inline-flex;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:2px}.gpseg button{border:0;background:none;color:var(--ink2,var(--ink));padding:3px 10px;border-radius:6px;font:inherit;cursor:pointer}
+.gpseg button.on{background:var(--soft);color:var(--pri);font-weight:700}.gp input.gpq{box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:5px 10px;font:inherit;width:200px}
+.gp-kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:10px 0 12px}
+.gp-kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;cursor:pointer;position:relative;overflow:hidden;text-align:left;font:inherit;color:var(--ink)}
+.gp-kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}.gp-kpi small{color:var(--sub);font-weight:600}.gp-kpi .v{font-size:26px;font-weight:700;color:var(--c);line-height:1.15}.gp-kpi .h{font-size:11px;color:var(--sub)}.gp-kpi.on{outline:2px solid var(--c)}
+.gp-grid{display:grid;grid-template-columns:1fr 380px;gap:12px}.gp-card{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
+.gp-card h3{margin:0;padding:9px 14px;font-size:13px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-wrap:wrap}.gp-card h3 span{margin-left:auto;color:var(--sub);font-weight:500;font-size:12px}
+.gp-map{height:calc(100vh - 330px);min-height:440px;border-radius:0 0 12px 12px;background:var(--l2)}
+.gp-lg{display:flex;gap:12px;padding:8px 14px;color:var(--sub);font-size:12px;border-top:1px solid var(--line);flex-wrap:wrap}.gp .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.gp-q{max-height:calc(100vh - 330px);min-height:440px;overflow:auto}.gp-qi{display:flex;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line);cursor:pointer}.gp-qi:hover{background:var(--l2)}
+.gp-sev{width:4px;border-radius:3px;flex:none}.gp-qi .t{font-weight:700}.gp-qi .m{color:var(--sub);font-size:12px}.gp-qi .r{margin-left:auto;text-align:right;white-space:nowrap}.gp-qi .r b{font-size:14px}
+.gp .pill{display:inline-block;border-radius:20px;padding:1px 8px;font-size:11px;font-weight:600;background:var(--l2);color:var(--ink);white-space:nowrap}
+.gp .p-red{background:rgba(194,69,58,.14);color:var(--neg)}.gp .p-amb{background:rgba(217,149,43,.16);color:#A86B0C}:root[data-theme="dark"] .gp .p-amb{color:var(--warn)}.gp .p-grn{background:rgba(47,138,91,.14);color:var(--pos)}
+.gp .p-gry{background:var(--l2);color:var(--sub)}.gp .p-blu{background:var(--soft);color:var(--pri)}.gp .p-pur{background:rgba(122,90,166,.14);color:var(--purple)}
+.gp table.gt{border-collapse:collapse;width:100%}.gp table.gt th{background:var(--card);color:var(--sub);font-size:11px;text-transform:uppercase;letter-spacing:.02em;text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.gp table.gt td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:middle}.gp table.gt tr:hover td{background:var(--l2)}.gp table.gt th.num,.gp table.gt td.num{text-align:right}
+.gp .tw{overflow:auto}.gp .dbar{height:8px;border-radius:4px;background:var(--l2);width:100px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:6px}.gp .dbar i{display:block;height:100%}
+.gp .xe{font-weight:700;color:var(--pri);cursor:pointer;border:0;background:none;padding:0;font:inherit}.gp tr.grp td{background:var(--l2)!important;font-weight:700;font-size:12px}
+.gp-route{position:relative;height:30px;margin:4px 0 0;width:300px}.gp-route .ln{position:absolute;left:8px;right:8px;top:12px;height:4px;background:var(--line);border-radius:2px}
+.gp-route .done{position:absolute;left:8px;top:12px;height:4px;background:var(--pri);border-radius:2px}.gp-route .nd{position:absolute;top:7px;width:14px;height:14px;border-radius:50%;background:var(--card);border:3px solid var(--line);transform:translateX(-7px)}
+.gp-route .nd.ok{border-color:var(--pri);background:var(--pri)}.gp-route .lb{position:absolute;top:22px;font-size:10px;color:var(--sub);transform:translateX(-50%);white-space:nowrap}.gp-route .tk{position:absolute;top:3px;font-size:15px;transform:translateX(-50%)}
+.gp-sub2{display:grid;grid-template-columns:300px 1fr;gap:12px}.gp-map2{height:420px}
+.gp-tl{display:flex;height:22px;border-radius:5px;overflow:hidden;margin:6px 14px 2px;border:1px solid var(--line)}.gp-tl i{display:block;height:100%}.gp-tla{display:flex;justify-content:space-between;color:var(--sub);font-size:10px;margin:0 14px 10px}
+.gp-st{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 14px}.gp-st div{background:var(--l2);border-radius:9px;padding:8px 10px}.gp-st b{display:block;font-size:18px}
+.gp-list{max-height:640px;overflow:auto}.gp-list>div{padding:7px 14px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:8px;align-items:center}.gp-list>div.on{background:var(--soft)}.gp-list>div:hover{background:var(--l2)}.gp-list>div.hd{background:var(--l2);font-weight:700;cursor:default;font-size:12px}
+.gp-nm{display:grid;grid-template-columns:240px 1fr;gap:12px}.gp-seg3{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:12px 14px 4px;font-size:11px;color:#fff;font-weight:600}.gp-seg3 div{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+.gp-strip{position:relative;height:56px;margin:6px 14px 22px;border-bottom:1px solid var(--line)}.gp-strip i{position:absolute;bottom:6px;width:9px;height:9px;border-radius:50%;transform:translateX(-4px);opacity:.75}.gp-strip b{position:absolute;bottom:-16px;font-size:10px;color:var(--sub);font-weight:400;transform:translateX(-50%)}
+.gp-strip .lim{position:absolute;bottom:0;top:0;border-left:2px dashed var(--neg)}.gp-strip .lim span{position:absolute;top:-2px;left:4px;font-size:10px;color:var(--neg);white-space:nowrap}
+.gp-mx td,.gp-mx th{text-align:center!important}.gp-mx td:first-child,.gp-mx th:first-child{text-align:left!important}.gp-mx td.c{cursor:pointer}.gp-mx td.c:hover{background:var(--soft)}.gp-mx td.sel{background:var(--soft);outline:2px solid var(--pri)}.gp-mx .n{font-size:15px;font-weight:700}.gp-mx .a{margin-left:4px}
+.gp .note{margin:10px 14px;padding:9px 12px;border-radius:9px;background:rgba(217,149,43,.12);border:1px solid rgba(217,149,43,.35);font-size:12px}
+.gp .mk{border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}.gp .leaflet-container{font:12px/1.4 inherit;isolation:isolate;z-index:0}
+.gp-ch3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px 14px}.gp-ch3>div{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.gp-ch3 h4{margin:0 0 4px}
+@media(max-width:1100px){.gp-kpis{grid-template-columns:repeat(3,1fr)}.gp-grid,.gp-sub2,.gp-nm,.gp-ch3{grid-template-columns:1fr}.gp-map,.gp-q{height:420px;min-height:0}}
+</style>
+<script>
+/* Theo dõi trình: pack 'gps' (Gps.gs, every 5 minutes) + pack 'dx' (ELSA orders). Alerts only while the truck is on trip (user 23/12/2026). */
+var GPUI = (function () {
+  var H = 36e5, NOW = Date.now(), PT0 = Date.now(), M = null, NORM = {}, ZONES = [], PT = {}, NSC = {}, map = null, layer = null, map2 = null, lay2 = null, LEAF = null, NSEL = null, CUR = null;
+  var ST = { NHAN: ['Chờ xuất phát', 'p-gry'], DI: ['Đang đi', 'p-blu'], TRA: ['Đã trả, chờ hàng về', 'p-gry'], VE: ['Đang về có hàng', 'p-grn'], SAN: ['Hết trình / sẵn sàng', 'p-gry'] };
+  var DIR = { DL: ['Đi Lào', 'p-blu'], DC: ['Đi CPC', 'p-pur'], VL: ['Về Lào', 'p-grn'], VC: ['Về CPC', 'p-amb'], K: ['Nội địa / khác', 'p-gry'] }, DORD = ['DL', 'DC', 'VL', 'VC', 'K'];
+  var CS = { 0: 'Đang chạy', 2: 'Dừng tắt máy', 5: 'Mất tín hiệu', 10: 'Dừng nổ máy' };
+  var VIEWS = [['map', 'Bản đồ điều hành'], ['stop', 'Dừng đỗ lâu'], ['eta', 'Đơn đang chạy · ETA'], ['car', 'Chi tiết xe'], ['norm', 'Định mức tuyến'], ['rule', 'Quy tắc cảnh báo']];
+  var CKH = { CLO: [7, 21], LBA: [7, 21], CTR: [7, 21], MCA: [7, 21], TLU: [7, 21], HNG: [7, 21], BHI: [7, 21], MBA: [7, 21] };
+  var LAO = { VTI: 1, MDH: 1, SVA: 1, TKH: 1, TBE: 1, VTH: 1 }, KH = { PVO: 1, BVE: 1, PNH: 1 };
+  function e(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function pl(v) { return String(v || '').replace(/[\s.\-]/g, '').toUpperCase(); }
+  function dirOf(g) { return { L: 'DL', C: 'DC', VL: 'VL', VC: 'VC' }[g] || 'K'; }
+  function grpOf(t) { return t.nx === 'LOG' || t.nx === 'NF' ? t.nx : 'XN'; }
+  function km(a, b, c, d) { var r = Math.PI / 180, x = Math.sin((c - a) * r / 2), y = Math.sin((d - b) * r / 2), h = x * x + Math.cos(a * r) * Math.cos(c * r) * y * y; return 12742 * Math.asin(Math.sqrt(h)); }
+  function zoneOf(lat, lng) { for (var i = 0; i < ZONES.length; i++) if (km(lat, lng, ZONES[i][2], ZONES[i][3]) < ZONES[i][5]) return [ZONES[i][1], ZONES[i][2], ZONES[i][3], ZONES[i][4]]; return null; }
+  function t2ms(s) { return s ? new Date(String(s).replace(' ', 'T').slice(0, 16) + ':00+07:00').getTime() : 0; }
+  function hh(h) { return h >= 24 ? Math.floor(h / 24) + 'n ' + Math.round(h % 24) + 'g' : h >= 1 ? Math.floor(h) + 'g' + String(Math.round(h % 1 * 60)).padStart(2, '0') : Math.round(h * 60) + 'p'; }
+  function fdt(ms) { var d = new Date(ms + 7 * H); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ' ' + d.getUTCDate() + '/' + (d.getUTCMonth() + 1); }
+  function trip(t) { return !!t.dep && !t.un && (t.st === 'DI' || t.st === 'VE'); }
+  function rtDir(k) { var c = k.split('-'); return KH[c[2]] ? 'DC' : KH[c[0]] ? 'VC' : LAO[c[2]] ? 'DL' : LAO[c[0]] ? 'VL' : 'K'; }
+  function qtl(a, f) { a = a.slice().sort(function (x, y) { return x - y; }); return a.length ? a[Math.min(a.length - 1, Math.floor(a.length * f))] : 0; }
+  function up(x) { return Math.ceil(x * 2) / 2; }
+  // Route norm: medians of normal trips (P10–P90 of the total), deadline = P80 total rounded up to 0.5 h.
+  function NS(rt) {
+    if (rt in NSC) return NSC[rt]; var L = NORM[rt]; if (!L || L.length < 3) return NSC[rt] = null;
+    var T = L.map(function (x) { return x[10]; }), lo = qtl(T, .1), hi = qtl(T, .9), N = L.filter(function (x) { return L.length < 8 || (x[10] >= lo && x[10] <= hi); });
+    var m = function (i, f) { return qtl(N.map(function (x) { return x[i]; }), f); };
+    return NSC[rt] = { h1: m(3, .5), h2: m(6, .5), h3: m(7, .5), lim: up(m(10, .8)) };
+  }
+
+  /** Trucks = ELSA board trucks (dx) that have an EUP GPS fix; each gets zone, alert level, ETA. */
+  function build(gp, dx) {
+    NOW = Date.now(); PT0 = gp.t || NOW; NORM = gp.norm || {}; ZONES = gp.zones || []; PT = gp.pt || {}; NSC = {};
+    var G = {}; (gp.cars || []).forEach(function (c) { G[c.xe] = c; });
+    var B = DXCalc.build(dx, dxToday()), out = [], lag = Math.min(.5, Math.max(0, (NOW - (gp.t || NOW)) / H));
+    B.X.concat(B.H).forEach(function (b) {
+      var g = G[pl(b.xe)]; if (!g) return;
+      var o = b.t.filter(function (x) { return x.wo === b.cur; })[0] || b.t[b.t.length - 1] || {};
+      var t = { xe: b.xe, nx: b.nx, drv: b.drv || g.drv, st: b.st, ln: b.ln, wo: o.wo || '', rt: o.rt || '', kh: o.kh || '', it: o.it || '', g: o.g || '', dep: o.dep || '', ck: o.ck || '', un: o.un || '',
+        lat: g.lat, lng: g.lng, cs: g.cs, spd: g.spd, addr: g.addr || '', gps: g.gps, cur: g.cur ? g.cur + lag : 0, km: g.km, tr: g.tr || [], stops: g.stops || [], tl: g.tl || '' };
+      out.push(t);
+    });
+    out.forEach(calc);
+    return out;
+  }
+  function calc(t) {
+    t.z = t.lat ? zoneOf(t.lat, t.lng) : null; var pe = PT[(t.rt || '').split('-').pop()];
+    if (!t.z && t.lat && pe && km(t.lat, t.lng, pe[0], pe[1]) < 15) t.z = ['Điểm trả ' + t.rt.split('-').pop(), pe[0], pe[1], 'TRA'];
+    t.age = t.gps ? Math.max(0, (PT0 - t2ms(t.gps)) / H) : 99; t.lv = 0; t.why = ''; t.kind = ''; t.dir = dirOf(t.g); t.grp = grpOf(t);
+    if (trip(t)) {
+      if (t.cs === 5 || t.age > 2) { t.kind = 'LOST'; t.lv = t.age >= 6 ? 2 : t.age >= 2 ? 1 : 0; t.why = 'Mất tín hiệu' + (t.age > .2 ? ' ' + hh(t.age) : ''); }
+      else if (t.cs === 10) { t.kind = 'IDLE'; t.lv = t.cur >= 2 ? 2 : t.cur >= .75 ? 1 : 0; t.why = 'Dừng nổ máy ' + hh(t.cur); }
+      else if (t.cs === 2 && t.z && t.z[3] === 'CK') { t.kind = 'CK'; t.lv = t.cur >= 24 ? 2 : t.cur >= 12 ? 1 : 0; t.why = 'Chờ ' + t.z[0] + ' ' + hh(t.cur); }
+      else if (t.cs === 2 && t.z) { t.kind = 'KPT0N'; t.why = 'Tại ' + t.z[0]; }
+      else if (t.cs === 2) { t.kind = 'ROAD'; t.lv = t.cur >= 6 ? 2 : t.cur >= 3 ? 1 : 0; t.why = 'Dừng trên đường ' + hh(t.cur); }
+    }
+    t.slv = t.lv;
+    var p = (t.rt || '').split('-').map(function (c) { return PT[c]; });
+    if ((t.st === 'DI' || t.st === 'VE') && t.lat && p.length >= 2 && p[p.length - 1]) {
+      var end = p[p.length - 1], mid = p.length > 2 ? p[1] : null, crossed = !!t.ck || !!(mid && km(t.lat, t.lng, end[0], end[1]) < km(mid[0], mid[1], end[0], end[1]) - 20);
+      var rem = (mid && !crossed ? km(t.lat, t.lng, mid[0], mid[1]) + km(mid[0], mid[1], end[0], end[1]) : km(t.lat, t.lng, end[0], end[1])) * 1.3;
+      var v = Math.max(12, Math.min(30, (t.km || 0) / 24)), eta = PT0 + (rem / v + (mid && !crossed ? 6 : 0)) * H, ns = NS(t.rt);
+      if (ns && mid) {
+        var d1 = km(p[0] ? p[0][0] : t.lat, p[0] ? p[0][1] : t.lng, mid[0], mid[1]) * 1.3 || 1, d3 = km(mid[0], mid[1], end[0], end[1]) * 1.3 || 1;
+        var left = crossed ? Math.min(1, rem / d3) * ns.h3 : Math.min(1, km(t.lat, t.lng, mid[0], mid[1]) * 1.3 / d1) * ns.h1 + ns.h2 + ns.h3, ckAt = new Date(PT0 + 7 * H + (left - ns.h2 - ns.h3) * H).getUTCHours();
+        if (!crossed && (ckAt >= 21 || ckAt < 7)) left += (ckAt >= 21 ? 31 - ckAt : 7 - ckAt);
+        eta = PT0 + left * H;
+      }
+      var dep = t2ms(t.dep), lim = dep ? dep + (ns ? ns.lim : (t.ln === 'C' ? 4 : 3) * 24) * H : 0;
+      var tot = (p[0] && mid ? km(p[0][0], p[0][1], mid[0], mid[1]) + km(mid[0], mid[1], end[0], end[1]) : km((p[0] || end)[0], (p[0] || end)[1], end[0], end[1])) * 1.3;
+      t.eta = { nrm: !!ns, rem: rem, at: eta, lim: lim, late: lim ? (eta - lim) / H : 0, crossed: crossed, pct: rem < 20 ? 1 : p[0] ? Math.max(0, Math.min(1, 1 - rem / Math.max(tot, rem))) : crossed ? .66 : .33, here: rem < 20 };
+      if (!t.eta.here && t.st === 'DI') t.tr.some(function (q) { if (km(q[0], q[1], end[0], end[1]) < 15) { t.eta.here = 1; t.eta.passed = q[3]; return true; } });
+      if (t.eta.here) { t.eta.late = 0; t.eta.pct = 1; }
+      if (t.eta.late > 2 && trip(t)) { var l2 = t.eta.late > 6 ? 2 : 1; if (l2 > t.lv) { t.lv = l2; t.kind = t.kind || 'LATE'; } t.why = (t.why && t.slv ? t.why + ' · ' : '') + 'Dự kiến trễ ' + hh(t.eta.late); }
+    }
+  }
+
+  var F = null;
+  function rows() { var q = String(F.gpQ || '').toLowerCase(); return M.filter(function (t) { return (!F.gpNx || t.grp === F.gpNx) && (!F.gpDir || t.dir === F.gpDir) && (!F.gpTrip || trip(t)) && (!q || (t.xe + ' ' + t.drv + ' ' + t.wo + ' ' + t.kh).toLowerCase().indexOf(q) >= 0); }); }
+  function color(t) { return !trip(t) ? '#C9D1D8' : t.cs === 5 || t.age > 2 ? '#A6AFB8' : t.lv === 2 ? '#C2453A' : t.lv === 1 ? '#D9952B' : t.cs === 0 ? '#2F8A5B' : '#2E6E8E'; }
+  var KP = [['run', 'Đang chạy', '#2F8A5B', function (t) { return trip(t) && t.cs === 0 && t.age <= 2; }, 'xe trên trình, tốc độ > 3'],
+    ['stop', 'Dừng lâu', '#C2453A', function (t) { return (t.kind === 'ROAD' || t.kind === 'CK') && t.lv; }, 'trên đường ≥ 3 giờ / cửa khẩu ≥ 12 giờ'],
+    ['idle', 'Nổ máy lâu', '#E07B4C', function (t) { return t.kind === 'IDLE' && t.lv; }, '≥ 45 phút'],
+    ['lost', 'Mất tín hiệu', '#6B7680', function (t) { return t.kind === 'LOST' && t.lv; }, '≥ 2 giờ, xe trên trình'],
+    ['late', 'Dự kiến trễ', '#7A5AA6', function (t) { return t.eta && t.eta.late > 2 && trip(t); }, 'ETA sau hạn định mức > 2 giờ'],
+    ['trip', 'Trên trình', '#2E6E8E', function (t) { return trip(t); }, 'đã xuất phát, chưa trả hàng']];
+  function grpRows(R, cols, fn) {
+    var o = ''; DORD.forEach(function (d) { var X = R.filter(function (t) { return t.dir === d; }); if (!X.length) return;
+      o += '<tr class="grp"><td colspan="' + cols + '">' + DIR[d][0] + ' · ' + X.length + ' xe' + ['LOG', 'NF', 'XN'].map(function (g) { var n = X.filter(function (t) { return t.grp === g; }).length; return n ? ' · ' + (g === 'XN' ? 'xe ngoài' : g) + ' ' + n : ''; }).join('') + '</td></tr>' + X.map(fn).join(''); });
+    return o || '<tr><td colspan="' + cols + '" class="sm">Không có xe</td></tr>';
+  }
+  function tbl(head, body) { return '<div class="tw"><table class="gt">' + head + body + '</table></div>'; }
+  function xeB(t) { return '<button class="xe" data-gx="' + e(t.xe) + '">' + e(t.xe) + '</button>'; }
+
+  /* ---------- Leaflet (cdnjs, loaded once) ---------- */
+  function leaflet(cb) {
+    if (window.L && window.L.map) return cb();
+    if (LEAF) { LEAF.push(cb); return; } LEAF = [cb];
+    var css = document.createElement('link'); css.rel = 'stylesheet'; css.crossOrigin = 'anonymous'; css.integrity = 'sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw=='; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
+    var s = document.createElement('script'); s.crossOrigin = 'anonymous'; s.integrity = 'sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g=='; s.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+    s.onload = function () { var q = LEAF; LEAF = null; q.forEach(function (f) { f(); }); };
+    s.onerror = function () { LEAF = null; var m = document.getElementById('gpMap'); if (m) m.innerHTML = '<div class="err" style="margin:14px">Không tải được thư viện bản đồ.</div>'; };
+    document.head.appendChild(s);
+  }
+  function tiles(m) { L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 18 }).addTo(m); }
+
+  /* ---------- views ---------- */
+  function vMap(box) {
+    var R = rows(), f = KP.filter(function (k) { return k[0] === F.gpK; })[0];
+    var kp = '<div class="gp-kpis">' + KP.map(function (k) { var n = R.filter(k[3]).length; return '<button class="gp-kpi' + (F.gpK === k[0] ? ' on' : '') + '" data-gk="' + k[0] + '" style="--c:' + k[2] + '"><small>' + k[1] + '</small><div class="v">' + n + '</div><div class="h">' + k[4] + '</div></button>'; }).join('') + '</div>';
+    if (f) R = R.filter(f[3]);
+    var Q = rows().filter(function (t) { return t.lv; }).sort(function (a, b) { return b.lv - a.lv || b.cur - a.cur; });
+    box.innerHTML = kp + '<div class="gp-card"><h3>Theo dõi trình theo hướng × nhà xe <span>số xe trên trình · <b style="color:var(--neg)">đỏ</b> / <b style="color:var(--warn)">vàng</b> · bấm ô để lọc</span></h3>' + mx() + '</div>'
+      + '<div class="gp-grid"><div class="gp-card"><h3>Vị trí xe <span>' + R.length + ' xe</span></h3><div class="gp-map" id="gpMap"></div><div class="gp-lg"><span><i class="dot" style="background:#2F8A5B"></i>Đang chạy</span><span><i class="dot" style="background:#2E6E8E"></i>Dừng trong ngưỡng / tại điểm đã biết</span><span><i class="dot" style="background:#D9952B"></i>Vàng</span><span><i class="dot" style="background:#C2453A"></i>Đỏ</span><span><i class="dot" style="background:#A6AFB8"></i>Mất tín hiệu</span><span><i class="dot" style="background:#C9D1D8;border:1px dashed #8A96A1"></i>Ngoài trình (không cảnh báo)</span><span>◯ vùng cửa khẩu / bãi / điểm trả</span></div></div>'
+      + '<div class="gp-card"><h3>Cần xử lý <span>' + Q.filter(function (t) { return t.lv === 2; }).length + ' đỏ · ' + Q.filter(function (t) { return t.lv === 1; }).length + ' vàng</span></h3><div class="gp-q">' + (Q.map(function (t) {
+        return '<div class="gp-qi" data-gx="' + e(t.xe) + '"><div class="gp-sev" style="background:' + color(t) + '"></div><div><div class="t">' + e(t.xe) + ' <span class="pill">' + e(t.nx) + '</span> <span class="pill ' + ST[t.st][1] + '">' + ST[t.st][0] + '</span></div><div class="m">' + [t.drv, t.rt, t.kh].filter(Boolean).map(e).join(' · ') + '</div><div class="m">📍 ' + e(t.addr.slice(0, 60)) + '</div></div><div class="r"><b style="color:' + color(t) + '">' + e(t.why.split(' · ')[0]) + '</b><div class="m">' + (t.why.indexOf(' · ') > 0 ? e(t.why.split(' · ')[1]) : '') + '</div></div></div>'; }).join('') || '<div class="gp-qi">Không có cảnh báo</div>') + '</div></div></div>';
+    leaflet(function () {
+      var el = document.getElementById('gpMap'); if (!el) return;
+      if (map && map.getContainer() !== el) { map.remove(); map = null; }
+      if (!map) { map = L.map(el, { zoomControl: true }).setView([18.8, 105.3], 6); tiles(map);
+        ZONES.forEach(function (z) { L.circle([z[2], z[3]], { radius: z[5] * 1000, color: z[4] === 'CK' ? '#7A5AA6' : z[4] === 'BAI' ? '#2E6E8E' : '#2F9E7A', weight: 1, fillOpacity: .06, dashArray: '4 3' }).bindTooltip(z[1]).addTo(map); }); }
+      if (layer) layer.remove(); layer = L.layerGroup().addTo(map);
+      R.forEach(function (t) { if (!t.lat) return; var c = color(t), s = t.lv ? 16 : 12;
+        L.marker([t.lat, t.lng], { icon: L.divIcon({ className: '', html: '<div class="mk" style="width:' + s + 'px;height:' + s + 'px;background:' + c + '"></div>', iconSize: [s, s], iconAnchor: [s / 2, s / 2] }), zIndexOffset: t.lv * 1000 })
+          .bindTooltip('<b>' + e(t.xe) + '</b> · ' + e(t.nx) + ' · ' + e(t.drv) + '<br>' + ST[t.st][0] + ' · ' + e(t.rt) + '<br>' + CS[t.cs] + (t.cs ? ' ' + hh(t.cur) : ' ' + Math.round(t.spd) + ' km/h') + '<br><span style="color:#66737F">' + e(t.addr) + '</span>' + (t.why ? '<br><b style="color:' + c + '">' + e(t.why) + '</b>' : ''))
+          .on('click', function () { openCar(t.xe); }).addTo(layer); });
+      setTimeout(function () { map.invalidateSize(); }, 30);
+    });
+  }
+  function mx() {
+    var q = String(F.gpQ || '').toLowerCase(), A = M.filter(function (t) { return trip(t) && (!q || (t.xe + ' ' + t.drv + ' ' + t.wo + ' ' + t.kh).toLowerCase().indexOf(q) >= 0); }), G = [['LOG', 'LOG'], ['NF', 'NF'], ['XN', 'Xe ngoài'], ['', 'Cộng']];
+    var cell = function (d, g) { var X = A.filter(function (t) { return (!d || t.dir === d) && (!g || t.grp === g); }), r = X.filter(function (t) { return t.lv === 2; }).length, y = X.filter(function (t) { return t.lv === 1; }).length;
+      return '<td class="c' + (F.gpDir === d && F.gpNx === g && (d || g) ? ' sel' : '') + '" data-md="' + d + '" data-mg="' + g + '"><span class="n">' + (X.length || '·') + '</span>' + (r ? '<span class="a pill p-red">' + r + '</span>' : '') + (y ? '<span class="a pill p-amb">' + y + '</span>' : '') + '</td>'; };
+    var out = M.filter(function (t) { return !trip(t); }).length, xn = M.filter(function (t) { return t.grp === 'XN'; }), xnT = xn.filter(trip).length;
+    return '<table class="gt gp-mx"><tr><th>Hướng</th>' + G.map(function (g) { return '<th>' + g[1] + '</th>'; }).join('') + '</tr>' + ['DL', 'DC', 'VL', 'VC', ''].map(function (d) { return '<tr' + (d ? '' : ' style="font-weight:700"') + '><td>' + (d ? '<span class="pill ' + DIR[d][1] + '">' + DIR[d][0] + '</span>' : 'Cộng trên trình') + '</td>' + G.map(function (g) { return cell(d, g[0]); }).join('') + '</tr>'; }).join('')
+      + '<tr><td class="sm" colspan="5" style="text-align:left!important">Ngoài trình (không cảnh báo): ' + out + ' xe · xe ngoài có GPS EUP: ' + xn.length + ' xe, ' + xnT + ' xe đang trên trình. Nhà xe chưa gắn GPS EUP thì chưa theo dõi được.</td></tr></table>';
+  }
+  function vStop(box) {
+    var R = rows().filter(function (t) { return trip(t) && t.cs !== 0; }).sort(function (a, b) { return b.slv - a.slv || b.cur - a.cur; });
+    box.innerHTML = '<div class="gp-card"><h3>Xe đang dừng – chỉ xe trên trình <span>dừng trên đường ≥ 3 giờ vàng, ≥ 6 giờ đỏ, mọi giờ trong ngày · nổ máy ≥ 45 phút · cửa khẩu ≥ 12 / 24 giờ</span></h3>' + tbl('<tr><th>Mức</th><th>Xe</th><th>Lái xe</th><th>Chuyến</th><th>Đơn · tuyến · KH</th><th>Máy</th><th class="num">Dừng từ</th><th>Thời gian dừng</th><th>Loại điểm</th><th>Vị trí hiện tại</th></tr>', grpRows(R, 10, function (t) {
+      var c = t.kind === 'LOST' ? '#A6AFB8' : t.slv === 2 ? '#C2453A' : t.slv ? '#D9952B' : '#2E6E8E', w = Math.min(100, t.cur / 8 * 100), zk = t.kind === 'LOST' ? '<span class="pill p-gry">Mất tín hiệu ' + hh(t.age) + '</span>' : t.z ? '<span class="pill ' + (t.z[3] === 'CK' ? 'p-pur' : 'p-grn') + '">' + e(t.z[0]) + '</span>' : '<span class="pill p-amb">Trên đường</span>';
+      return '<tr><td><span class="pill ' + (t.slv === 2 ? 'p-red' : t.slv ? 'p-amb' : 'p-grn') + '">' + (t.slv === 2 ? 'Đỏ' : t.slv ? 'Vàng' : 'Trong ngưỡng') + '</span></td><td>' + xeB(t) + ' <span class="sm">' + e(t.nx) + (t.grp === 'XN' ? ' (xe ngoài)' : '') + '</span></td><td>' + e(t.drv) + '</td><td><span class="pill ' + ST[t.st][1] + '">' + ST[t.st][0] + '</span></td><td>' + e(t.wo) + '<div class="sm">' + e(t.rt) + ' · ' + e(t.kh) + ' · ' + e(t.it) + '</div></td><td>' + (t.cs === 10 ? '<span class="pill p-red">Nổ máy</span>' : t.cs === 2 ? 'Tắt máy' : '–') + '</td><td class="num">' + (t.cur ? fdt(PT0 - t.cur * H) : '') + '</td><td><span class="dbar"><i style="width:' + w + '%;background:' + c + '"></i></span><b style="color:' + c + '">' + (t.cur ? hh(t.cur) : '') + '</b></td><td>' + zk + '</td><td class="sm">' + e(t.addr) + '</td></tr>'; })) + '</div>';
+  }
+  function routeBar(t) {
+    var p = t.rt.split('-'), q = t.eta, n = p.length, x = function (i) { return 8 + i / (n - 1) * 284; };
+    return '<div class="gp-route"><div class="ln"></div><div class="done" style="width:' + (q ? q.pct * 284 : 0) + 'px"></div>' + p.map(function (c, i) { var ok = i === 0 ? !!t.dep : i === n - 1 ? !!t.un : (q && q.crossed); return '<div class="nd' + (ok ? ' ok' : '') + '" style="left:' + x(i) + 'px"></div><div class="lb" style="left:' + x(i) + 'px">' + e(c) + '</div>'; }).join('') + (q ? '<div class="tk" style="left:' + (8 + q.pct * 284) + 'px">🚚</div>' : '') + '</div>';
+  }
+  function vEta(box) {
+    var R = rows().filter(function (t) { return trip(t) && t.eta; }).sort(function (a, b) { return b.eta.late - a.eta.late; });
+    box.innerHTML = '<div class="gp-card"><h3>Chuyến trên trình · dự kiến đến điểm trả <span>Hạn = giờ xuất phát + định mức tổng trình của tuyến; tuyến chưa có định mức: Lào 3 ngày, CPC 4 ngày</span></h3>' + tbl('<tr><th>Xe</th><th>Chuyến</th><th>Đơn · KH · hàng</th><th>Tiến độ tuyến</th><th class="num">Xuất phát</th><th class="num">Km còn</th><th class="num">ETA điểm trả</th><th class="num">Hạn</th><th>So với hạn</th><th>GPS</th></tr>', grpRows(R, 10, function (t) {
+      var q = t.eta, l = q.late, cl = !q.lim ? '' : l > 6 ? 'p-red' : l > 2 ? 'p-amb' : 'p-grn';
+      return '<tr><td>' + xeB(t) + '<div class="sm">' + [t.nx, t.drv].filter(Boolean).map(e).join(' · ') + '</div></td><td><span class="pill ' + ST[t.st][1] + '">' + ST[t.st][0] + '</span></td><td>' + e(t.wo) + '<div class="sm">' + e(t.kh) + ' · ' + e(t.it) + '</div></td><td>' + routeBar(t) + '</td><td class="num">' + (t.dep ? fdt(t2ms(t.dep)) : '') + '</td><td class="num">' + Math.round(q.rem) + '</td><td class="num">' + (q.here ? '<b>Đã tới</b>' : '<b>' + fdt(q.at) + '</b><div class="sm">còn ' + hh((q.at - PT0) / H) + '</div>') + '</td><td class="num">' + (q.lim ? fdt(q.lim) + '<div class="sm">' + (q.nrm ? 'định mức tuyến' : 'mặc định ' + (t.ln === 'C' ? 4 : 3) + ' ngày') + '</div>' : '–') + '</td><td>'
+        + (q.here ? (q.passed && q.rem > 20 ? '<span class="pill p-amb">GPS: đã tới điểm trả (' + e(q.passed) + ')</span><div class="sm">ELSA chưa ghi ngày trả</div>' : '<span class="pill p-grn">Đã tới điểm trả (GPS)</span><div class="sm">chờ ELSA ghi ngày trả</div>') : q.lim ? '<span class="pill ' + cl + '">' + (l > 0 ? 'Trễ ' + hh(l) : 'Sớm ' + hh(-l)) + '</span>' : '<span class="sm">chưa có hạn</span>')
+        + '</td><td class="sm">' + (t.cs === 0 ? '🟢 ' + Math.round(t.spd) + ' km/h' : CS[t.cs] + (t.cs === 5 ? (t.age > .2 ? ' ' + hh(t.age) : '') : ' ' + hh(t.cur))) + '<div>' + e(t.addr.slice(0, 40)) + '</div></td></tr>'; })) + '</div>';
+  }
+  function openCar(x) { CUR = x; F.gpV = 'car'; store('dv_F', F); draw(); }
+  function vCar(box) {
+    var R = rows().filter(function (t) { return t.tr.length; }); if (!CUR || !R.some(function (t) { return t.xe === CUR; })) CUR = (R.filter(function (t) { return t.lv; })[0] || R[0] || {}).xe;
+    var t = M.filter(function (v) { return v.xe === CUR; })[0];
+    var list = '<div class="gp-card"><h3>Chọn xe <span>' + R.length + ' xe</span></h3><div class="gp-list">' + R.map(function (v) { return '<div class="' + (v.xe === CUR ? 'on' : '') + '" data-gx="' + e(v.xe) + '"><i class="dot" style="background:' + color(v) + '"></i><b>' + e(v.xe) + '</b><span class="sm">' + e(v.nx) + ' · ' + (trip(v) ? DIR[v.dir][0] : 'ngoài trình') + '</span><span class="sm" style="margin-left:auto">' + v.km + ' km</span></div>'; }).join('') + '</div></div>';
+    if (!t) { box.innerHTML = '<div class="gp-sub2">' + list + '<div class="gp-card"><h3>Hành trình 24 giờ</h3><p class="sm" style="padding:14px">Không có xe.</p></div></div>'; return; }
+    var n = function (c) { return t.tl.split(c).length - 1; }, run = n('r'), stop = n('s'), idle = n('i'), lab = [0, 4, 8, 12, 16, 20, 24].map(function (h) { var d = new Date(NOW - (24 - h) * H + 7 * H); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + (h === 0 ? ' hôm qua' : h === 24 ? ' nay' : ''); });
+    box.innerHTML = '<div class="gp-sub2">' + list + '<div class="gp-card"><h3>' + e(t.xe) + ' · ' + e(t.drv) + ' · <span class="pill ' + ST[t.st][1] + '" style="margin:0">' + ST[t.st][0] + '</span><span>' + e(t.wo) + ' · ' + e(t.rt) + '</span></h3>'
+      + '<div class="gp-st"><div><span class="sm">Km 24 giờ</span><b>' + t.km + '</b></div><div><span class="sm">Giờ chạy</span><b>' + hh(run / 6) + '</b></div><div><span class="sm">Giờ dừng tắt máy</span><b>' + hh(stop / 6) + '</b></div><div><span class="sm">Giờ nổ máy khi dừng</span><b style="color:' + (idle / 6 > 2 ? 'var(--neg)' : 'inherit') + '">' + hh(idle / 6) + '</b></div></div>'
+      + '<div class="gp-tl">' + t.tl.split('').map(function (c, i) { return '<i style="width:' + (100 / 144) + '%;background:' + { r: '#2F8A5B', s: '#2E6E8E', i: '#E07B4C', n: 'var(--l2)' }[c] + '" title="' + { r: 'Chạy', s: 'Dừng tắt máy', i: 'Dừng nổ máy', n: 'Không có dữ liệu' }[c] + '"></i>'; }).join('') + '</div><div class="gp-tla">' + lab.map(function (s) { return '<span>' + s + '</span>'; }).join('') + '</div>'
+      + '<div class="gp-map2" id="gpMap2"></div>' + tbl('<tr><th>Bắt đầu dừng</th><th class="num">Thời gian</th><th>Máy</th><th>Loại điểm</th><th>Địa chỉ</th></tr>', t.stops.slice().reverse().map(function (s) { var z = zoneOf(s[4], s[5]); return '<tr><td>' + e(s[0]) + '</td><td class="num"><b>' + hh(s[1]) + '</b></td><td>' + (s[2] === 10 ? '<span class="pill p-red">Nổ máy</span>' : 'Tắt máy') + '</td><td>' + (z ? '<span class="pill ' + (z[3] === 'CK' ? 'p-pur' : 'p-grn') + '">' + e(z[0]) + '</span>' : '<span class="pill p-amb">Trên đường</span>') + '</td><td class="sm">' + e(s[3]) + '</td></tr>'; }).join('') || '<tr><td colspan="5" class="sm">Chưa có lần dừng ≥ 15 phút</td></tr>') + '</div></div>';
+    leaflet(function () {
+      var el = document.getElementById('gpMap2'); if (!el) return;
+      if (map2 && map2.getContainer() !== el) { map2.remove(); map2 = null; }
+      if (!map2) { map2 = L.map(el); tiles(map2); }
+      setTimeout(function () { map2.invalidateSize(); if (lay2) lay2.remove(); lay2 = L.layerGroup().addTo(map2);
+        var C = { 0: '#2F8A5B', 2: '#2E6E8E', 10: '#E07B4C', 5: '#A6AFB8' }, ll = t.tr.map(function (p) { return [p[0], p[1]]; }).concat([[t.lat, t.lng]]);
+        for (var i = 1; i < t.tr.length; i++) L.polyline([ll[i - 1], ll[i]], { color: C[t.tr[i][2]] || '#999', weight: 4, opacity: .85 }).addTo(lay2);
+        t.stops.forEach(function (s) { L.circleMarker([s[4], s[5]], { radius: 5 + Math.min(10, s[1] * 1.5), color: s[2] === 10 ? '#E07B4C' : '#2E6E8E', fillOpacity: .5, weight: 2 }).bindTooltip(e(s[0]) + ' · dừng ' + hh(s[1]) + (s[2] === 10 ? ' (nổ máy)' : '') + '<br>' + e(s[3])).addTo(lay2); });
+        L.circleMarker([t.lat, t.lng], { radius: 8, color: '#fff', weight: 3, fillColor: color(t), fillOpacity: 1 }).bindTooltip('Hiện tại').addTo(lay2);
+        if (ll.length > 1) map2.fitBounds(L.latLngBounds(ll).pad(.15)); else map2.setView([t.lat, t.lng], 10); }, 30);
+    });
+  }
+  function vNorm(box) {
+    var K = Object.keys(NORM).filter(function (k) { return !F.gpDir || rtDir(k) === F.gpDir; }).sort(function (a, b) { return DORD.indexOf(rtDir(a)) - DORD.indexOf(rtDir(b)) || NORM[b].length - NORM[a].length; });
+    if (!NSEL || K.indexOf(NSEL) < 0) NSEL = K[0];
+    var lastD = '', list = '<div class="gp-card"><h3>Tuyến <span>' + K.length + ' tuyến</span></h3><div class="gp-list">' + (K.map(function (k) { var d = rtDir(k), hd = d !== lastD ? '<div class="hd">' + DIR[d][0] + '</div>' : ''; lastD = d; return hd + '<div class="' + (k === NSEL ? 'on' : '') + '" data-gn="' + e(k) + '"><b>' + e(k) + '</b><span class="sm" style="margin-left:auto">' + NORM[k].length + ' chuyến' + (NORM[k].length < 5 ? ' · ít mẫu' : '') + '</span></div>'; }).join('') || '<div class="sm">Chưa có tuyến</div>') + '</div></div>';
+    if (!NSEL) { box.innerHTML = '<div class="gp-nm">' + list + '<div></div></div>'; return; }
+    var L = NORM[NSEL], c = NSEL.split('-'), T = L.map(function (x) { return x[10]; }), lo = qtl(T, .1), hi = qtl(T, .9), N = L.filter(function (x) { return L.length < 8 || (x[10] >= lo && x[10] <= hi); });
+    var m = function (i, f) { return qtl(N.map(function (x) { return x[i]; }), f); };
+    var r1 = m(4, .5), s1 = m(5, .5), w = m(6, .5), r3 = m(8, .5), s3 = m(9, .5), sum = r1 + s1 + w + r3 + s3 || 1, pc = function (v) { return (v / sum * 100).toFixed(1) + '%'; };
+    var R = [['Xuất phát → đến CK ' + c[1], 3, 'Chạy ' + hh(r1) + ' · nghỉ ' + hh(s1)], ['Chờ + thủ tục CK ' + c[1], 6, 'CK mở ' + (CKH[c[1]] || [7, 21])[0] + ':00–' + (CKH[c[1]] || [7, 21])[1] + ':00' + (c[1] === 'CLO' || c[1] === 'LBA' || c[1] === 'CTR' ? '' : ' (chưa xác nhận)') + ' · đến sau 21:00 thì tính từ 07:00 sáng hôm sau'], [c[1] === 'BHI' ? 'Qua CK → trả hàng bên CPC → quay ra' : 'Qua CK → đến điểm trả ' + c[2], 7, 'Chạy ' + hh(r3) + ' · nghỉ ' + hh(s3)], ['Tổng: xuất phát → đến điểm trả', 10, 'Hạn của chuyến = xuất phát + định mức này']];
+    var mxT = Math.max.apply(null, T) * 1.05, x = function (v) { return (v / mxT * 100) + '%'; }, lim = up(m(10, .8)) + 2;
+    box.innerHTML = '<div class="gp-nm">' + list + '<div class="gp-card"><h3>' + e(NSEL) + ' <span>' + N.length + ' chuyến bình thường / ' + L.length + ' chuyến · loại ' + (L.length - N.length) + ' chuyến bất thường (ngoài P10–P90 tổng trình)</span></h3>'
+      + '<div class="gp-seg3"><div style="width:' + pc(r1) + ';background:#2F8A5B">Chạy VN ' + hh(r1) + '</div><div style="width:' + pc(s1) + ';background:#8FBFA5">Nghỉ ' + hh(s1) + '</div><div style="width:' + pc(w) + ';background:#7A5AA6">CK ' + hh(w) + '</div><div style="width:' + pc(r3) + ';background:#2E6E8E">Chạy ' + hh(r3) + '</div><div style="width:' + pc(s3) + ';background:#9DB8C7">' + (s3 > 1 ? 'Nghỉ ' + hh(s3) : '') + '</div></div>'
+      + '<p class="sm" style="margin:0 14px 10px">Trung vị các chuyến bình thường, đo bằng GPS (không dùng giờ nhập tay ELSA).</p>'
+      + tbl('<tr><th>Chặng</th><th class="num">Trung vị</th><th class="num">80% chuyến xong trong</th><th class="num">Định mức</th><th>Vàng khi</th><th>Đỏ khi</th><th>Ghi chú</th></tr>', R.map(function (r) { var md = m(r[1], .5), p8 = m(r[1], .8); return '<tr><td><b>' + e(r[0]) + '</b></td><td class="num">' + hh(md) + '</td><td class="num">' + hh(p8) + '</td><td class="num"><b>' + hh(up(p8)) + '</b></td><td>vượt định mức</td><td>vượt định mức + 4 giờ</td><td class="sm">' + e(r[2]) + '</td></tr>'; }).join('')
+        + '<tr><td><b>Một lần dừng trên đường</b></td><td class="num">–</td><td class="num">–</td><td class="num"><b>3g00</b></td><td>≥ 3 giờ</td><td>≥ 6 giờ</td><td class="sm">Từ lúc xuất phát đến khi trả hàng, mọi giờ trong ngày (kể cả nghỉ đêm)</td></tr>')
+      + '<h3 style="border-top:1px solid var(--line);margin-top:10px">Phân bố tổng trình từng chuyến <span>● bình thường ● bất thường · đường đỏ = định mức tổng + 2 giờ</span></h3><div class="gp-strip">' + L.map(function (v, i) { var ok = N.indexOf(v) >= 0; return '<i title="' + e(v[0] + ' · ' + v[1] + ' · ' + hh(v[10])) + '" style="left:' + x(v[10]) + ';background:' + (ok ? '#2E6E8E' : '#C2453A') + ';bottom:' + (6 + (i % 4) * 11) + 'px"></i>'; }).join('') + [12, 24, 36, 48, 60, 72].filter(function (v) { return v < mxT; }).map(function (v) { return '<b style="left:' + x(v) + '">' + v + 'g</b>'; }).join('') + '<div class="lim" style="left:' + x(lim) + '"><span>' + hh(lim) + '</span></div></div>'
+      + '<div style="max-height:330px;overflow:auto">' + tbl('<tr><th>Xe</th><th>Đơn</th><th class="num">Xuất phát</th><th class="num">Đến CK</th><th class="num">Rời CK</th><th class="num">Đến điểm trả</th><th class="num">XP→CK</th><th class="num">Chờ CK</th><th class="num">CK→trả</th><th class="num">Tổng</th></tr>', L.slice().sort(function (a, b) { return b[10] - a[10]; }).map(function (v) { var ok = N.indexOf(v) >= 0; return '<tr' + (ok ? '' : ' style="color:var(--neg)"') + '><td>' + e(v[0]) + '</td><td>' + e(v[1]) + '</td><td class="num">' + e(v[2]) + '</td><td class="num">' + e(v[12]) + (v[11] >= 21 || v[11] < 7 ? ' 🌙' : '') + '</td><td class="num">' + e(v[13]) + '</td><td class="num">' + e(v[14]) + '</td><td class="num">' + hh(v[3]) + '</td><td class="num">' + hh(v[6]) + '</td><td class="num">' + hh(v[7]) + '</td><td class="num"><b>' + hh(v[10]) + '</b></td></tr>'; }).join('')) + '</div>'
+      + '<p class="sm" style="padding:0 14px">🌙 = đến cửa khẩu ngoài giờ mở cửa.' + (c[1] === 'BHI' ? ' Tuyến CPC thực tế qua CK Bình Hiệp (Long An) – Prey Vor, trả hàng ngay bên kia biên giới.' : '') + ' Định mức hiện lấy từ khảo sát GPS tháng 12/2026; tự học thêm từ chuyến mới ở giai đoạn sau.</p></div></div>';
+  }
+  var RULES = [['Dừng trên đường', 'Xe trên trình; một lần dừng tắt máy ≥ 3 giờ ngoài cửa khẩu / bãi / điểm trả, bất kỳ giờ nào', 'Vàng ≥ 3g · Đỏ ≥ 6g'],
+    ['Chờ cửa khẩu lâu', 'Trong vùng cửa khẩu (bán kính 6 km)', 'Vàng ≥ 12g · Đỏ ≥ 24g'], ['Dự kiến trễ', 'ETA đến điểm trả sau hạn = xuất phát + định mức tổng trình tuyến', 'Vàng trễ > 2g · Đỏ > 6g'],
+    ['Dừng nổ máy', 'Đứng yên, máy nổ', 'Vàng ≥ 45 phút · Đỏ ≥ 2g'], ['Mất tín hiệu GPS', 'Xe trên trình, không có điểm GPS mới', 'Vàng ≥ 2g · Đỏ ≥ 6g'],
+    ['Ngoài trình', 'Chờ nhận hàng, đã trả hàng, chờ hàng về, ở bãi', 'Chỉ hiện vị trí, không cảnh báo']];
+  function vRule(box) {
+    box.innerHTML = '<div class="gp-card"><h3>Quy tắc cảnh báo <span>trên trình = từ giờ xuất phát của đơn (ELSA) đến khi có ngày trả hàng</span></h3>' + tbl('<tr><th>Sự kiện</th><th>Điều kiện</th><th>Mức</th></tr>', RULES.map(function (r) { return '<tr><td><b>' + r[0] + '</b></td><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>'; }).join('')) + '</div>'
+      + '<div class="gp-card"><h3>Kênh nhận cảnh báo</h3><div class="gp-ch3"><div><h4>Web <span class="pill p-grn">đang chạy</span></h4><div class="sm">Trang này tự làm mới 5 phút; hàng "Cần xử lý" ở tab Bản đồ điều hành.</div></div>'
+      + '<div><h4>Email nhóm Điều vận <span class="pill p-amb">chờ danh sách người nhận</span></h4><div class="sm">Bật khi phòng Điều vận chốt địa chỉ email nhận tin.</div></div>'
+      + '<div><h4>Zalo <span class="pill p-gry">chờ đăng ký lại OA</span></h4><div class="sm">Khi công ty có Zalo OA: bot vào nhóm Điều vận, ZNS tới lái xe. Quy tắc giữ nguyên.</div></div></div></div>'
+      + '<div class="gp-card"><h3>Dữ liệu</h3><p class="sm" style="padding:0 14px 6px">Vị trí xe lấy từ EUP 5 phút/lần. Mỗi đêm lưu toàn bộ điểm GPS hôm trước thành file CSV trên Google Drive (thư mục GPS, giữ 13 tháng) và tóm tắt ngày, các lần dừng, thời gian ở cửa khẩu/bãi lên Supabase. Vùng đã biết: bán kính 6 km quanh cửa khẩu, 3 km quanh bãi, 8–15 km quanh điểm trả.</p></div>';
+  }
+
+  /* ---------- page ---------- */
+  var GP = null, ERR = '', BUSY = false;
+  function load() {
+    if (BUSY) return; BUSY = true;
+    gs('webGps').then(function (r) {
+      BUSY = false; var had = !!GP;
+      if (!r || !r.gps || !r.dx || !r.dx.o) { if (!had) ERR = 'Gói dữ liệu trống: chưa có dữ liệu GPS hoặc không có quyền xem.'; } else { GP = r; ERR = ''; M = build(r.gps, r.dx); }
+      if (!on()) return;
+      if (had && document.getElementById('gpBody')) draw(); else render();
+    }, function (x) { BUSY = false; if (!GP) { ERR = (x && x.message) || String(x); if (on()) render(); } });
+  }
+  function on() { return S.page === 'pkd/dv' && S.dvF && S.dvF.tab === 'gps'; }
+  function seg(key, opts) { return '<div class="gpseg" data-gs="' + key + '">' + opts.map(function (o) { return '<button data-v="' + o[0] + '"' + ((F[key] || '') === o[0] ? ' class="on" aria-pressed="true"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div>'; }
+  function draw() {
+    var box = document.getElementById('gpBody'); if (!box) return;
+    NOW = Date.now();
+    ({ map: vMap, stop: vStop, eta: vEta, car: vCar, norm: vNorm, rule: vRule }[F.gpV] || vMap)(box);
+    var at = document.getElementById('gpAt'); if (at) at.textContent = GP.gps.at;
+    var old = (Date.now() - (GP.gps.t || 0)) / H, w = document.getElementById('gpOld');
+    if (w) w.innerHTML = old > .5 ? '<div class="err" role="alert" style="margin:8px 0">Dữ liệu GPS đã cũ ' + hh(old) + ' (lần cập nhật cuối ' + e(GP.gps.at) + '): việc lấy GPS 5 phút/lần đang dừng. Báo người quản trị kiểm tra.</div>' : '';
+  }
+  function renderGps(el, tabs, f) {
+    F = f;
+    if (!GP) {
+      el.innerHTML = kdTabsHTML(tabs, F.tab) + (ERR ? '<div class="err" role="alert">Không tải được dữ liệu theo dõi trình: ' + e(ERR) + '</div><p><button class="btn sm" id="gpRetry">Thử lại</button></p>' : '<div class="load"><div class="spin"></div>Đang tải dữ liệu GPS…</div>');
+      kdBind(el, F, 'dv_F', 'dvPack');
+      var rt = el.querySelector('#gpRetry'); if (rt) rt.onclick = function () { ERR = ''; render(); };
+      if (!ERR) load();
+      return;
+    }
+    F.gpV = kdPick(F.gpV, VIEWS.map(function (v) { return v[0]; }), 'map'); F.gpDir = kdPick(F.gpDir || '', ['', 'DL', 'DC', 'VL', 'VC'], ''); F.gpNx = kdPick(F.gpNx || '', ['', 'LOG', 'NF', 'XN'], ''); F.gpTrip = kdPick(F.gpTrip == null ? '1' : F.gpTrip, ['1', ''], '1');
+    var bar = '<div class="filters">' + '<div class="f"><label>Cách xem</label>' + seg('gpV', VIEWS) + '</div>'
+      + '<div class="f"><label>Phạm vi</label>' + seg('gpTrip', [['1', 'Trên trình'], ['', 'Tất cả xe']]) + '</div>'
+      + '<div class="f"><label>Hướng</label>' + seg('gpDir', [['', 'Mọi hướng'], ['DL', 'Đi Lào'], ['DC', 'Đi CPC'], ['VL', 'Về Lào'], ['VC', 'Về CPC']]) + '</div>'
+      + '<div class="f"><label>Nhà xe</label>' + seg('gpNx', [['', 'Mọi nhà xe'], ['LOG', 'LOG'], ['NF', 'NF'], ['XN', 'Xe ngoài']]) + '</div>'
+      + '<div class="f"><label for="gpQ">Tìm</label><input id="gpQ" class="gpq" type="search" placeholder="Biển số, lái xe, đơn, KH" value="' + e(F.gpQ || '') + '"></div></div>';
+    el.innerHTML = '<div class="kdpin gp">' + kdTabsHTML(tabs, F.tab) + bar + '<div id="gpOld"></div><div id="gpBody"></div><div class="kd-bar"><span class="kd-note">GPS EUP cập nhật lúc <b id="gpAt"></b>, tự làm mới 5 phút. Chỉ cảnh báo xe trên trình (đã xuất phát theo đơn ELSA, chưa có ngày trả hàng).</span><span class="sp"></span><button class="btn sm" id="gpRe">Làm mới</button></div></div>';
+    if (map) { map.remove(); map = null; layer = null; } if (map2) { map2.remove(); map2 = null; lay2 = null; }
+    kdBind(el, F, 'dv_F', 'dvPack');
+    el.querySelector('#gpQ').oninput = function () { F.gpQ = this.value; draw(); };
+    el.querySelector('#gpRe').onclick = function () { load(); };
+    el.firstChild.onclick = function (ev) {
+      var b = ev.target.closest('[data-gs] button'); if (b) { var k = b.parentNode.dataset.gs; F[k] = b.dataset.v; if (k === 'gpV' && F.gpV !== 'car') CUR = CUR; store('dv_F', F); render(); return; }
+      var mc = ev.target.closest('[data-md]'); if (mc) { var same = F.gpDir === mc.dataset.md && F.gpNx === mc.dataset.mg; F.gpDir = same ? '' : mc.dataset.md; F.gpNx = same ? '' : mc.dataset.mg; store('dv_F', F); render(); return; }
+      var k2 = ev.target.closest('[data-gk]'); if (k2) { F.gpK = F.gpK === k2.dataset.gk ? '' : k2.dataset.gk; draw(); return; }
+      var nn = ev.target.closest('[data-gn]'); if (nn) { NSEL = nn.dataset.gn; draw(); return; }
+      var x = ev.target.closest('[data-gx]'); if (x && !ev.target.closest('.leaflet-container')) { var go = F.gpV !== 'car'; CUR = x.dataset.gx; if (go) openCar(CUR); else draw(); }
+    };
+    draw();
+    if (!window.__gpTick) window.__gpTick = setInterval(function () { if (on() && !document.hidden) load(); }, 3e5);
+  }
+  return { render: renderGps };
+})();
+function renderGps(el, tabs, F) { GPUI.render(el, tabs, F); }
 </script>
 <style>
 /* CbtUi.html: CBT page (gross profit per route, docs/40-cbt-web.md). Pack S.cbtPack (webCbt, Cbt.gs). Maths: CBTCalc (block calc, tests/cbt.test.js). */
