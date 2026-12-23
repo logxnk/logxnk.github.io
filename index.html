@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1798050673800"></script>
+<script src="sbweb.js?v=1798052235079"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3227,7 +3227,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"24/12/2026 01:31","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"24/12/2026 01:57","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -8178,7 +8178,7 @@ function dxDetail(xe) {
 .gp .xe{font-weight:700;color:var(--pri);cursor:pointer;border:0;background:none;padding:0;font:inherit}.gp tr.grp td{background:var(--l2)!important;font-weight:700;font-size:12px}
 .gp-route{position:relative;height:30px;margin:4px 0 0;width:300px}.gp-route .ln{position:absolute;left:8px;right:8px;top:12px;height:4px;background:var(--line);border-radius:2px}
 .gp-route .done{position:absolute;left:8px;top:12px;height:4px;background:var(--pri);border-radius:2px}.gp-route .nd{position:absolute;top:7px;width:14px;height:14px;border-radius:50%;background:var(--card);border:3px solid var(--line);transform:translateX(-7px)}
-.gp-route .nd.ok{border-color:var(--pri);background:var(--pri)}.gp-route .lb{position:absolute;top:22px;font-size:10px;color:var(--sub);transform:translateX(-50%);white-space:nowrap}.gp-route .tk{position:absolute;top:3px;font-size:15px;transform:translateX(-50%)}
+.gp-route .nd.ok{border-color:var(--pri);background:var(--pri)}.gp-route .lb{position:absolute;top:22px;font-size:10px;color:var(--sub);transform:translateX(-50%);white-space:nowrap}.gp-route .tk{position:absolute;top:3px;font-size:15px;transform:translateX(-50%) scaleX(-1)}
 .gp-sub2{display:grid;grid-template-columns:300px 1fr;gap:12px}.gp-map2{height:420px}
 .gp-tl{display:flex;height:22px;border-radius:5px;overflow:hidden;margin:6px 14px 2px;border:1px solid var(--line)}.gp-tl i{display:block;height:100%}.gp-tla{display:flex;justify-content:space-between;color:var(--sub);font-size:10px;margin:0 14px 10px}
 .gp-st{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 14px}.gp-st div{background:var(--l2);border-radius:9px;padding:8px 10px}.gp-st b{display:block;font-size:18px}
@@ -8297,7 +8297,7 @@ var GPUI = (function () {
     s.onerror = function () { LEAF = null; var m = document.getElementById('gpMap'); if (m) m.innerHTML = '<div class="err" style="margin:14px">Không tải được thư viện bản đồ.</div>'; };
     document.head.appendChild(s);
   }
-  function tiles(m) { L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 18 }).addTo(m); }
+  function tiles(m) { L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 18, referrerPolicy: 'strict-origin' }).addTo(m); }
 
   /* ---------- views ---------- */
   function vMap(box) {
