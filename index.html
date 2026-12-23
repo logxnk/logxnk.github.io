@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1798052235079"></script>
+<script src="sbweb.js?v=1798052507705"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3227,7 +3227,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"24/12/2026 01:57","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"24/12/2026 02:01","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -8297,7 +8297,22 @@ var GPUI = (function () {
     s.onerror = function () { LEAF = null; var m = document.getElementById('gpMap'); if (m) m.innerHTML = '<div class="err" style="margin:14px">Không tải được thư viện bản đồ.</div>'; };
     document.head.appendChild(s);
   }
-  function tiles(m) { L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 18, referrerPolicy: 'strict-origin' }).addTo(m); }
+  function tiles(m) { L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 18, referrerPolicy: 'strict-origin' }).addTo(m); sea(m); }
+  // <sea>
+  /** OpenStreetMap labels Hoàng Sa / Trường Sa in Chinese: cover both areas with the sea colour (above tiles, below trucks) and write the Vietnamese names. */
+  var SEA = [['Quần đảo Hoàng Sa', [16.5, 112], [[17.7, 110.6], [17.7, 115.6], [14.8, 115.6], [14.8, 110.6]]],
+    ['Quần đảo Trường Sa', [9.8, 113.8], [[12.1, 111.2], [12.1, 116.4], [8.2, 116.4], [7, 115.2], [7, 111.2]]]];
+  function sea(m) {
+    var p = m.createPane('sea'); p.style.zIndex = 250; p.style.pointerEvents = 'none';
+    var q = m.createPane('seaName'); q.style.zIndex = 260; q.style.pointerEvents = 'none';   // own pane: marker z-index can fall below the cover
+    var r = L.svg({ pane: 'sea', padding: 2 });   // wide padding: stays covered while the map is dragged
+    SEA.forEach(function (s) {
+      L.polygon(s[2], { pane: 'sea', renderer: r, stroke: false, fillColor: '#aad3df', fillOpacity: 1, interactive: false }).addTo(m);
+      L.marker(s[1], { pane: 'seaName', interactive: false, keyboard: false, icon: L.divIcon({ className: '', iconSize: [120, 28], iconAnchor: [60, 14],
+        html: '<div style="text-align:center;font:italic 600 11px/14px sans-serif;color:#4A6B8A">' + s[0] + '<br>(Việt Nam)</div>' }) }).addTo(m);
+    });
+  }
+  // </sea>
 
   /* ---------- views ---------- */
   function vMap(box) {
