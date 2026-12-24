@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1798142930469"></script>
+<script src="sbweb.js?v=1798150811642"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3227,7 +3227,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"25/12/2026 03:08","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"25/12/2026 05:20","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -8317,13 +8317,14 @@ var GPUI = (function () {
   /** Outbound norms by leg (user 25/12/2026), one set for everybody, set by the admin (table gps_norm → gp.nset). A = departure group → gate, driving and rests;
    *  B = formalities at the transit gate, counted in opening hours only; C = transit gate → unloading place (Laos).
    *  BASE = proposal from 306 trips T10–T12/2026 by GPS: [average h without the slowest and fastest 10 %, 80 % of the trips within, trips]; 0 trips = estimate from the neighbouring legs. Norm = average rounded up to 0.5 h. */
+  // C|CLO|*: only trips from 25/10/2026 on, the road works before made them longer (user 25/12/2026)
   var BASE = {
     'A|HNG|CLO': [19.3, 20.5, 46], 'A|HNG|LBA': [20.9, 22.1, 25], 'A|HNG|CTR': [17.5, 0, 0], 'A|HNG|BHI': [52.7, 67.1, 28], 'A|HNG|HLU': [50, 0, 0], 'A|HNG|MBA': [50, 0, 0],
     'A|MCA|CLO': [20.1, 22.3, 17], 'A|MCA|LBA': [23, 24, 35], 'A|MCA|CTR': [17.7, 18.7, 21], 'A|MCA|BHI': [64.6, 68.6, 29], 'A|MCA|HLU': [61, 0, 0], 'A|MCA|MBA': [54.8, 65.3, 10],
     'A|TLU|CLO': [22.3, 23.5, 4], 'A|TLU|LBA': [24.3, 25.6, 29], 'A|TLU|CTR': [20.5, 25.1, 30], 'A|TLU|BHI': [62.3, 67.3, 25], 'A|TLU|HLU': [59, 0, 0], 'A|TLU|MBA': [66.7, 66.7, 1],
     'A|TLI|CLO': [28.2, 33.8, 5], 'A|TLI|LBA': [28, 0, 0], 'A|TLI|CTR': [25, 0, 0], 'A|TLI|BHI': [67.9, 67.9, 1], 'A|TLI|HLU': [65, 0, 0], 'A|TLI|MBA': [68, 0, 0],
     'B|CLO': [1.7, 2, 70], 'B|LBA': [2.6, 3.7, 88], 'B|CTR': [5.1, 6.9, 51],
-    'C|CLO|TKH': [10.8, 17.9, 50], 'C|CLO|MDH': [16.8, 19.9, 20], 'C|LBA|MDH': [4.1, 4.5, 83], 'C|LBA|TKH': [8.4, 13.2, 5], 'C|CTR|VTI': [15.5, 18.4, 51] };
+    'C|CLO|TKH': [9.8, 17.2, 51], 'C|CLO|MDH': [16.8, 19.9, 22], 'C|LBA|MDH': [4.1, 4.5, 83], 'C|LBA|TKH': [8.4, 13.2, 5], 'C|CTR|VTI': [15.5, 18.4, 51] };
   var ORG = { HNG: 'HNG', PXI: 'HNG', DOD: 'HNG', MCA: 'MCA', DXI: 'MCA', TLU: 'TLU', SKO: 'TLU', TLI: 'TLI', LBA: 'TLI' };   // first code of an outbound route, Chinese side included; LBA first = the gate opposite Trà Lĩnh, not Lao Bảo
   var OUTG = { CLO: 'CLO', LBA: 'LBA', CTR: 'CTR', NPH: 'CTR', BHI: 'BHI', HLU: 'HLU', MBA: 'MBA' }, NSET = {};
   function prop(k) { return BASE[k] ? up(BASE[k][0]) : 0; }
@@ -8582,7 +8583,7 @@ var GPUI = (function () {
       if (F.gpDir !== 'DC') h += '<div class="gpn2"><div><p class="sm gpnp"><b>2. Thủ tục tại cửa khẩu trung gian</b>, chỉ tính giờ mở cửa 07:00–21:00</p>' + tbl('<tr><th>CLO</th><th>LBA</th><th>CTR</th></tr>'.replace(/<th>/g, '<th class="num">'), '<tr>' + ['CLO', 'LBA', 'CTR'].map(function (g) { return cellN('B|' + g, ed); }).join('') + '</tr>') + '</div>'
         + '<div><p class="sm gpnp"><b>3. Cửa khẩu trung gian → điểm trả (Lào)</b>, gồm chạy và nghỉ</p>' + (function () { var K = Object.keys(BASE).filter(function (k) { return k[0] === 'C'; }); return tbl('<tr>' + K.map(function (k) { return '<th class="num">' + k.split('|').slice(1).join(' → ') + '</th>'; }).join('') + '</tr>', '<tr>' + K.map(function (k) { return cellN(k, ed); }).join('') + '</tr>'); })() + '</div></div>';
       if (ed) h += '<div class="gpnb"><button class="btn pri" type="button" id="gpNSave"' + (nD && !NSAVE ? '' : ' disabled') + '>' + (NSAVE ? 'Đang lưu…' : 'Lưu định mức') + '</button><button class="btn" type="button" id="gpNUndo"' + (nD ? '' : ' disabled') + '>Bỏ thay đổi</button><span class="sm" id="gpNMsg" role="status">' + e(NMSG) + '</span></div>';
-      h += '<p class="sm" style="padding:0 14px 10px">BQ = bình quân các trình thật tháng 10–12/2026 đo bằng GPS, đã bỏ 10% nhanh nhất và 10% chậm nhất. Đề xuất = BQ làm tròn lên nửa giờ. "Ước tính" = chưa có trình nào, suy từ đoạn gần giống.</p></div>'
+      h += '<p class="sm" style="padding:0 14px 10px">BQ = bình quân các trình thật tháng 10–12/2026 đo bằng GPS, đã bỏ 10% nhanh nhất và 10% chậm nhất; riêng đoạn từ CLO đi Lào chỉ lấy từ 25/10/2026 vì trước đó làm đường. Đề xuất = BQ làm tròn lên nửa giờ. "Ước tính" = chưa có trình nào, suy từ đoạn gần giống.</p></div>'
         + '<div class="gp-card"><h3>Tổng trình <span>cộng 3 đoạn, chưa gồm giờ chờ cửa khẩu mở · hạn của từng xe tự cộng thêm giờ chờ này</span></h3>' + tbl('<tr><th>Cửa khẩu → điểm trả</th>' + O.map(function (o) { return '<th class="num">Từ ' + o + '</th>'; }).join('') + '</tr>', '<tbody id="gpNTot">' + totRows() + '</tbody>') + '</div>';
     }
     box.innerHTML = h + '<div id="gpTrips"></div>'; vTrips(document.getElementById('gpTrips'));
