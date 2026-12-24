@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' data: https://knmgtxfqguxquuvztvnm.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<script src="sbweb.js?v=1798150811642"></script>
+<script src="sbweb.js?v=1798153898613"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3227,7 +3227,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"25/12/2026 05:20","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"25/12/2026 06:11","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -8271,7 +8271,7 @@ var GPUI = (function () {
    *  The pick-up yards of return cargo (Lào, HCM...) are spread out and not mapped: those trips start at the ELSA departure. */
   var LOAD = { TLU: [[22.4772, 106.5821]], TLI: [[22.8634, 106.3216]], HNG: [[21.9654, 106.7103], [21.9283, 106.7074]], DOD: [[21.97, 106.71], [21.9468, 106.7]], MCA: [[21.5309, 107.9934]], DXI: [[21.55, 107.97], [21.5309, 107.9934]] };
   var PACE = 22;   // km/h over the whole trip, rests included: median of 430 CPC trips T10-T12/2026 (ELSA departure to unloading)
-  var GATE = { CLO: 'CLO', LBA: 'LBA', CTR: 'CTR', NPH: 'CTR' };   // transit gates with confirmed hours: no alert while closed, waiting counted in open hours only (user 24/12/2026)
+  var GATE = { CLO: 'CLO', LBA: 'LBA', CTR: 'CTR', NPH: 'CTR', LKH: 'CLO' };   // transit gates with confirmed hours: no alert while closed, waiting counted in open hours only (user 24/12/2026)
   function e(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function pl(v) { return String(v || '').replace(/[\s.\-]/g, '').toUpperCase(); }
   function dirOf(g) { return { L: 'DL', C: 'DC', VL: 'VL', VC: 'VC' }[g] || 'K'; }
@@ -8312,6 +8312,7 @@ var GPUI = (function () {
   function gateFrom(t, g) {
     var a = t.cur ? PT0 - t.cur * H : PT0;
     for (var i = t.stops.length - 1; i >= 0; i--) { var s = t.stops[i], z = zoneOf(s[4], s[5]), b = agoMs(s[0]); if (!(b < a)) continue; if (z && GATE[z[4]] === g && b + s[1] * H > a - 3 * H) a = b; else break; }
+    for (i = t.tr.length - 1; i >= 0; i--) { var q = t.tr[i], y = zoneOf(q[0], q[1]), m = agoMs(q[3]); if (m >= a) continue; if (m < a - 3 * H) break; if (y && GATE[y[4]] === g) a = m; }   // moving slowly in the queue is no stop: the trail knows
     return a;
   }
   /** Outbound norms by leg (user 25/12/2026), one set for everybody, set by the admin (table gps_norm → gp.nset). A = departure group → gate, driving and rests;
@@ -8323,9 +8324,11 @@ var GPUI = (function () {
     'A|MCA|CLO': [20.1, 22.3, 17], 'A|MCA|LBA': [23, 24, 35], 'A|MCA|CTR': [17.7, 18.7, 21], 'A|MCA|BHI': [64.6, 68.6, 29], 'A|MCA|HLU': [61, 0, 0], 'A|MCA|MBA': [54.8, 65.3, 10],
     'A|TLU|CLO': [22.3, 23.5, 4], 'A|TLU|LBA': [24.3, 25.6, 29], 'A|TLU|CTR': [20.5, 25.1, 30], 'A|TLU|BHI': [62.3, 67.3, 25], 'A|TLU|HLU': [59, 0, 0], 'A|TLU|MBA': [66.7, 66.7, 1],
     'A|TLI|CLO': [28.2, 33.8, 5], 'A|TLI|LBA': [28, 0, 0], 'A|TLI|CTR': [25, 0, 0], 'A|TLI|BHI': [67.9, 67.9, 1], 'A|TLI|HLU': [65, 0, 0], 'A|TLI|MBA': [68, 0, 0],
-    'B|CLO': [1.7, 2, 70], 'B|LBA': [2.6, 3.7, 88], 'B|CTR': [5.1, 6.9, 51],
-    'C|CLO|TKH': [9.8, 17.2, 51], 'C|CLO|MDH': [16.8, 19.9, 22], 'C|LBA|MDH': [4.1, 4.5, 83], 'C|LBA|TKH': [8.4, 13.2, 5], 'C|CTR|VTI': [15.5, 18.4, 51] };
+    'B|CLO': [3.2, 3.7, 72], 'B|LBA': [2.6, 3.7, 88], 'B|CTR': [5.1, 6.9, 51],
+    'C|CLO|TKH': [6.6, 8, 50], 'C|CLO|MDH': [14.9, 18.2, 22], 'C|LBA|MDH': [4.1, 4.5, 83], 'C|LBA|TKH': [8.4, 13.2, 5], 'C|CTR|VTI': [15.5, 18.4, 51] };
   var ORG = { HNG: 'HNG', PXI: 'HNG', DOD: 'HNG', MCA: 'MCA', DXI: 'MCA', TLU: 'TLU', SKO: 'TLU', TLI: 'TLI', LBA: 'TLI' };   // first code of an outbound route, Chinese side included; LBA first = the gate opposite Trà Lĩnh, not Lao Bảo
+  /** Trucks through Cha Lo finish the Lao formalities at the Langkhang yard, 16–20 km after the gate: leg B runs from the arrival at CLO until the truck leaves Langkhang, leg C starts there (user 25/12/2026; 72 of 75 trips measured there). */
+  var EXIT = { CLO: 'LKH' };
   var OUTG = { CLO: 'CLO', LBA: 'LBA', CTR: 'CTR', NPH: 'CTR', BHI: 'BHI', HLU: 'HLU', MBA: 'MBA' }, NSET = {};
   function prop(k) { return BASE[k] ? up(BASE[k][0]) : 0; }
   function nrm(k) { return NSET[k] && +NSET[k][0] > 0 ? +NSET[k][0] : prop(k); }
@@ -8398,8 +8401,9 @@ var GPUI = (function () {
     var p = (t.rt || '').split('-').map(function (c) { return PT[c]; });
     if ((t.st === 'DI' || t.st === 'VE') && t.lat && p.length >= 2 && p[p.length - 1]) {
       var LG = outb ? legs(t.rt) : null, p0 = p[0] || LG && PT[LG.o], end = p[p.length - 1], mid = LG ? LG.d ? PT[LG.g] : null : p.length > 2 ? p[1] : null;   // 4-code routes (DXI-MCA-BHI-PVO): the gate is the last gate code, not the second code
+      var ex = LG && mid && PT[EXIT[LG.g]] || mid, yard = !!mid && ex !== mid;   // ex: where the formalities end and leg C starts
       if (LG) p = mid ? [p0, mid, end] : [p0, end];
-      var crossed = !!mid && !(LG && g === LG.g) && km(t.lat, t.lng, end[0], end[1]) < km(mid[0], mid[1], end[0], end[1]) + (t.ck ? LG ? 10 : 1e9 : -20);   // the ELSA gate time is typed by hand, sometimes before the truck is there: outbound, GPS must agree
+      var crossed = !!mid && !(LG && g === LG.g) && km(t.lat, t.lng, end[0], end[1]) < km(ex[0], ex[1], end[0], end[1]) + (yard ? -4 : t.ck ? LG ? 10 : 1e9 : -20);   // the ELSA gate time is typed by hand, sometimes before the truck is there: outbound, GPS must agree
       var rem = (mid && !crossed ? km(t.lat, t.lng, mid[0], mid[1]) + km(mid[0], mid[1], end[0], end[1]) : km(t.lat, t.lng, end[0], end[1])) * 1.3;
       // km of the last 24 h say nothing about the trip before it has run 24 h (the truck was waiting to load): planned pace until then
       var dep = t.t0, v = dep && PT0 - dep >= 24 * H ? Math.max(12, Math.min(30, (t.km || 0) / 24)) : PACE, eta = PT0 + (rem / v + (mid && !crossed ? 6 : 0)) * H, ns = outb ? null : NS(t.rt), lim = dep ? dep + (ns ? ns.lim : (t.ln === 'C' ? 4 : 3) * 24) * H : 0;
@@ -8407,7 +8411,7 @@ var GPUI = (function () {
       var slip = null;
       if (LG) {   // walk over the legs; the deadline is the same walk from the departure, so a gate closed on arrival never makes a normal trip late
         var atG = g === LG.g;
-        eta = crossed ? PT0 + part(mid, end) * LG.c * H : walk(LG, PT0, atG ? 0 : part(p0, mid || end) * LG.a, atG ? Math.max(.5, LG.b - openH(g, PT0, t.gw)) : LG.b, LG.c);
+        eta = crossed ? PT0 + part(ex, end) * LG.c * H : walk(LG, PT0, atG ? 0 : part(p0, mid || end) * LG.a, atG ? Math.max(.5, LG.b - openH(g, PT0, t.gw)) : LG.b, LG.c);
         if (dep) lim = walk(LG, dep, LG.a, LG.b, LG.c);
         if (dep && LG.d && !crossed) slip = run - LG.a + (atG ? Math.max(0, openH(g, PT0, t.gw) - LG.b) - (PT0 - gateFrom(t, g)) / H : part(p0, mid) * LG.a);   // behind the norm on the way to the gate (at the gate: also beyond the formalities)
       } else if (ns && mid) eta = PT0 + (crossed ? part(mid, end) * ns.h3 : part(p0, mid) * ns.h1 + Math.max(1, ns.h2 - t.gw) + ns.h3) * H;
@@ -8580,8 +8584,8 @@ var GPUI = (function () {
       var last = Object.keys(NSET).map(function (k) { return NSET[k][1] || ''; }).sort().pop(), nD = Object.keys(DR).length;
       h = '<div class="gp-card"><h3>Định mức hàng đi (giờ) <span>một bộ dùng chung cho ETA và cảnh báo · ' + (ed ? 'bạn là admin: sửa ô rồi bấm Lưu, để trống = lấy lại số đề xuất' : 'chỉ admin sửa được') + (last ? ' · sửa lần cuối ' + e(last) : ' · đang dùng số đề xuất') + '</span></h3>'
         + '<p class="sm gpnp"><b>1. Xuất phát → cửa khẩu</b>, gồm chạy và nghỉ</p>' + tbl('<tr><th>Xuất phát</th>' + G.map(function (g) { return '<th class="num">' + g + '</th>'; }).join('') + '</tr>', O.map(function (o) { return '<tr><td><b>' + ONAME[o] + '</b></td>' + G.map(function (g) { return cellN('A|' + o + '|' + g, ed); }).join('') + '</tr>'; }).join(''));
-      if (F.gpDir !== 'DC') h += '<div class="gpn2"><div><p class="sm gpnp"><b>2. Thủ tục tại cửa khẩu trung gian</b>, chỉ tính giờ mở cửa 07:00–21:00</p>' + tbl('<tr><th>CLO</th><th>LBA</th><th>CTR</th></tr>'.replace(/<th>/g, '<th class="num">'), '<tr>' + ['CLO', 'LBA', 'CTR'].map(function (g) { return cellN('B|' + g, ed); }).join('') + '</tr>') + '</div>'
-        + '<div><p class="sm gpnp"><b>3. Cửa khẩu trung gian → điểm trả (Lào)</b>, gồm chạy và nghỉ</p>' + (function () { var K = Object.keys(BASE).filter(function (k) { return k[0] === 'C'; }); return tbl('<tr>' + K.map(function (k) { return '<th class="num">' + k.split('|').slice(1).join(' → ') + '</th>'; }).join('') + '</tr>', '<tr>' + K.map(function (k) { return cellN(k, ed); }).join('') + '</tr>'); })() + '</div></div>';
+      if (F.gpDir !== 'DC') h += '<div class="gpn2"><div><p class="sm gpnp"><b>2. Thủ tục tại cửa khẩu trung gian</b>, chỉ tính giờ mở cửa 07:00–21:00. CLO tính đến khi xe rời bãi Langkhang</p>' + tbl('<tr><th>CLO + Langkhang</th><th>LBA</th><th>CTR</th></tr>'.replace(/<th>/g, '<th class="num">'), '<tr>' + ['CLO', 'LBA', 'CTR'].map(function (g) { return cellN('B|' + g, ed); }).join('') + '</tr>') + '</div>'
+        + '<div><p class="sm gpnp"><b>3. Cửa khẩu trung gian → điểm trả (Lào)</b>, gồm chạy và nghỉ</p>' + (function () { var K = Object.keys(BASE).filter(function (k) { return k[0] === 'C'; }); return tbl('<tr>' + K.map(function (k) { return '<th class="num">' + (EXIT[k.split('|')[1]] ? 'Langkhang → ' + k.split('|')[2] : k.split('|').slice(1).join(' → ')) + '</th>'; }).join('') + '</tr>', '<tr>' + K.map(function (k) { return cellN(k, ed); }).join('') + '</tr>'); })() + '</div></div>';
       if (ed) h += '<div class="gpnb"><button class="btn pri" type="button" id="gpNSave"' + (nD && !NSAVE ? '' : ' disabled') + '>' + (NSAVE ? 'Đang lưu…' : 'Lưu định mức') + '</button><button class="btn" type="button" id="gpNUndo"' + (nD ? '' : ' disabled') + '>Bỏ thay đổi</button><span class="sm" id="gpNMsg" role="status">' + e(NMSG) + '</span></div>';
       h += '<p class="sm" style="padding:0 14px 10px">BQ = bình quân các trình thật tháng 10–12/2026 đo bằng GPS, đã bỏ 10% nhanh nhất và 10% chậm nhất; riêng đoạn từ CLO đi Lào chỉ lấy từ 25/10/2026 vì trước đó làm đường. Đề xuất = BQ làm tròn lên nửa giờ. "Ước tính" = chưa có trình nào, suy từ đoạn gần giống.</p></div>'
         + '<div class="gp-card"><h3>Tổng trình <span>cộng 3 đoạn, chưa gồm giờ chờ cửa khẩu mở · hạn của từng xe tự cộng thêm giờ chờ này</span></h3>' + tbl('<tr><th>Cửa khẩu → điểm trả</th>' + O.map(function (o) { return '<th class="num">Từ ' + o + '</th>'; }).join('') + '</tr>', '<tbody id="gpNTot">' + totRows() + '</tbody>') + '</div>';
@@ -8606,7 +8610,7 @@ var GPUI = (function () {
     }, function (x) { NSAVE = false; NMSG = 'Chưa lưu được: ' + ((x && x.message) || x); if (on()) draw(); });
   }
   var RULES = [['Dừng lâu trên trình', 'Hàng đi, từ lúc xuất phát đến khi tới cửa khẩu trung gian hoặc điểm trả: một lần dừng ≥ 3 giờ 30, mọi giờ trong ngày, kể cả ngủ tại cửa khẩu bốc hàng sau giờ XP. Các lần dừng cách nhau dưới 20 phút, trong 1 km, tính là một', 'Vàng ≥ 3g30 · Đỏ ≥ 6g · liệt kê trong email, kể cả xe đã đi tiếp'],
-    ['Cửa khẩu trung gian CLO, LBA, CTR', 'Trong bán kính 6 km; chỉ đếm giờ làm việc 07:00–21:00, ngoài giờ không cảnh báo', 'Không tính là dừng lâu · Vàng khi quá định mức thủ tục của cửa khẩu · Đỏ khi quá 2 lần định mức'],
+    ['Cửa khẩu trung gian CLO, LBA, CTR', 'Trong bán kính 6 km; CLO gồm cả đường sang và bãi Langkhang bên Lào; chỉ đếm giờ làm việc 07:00–21:00, ngoài giờ không cảnh báo', 'Không tính là dừng lâu · Vàng khi quá định mức thủ tục của cửa khẩu · Đỏ khi quá 2 lần định mức'],
     ['Đã đến điểm trả', 'GPS trong bán kính 10 km quanh MDH (= SVA), TKH (= NKH), VTI (= VTE); 5 km quanh điểm trả khác, gồm cửa khẩu BHI, MBA của hàng CPC', 'Không cảnh báo, chỉ ghi nhận'],
     ['Dự kiến trễ', 'Hàng đi: ETA cộng theo định mức từng đoạn còn lại (đến cửa khẩu, thủ tục trong giờ mở cửa, đến điểm trả). Hạn = giờ XP + định mức cả 3 đoạn, cũng cộng giờ chờ cửa khẩu mở. Hàng về: theo trung vị tuyến', 'Vàng trễ > 2g · Đỏ > 6g'],
     ['Dừng nổ máy', 'Đứng yên, máy nổ', 'Vàng ≥ 45 phút · Đỏ ≥ 2g'], ['Mất tín hiệu GPS', 'Xe trên trình, không có điểm GPS mới', 'Vàng ≥ 2g · Đỏ ≥ 6g'],
