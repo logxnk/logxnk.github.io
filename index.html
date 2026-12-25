@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.ico?v=1" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
-<script src="sbweb.js?v=1795492800000"></script>
+<script src="sbweb.js?v=1798180769293"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3228,7 +3228,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"24/11/2026 11:00","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"25/12/2026 13:39","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -8801,6 +8801,28 @@ var CBTCalc = (function () {
   function cfRows(pack, T, ma, vt) {
     return (pack.cp || []).filter(function (r) { return r.ma === ma && r.vt === vt && r.tien !== null && r.tien !== undefined && r.tu && r.tu <= T && (!r.den || r.den >= T); });
   }
+  /** Route cost table (tab CP_Tuyen, user file 24/12/2026): one row per entry-exit-drop point, amounts of the whole route. Group = vt; the entry forwarder counts as CKN. */
+  var CPT = [['dvn', 'CK nhập', 'DV'], ['kdn', 'CK nhập', 'KDYT'], ['htn', 'CK nhập', 'Hạ tầng'], ['lp', 'CK nhập', 'LPHQ'], ['cau', 'CK nhập', 'Cẩu bốc/Vé bãi'], ['tb', 'CK nhập', 'Tài bo/Cầu BL'], ['fn', 'CK nhập', 'FWD'],
+    ['htx', 'CK xuất', 'Hạ tầng'], ['vb', 'CK xuất', 'Vé bãi/KD'], ['dvx', 'CK xuất', 'DV'], ['fl', 'Điểm trả', 'FWD Lào'], ['lkh', 'Quá cảnh Lào', 'FWD LKH']];
+  function cptOf(pack, T, c, d, e) { return pick(pack.cpt || [], T, function (r) { return r.c === c && r.d === d && r.e === e; }); }
+  /** First day the route table applies ('' = no table). */
+  function cptFrom(pack) { var m = ''; (pack.cpt || []).forEach(function (r) { if (r.hl && (!m || r.hl < m)) m = r.hl; }); return m; }
+  /** Amounts of a route row in force at T (non-zero): the customs fee changes on lp2tu. */
+  function cptItems(r, T) {
+    return CPT.map(function (x) {
+      var v = x[0] === 'lp' && r.lp2tu && r.lp2tu <= T && r.lp2 !== null && r.lp2 !== undefined ? r.lp2 : r[x[0]];
+      return { ma: x[1] === 'CK nhập' ? r.c : x[1] === 'CK xuất' ? r.d : r.e, vt: x[1], khoan: x[0] === 'fn' ? 'FWD ' + r.c : x[2], ncc: '', tien: v || 0 };
+    }).filter(function (x) { return x.tien !== 0; });
+  }
+  /** Rows of the route table in force at T (latest per route), with the totals of the user's sheet. */
+  function cptList(pack, T) {
+    return (pack.cpt || []).filter(function (r) { return cptOf(pack, T, r.c, r.d, r.e) === r; }).map(function (r) {
+      var it = cptItems(r, T), s = { nhap: 0, xuat: 0, fl: 0, lkh: 0, fn: 0 }, t = 0;
+      it.forEach(function (x) { var k = /^FWD /.test(x.khoan) && x.vt === 'CK nhập' ? 'fn' : x.vt === 'CK nhập' ? 'nhap' : x.vt === 'CK xuất' ? 'xuat' : x.vt === 'Điểm trả' ? 'fl' : 'lkh'; s[k] += x.tien; t += x.tien; });
+      Object.keys(s).forEach(function (k) { s[k] = R3(s[k]); });
+      return { r: r, items: it, s: s, total: R3(t) };
+    });
+  }
   function ptOf(pack, tt, T, ben, loai) { return pick(pack.pt || [], T, function (r) { return r.ben === ben && r.tt === tt && r.loai === loai && r.tien !== null && r.tien !== undefined; }); }
   /** Cost side of a route (no sale price needed): purchase price + surcharges, border costs, Cont ĐV, and their warnings. Shared by line, quote and shock.
    *  opt.dv = what-if Cont ĐV; opt.muaAbs (nghìn VND) / opt.muaPct (% of the notice rate, surcharges not included) = change of the purchase rate. */
@@ -8822,11 +8844,16 @@ var CBTCalc = (function () {
       if (drv) { var p2 = ptOf(pack, cb.tt, T, 'Mua', '2drv'); if (p2) { mt += p2.tien; pts.push({ lbl: 'Phụ thu mua 2 lái', tien: p2.tien, hl: p2.hl }); } }
       mt = R3(mt);
     }
-    var need = [[cb.d, 'CK xuất', 'Thiếu CF ' + cb.d]], free = noCkn(pack, cb.kh);
-    if (!free) need.unshift([cfC, 'CK nhập', 'Thiếu CF ' + cfC]);
-    if (cb.e !== cb.d) need.push([cb.e, 'Điểm trả', 'Thiếu CF ' + cb.e]);
-    if (cb.tt === 'LAO') need.push([cfC, 'Quá cảnh Lào', 'Thiếu CF quá cảnh Lào (LKH) cho tuyến từ ' + cb.c]);
-    var cf = 0, missCf = false;
+    var free = noCkn(pack, cb.kh), rtc = cptOf(pack, T, cb.c, cb.d, cb.e), cf = 0, missCf = false, from = cptFrom(pack);
+    if (rtc) {   // the route table replaces the per-border costs
+      cfC = cb.c;
+      cptItems(rtc, T).forEach(function (x) { if (free && x.vt === 'CK nhập') return; cf += x.tien; cfi.push(x); });
+      if (/^suy ra/i.test(rtc.loai || '')) w.push('CF tạm suy ra, chờ xác nhận');
+    } else if (from && from <= T) { missCf = true; w.push('Tuyến chưa có ở CP_Tuyen'); }
+    var need = rtc ? [] : [[cb.d, 'CK xuất', 'Thiếu CF ' + cb.d]];
+    if (!rtc && !free) need.unshift([cfC, 'CK nhập', 'Thiếu CF ' + cfC]);
+    if (!rtc && cb.e !== cb.d) need.push([cb.e, 'Điểm trả', 'Thiếu CF ' + cb.e]);
+    if (!rtc && cb.tt === 'LAO') need.push([cfC, 'Quá cảnh Lào', 'Thiếu CF quá cảnh Lào (LKH) cho tuyến từ ' + cb.c]);
     need.forEach(function (n) {
       cfRows(pack, T, n[0], n[1]).forEach(function (r) { cf += r.tien; cfi.push({ ma: n[0], vt: n[1], khoan: r.khoan, ncc: r.ncc, tien: r.tien }); });
       if (n[2] && !hasCf(pack, n[0], n[1])) { missCf = true; if (w.indexOf(n[2]) < 0) w.push(n[2]); }
@@ -8839,7 +8866,7 @@ var CBTCalc = (function () {
     dvi.forEach(function (x) { dv += x.tien; });
     if (ass) dv = opt.dv;
     dv = R3(dv);
-    return { mua: mua, mt: mt, delta: delta, pts: pts, cfi: cfi, cf: cf, ckn: ckn, ckx: R3(cf - ckn), noCkn: free, missCf: missCf, dv: dv, dvi: dvi, dvAss: ass, w: w, ea: ea, cm: cm, cfC: cfC, mc: mc };
+    return { mua: mua, mt: mt, delta: delta, pts: pts, cfi: cfi, cf: cf, ckn: ckn, ckx: R3(cf - ckn), noCkn: free, cpt: rtc, missCf: missCf, dv: dv, dvi: dvi, dvAss: ass, w: w, ea: ea, cm: cm, cfC: cfC, mc: mc };
   }
   /** One computed line. lai = 1 | 2 (drivers). dvOv: optional what-if for Cont ĐV (nghìn VND per trip); rateOv: optional what-if rate of the quote currency. */
   function line(pack, cb, lai, T, cmp, dvOv, rateOv) {
@@ -8857,7 +8884,7 @@ var CBTCalc = (function () {
     }
     var mt = co.mt, cf = co.cf, dv = co.dv;
     var ln = dt !== null && mt !== null ? R3(dt - mt - cf - dv) : null, rc = ban ? cmpRate(pack, ban.tien, cmp) : null;
-    o.choose = chosen; o.muaE = co.ea; o.muaC = co.cm; o.cfC = co.cfC; o.muaAlias = co.ea !== cb.e || co.cm !== cb.c; o.ban = ban; o.mua = co.mua; o.gia = ban ? ban.gia : null; o.tien = ban ? ban.tien : ''; o.rate = rt; o.rateCmp = rc;
+    o.choose = chosen; o.muaE = co.ea; o.muaC = co.cm; o.cfC = co.cfC; o.cpt = co.cpt; o.muaAlias = co.ea !== cb.e || co.cm !== cb.c; o.ban = ban; o.mua = co.mua; o.gia = ban ? ban.gia : null; o.tien = ban ? ban.tien : ''; o.rate = rt; o.rateCmp = rc;
     o.dt = dt; o.muaTot = mt; o.cf = cf; o.ckn = co.ckn; o.noCkn = co.noCkn; o.ckx = co.ckx; o.dv = dv; o.dvi = co.dvi; o.dvAss = co.dvAss; o.ln = ln; o.pct = ln !== null && dt > 0 ? ln / dt : null;
     o.res = ln === null ? 'thieu' : ln < 0 ? 'lo' : 'lai'; o.lv = level(ln, tsOf(pack));
     o.fx = ln === null ? null : (ban && ban.tien !== 'VND' && rc !== null && rt !== null ? R3(ban.gia * (rc - rt)) : 0);
@@ -9038,7 +9065,7 @@ var CBTCalc = (function () {
   }
   function today(ms) { return new Date(ms).toISOString().slice(0, 10); }
   return { pick: pick, defaultDate: defaultDate, rate: rate, cmpRate: cmpRate, combos: combos, line: line, rows: rows, filt: filt, counts: counts, fixSel: fixSel,
-    summary: summary, sortRows: sortRows, priceList: priceList, cpGroups: cpGroups, today: today, R3: R3, n0: n0, dvAt: dvAt, docs: docs, cost: cost, level: level, tsOf: tsOf, ceil100: ceil100, contOrd: contOrd, routes: routes, quote: quote, lnAtPrice: lnAtPrice, sellRange: sellRange, exitNotes: exitNotes, shock: shock, alts: alts, chooses: chooses };
+    summary: summary, sortRows: sortRows, priceList: priceList, cpGroups: cpGroups, cptList: cptList, cptFrom: cptFrom, today: today, R3: R3, n0: n0, dvAt: dvAt, docs: docs, cost: cost, level: level, tsOf: tsOf, ceil100: ceil100, contOrd: contOrd, routes: routes, quote: quote, lnAtPrice: lnAtPrice, sellRange: sellRange, exitNotes: exitNotes, shock: shock, alts: alts, chooses: chooses };
 })();
 // </calc>
 
@@ -9326,7 +9353,11 @@ function cbtPlainFilters(F) {
   var sl = function (g, key, label, vals) { var o = F[g] || {}; return '<div class="f"><label>' + label + '</label><select data-cbt-g="' + g + '.' + key + '"><option value="">Tất cả</option>' + vals.map(function (v) { return '<option value="' + esc(v) + '"' + (o[key] === v ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + '</select></div>'; };
   if (F.tab === 'ban') { var b = F.b; return '<div class="filters cbt-fl">' + t + sl('b', 'tt', 'Thị trường', uniq(pk.ban, 'tt')) + sl('b', 'kh', 'Khách hàng', uniq(pk.ban, 'kh')) + sl('b', 'tuyen', 'Tuyến (CK nhập-xuất-trả)', cbtRoutes(pk.ban)) + sl('b', 'cont', 'Loại cont', uniq(pk.ban, 'cont')) + from('b') + tgl('b', b, 'Chỉ bản đang áp dụng') + q('b') + '</div>'; }
   if (F.tab === 'mua') { var m = F.m; return '<div class="filters cbt-fl">' + t + sl('m', 'tt', 'Thị trường', uniq(pk.mua, 'tt')) + sl('m', 'ncc', 'Nhà cung cấp', uniq(pk.mua, 'ncc')) + sl('m', 'tuyen', 'Tuyến (CK nhập-xuất-trả)', cbtRoutes(pk.mua)) + from('m') + tgl('m', m, 'Chỉ bản đang áp dụng') + q('m') + '</div>'; }
-  if (F.tab === 'ck') { var k = F.k; return '<div class="filters cbt-fl">' + t + sl('k', 'vt', 'Vai trò', uniq(pk.cp, 'vt')) + sl('k', 'tt', 'Thị trường', ['LAO', 'CPC']) + '<div class="f"><label>&nbsp;</label><label class="cbt-sw"><input type="checkbox" data-cbt-sw="k.miss"' + (k.miss ? ' checked' : '') + '> Chỉ mã thiếu số</label></div>' + q('k') + '</div>'; }
+  if (F.tab === 'ck') {
+    var k = F.k, rm = cbtKmode(F) === 'tuyen', cl = pk.cpt || [], md = !cl.length ? '' : '<div class="f"><label>Cách xem</label><div class="cbt-seg"><button data-cbt-kmode="tuyen"' + (rm ? ' class="on"' : '') + '>Theo tuyến</button><button data-cbt-kmode="cua"' + (rm ? '' : ' class="on"') + '>Từng cửa khẩu (cũ)</button></div></div>';
+    if (rm) return '<div class="filters cbt-fl">' + t + md + sl('k', 'rtt', 'Thị trường', uniq(cl, 'tt')) + sl('k', 'c', 'CK nhập', uniq(cl, 'c')) + sl('k', 'd', 'CK xuất', uniq(cl, 'd')) + q('k') + '</div>';
+    return '<div class="filters cbt-fl">' + t + md + sl('k', 'vt', 'Vai trò', uniq(pk.cp, 'vt')) + sl('k', 'tt', 'Thị trường', ['LAO', 'CPC']) + '<div class="f"><label>&nbsp;</label><label class="cbt-sw"><input type="checkbox" data-cbt-sw="k.miss"' + (k.miss ? ' checked' : '') + '> Chỉ mã thiếu số</label></div>' + q('k') + '</div>';
+  }
   return '<div class="filters cbt-fl">' + t + '</div>';
 }
 function cbtRoutes(L) { var m = {}; L.forEach(function (r) { m[r.c + '-' + r.d + '-' + r.e] = 1; }); return Object.keys(m).sort(); }
@@ -9362,7 +9393,22 @@ function cbtMua(F) {
   return cbtPrice(F, 'mua', { g: 'm', n: 10, head: [['Tuyến'], ['Điểm trả'], ['Cont'], ['Tiền tệ'], ['Giá cước', 1], ['Hiệu lực từ'], ['Giá trước', 1], ['Chênh lệch', 1], ['Trạng thái'], ['Ghi chú']],
     row: function (x) { var r = x.r; return '<tr class="sub2"><td>' + esc(r.c + '-' + r.d) + ' ' + cbtTt(r.tt) + '</td><td>' + esc(r.e) + '</td><td>' + esc(r.cont) + '</td><td>' + esc(r.tien) + '</td><td class="n"><b>' + cbtN(r.gia) + '</b></td><td>' + cbtD(r.hl) + '</td>' + cbtPrev(x) + '<td>' + (x.cur ? '<span class="cbt-w" style="background:var(--green);color:var(--greenTx)">Đang áp dụng</span>' : x.fut ? '<span class="cbt-w">Chưa hiệu lực</span>' : '<span class="sub">Đã thay</span>') + '</td><td class="sub" style="white-space:normal;min-width:160px">' + esc(r.ghi || '') + '</td></tr>'; } });
 }
+/** Border cost tab: 'tuyen' = route table (CP_Tuyen), 'cua' = per border code (used before the table starts, or without a table). */
+function cbtKmode(F) { var from = CBTCalc.cptFrom(S.cbtPack); return !from ? 'cua' : F.k.mode || (from <= F.T ? 'tuyen' : 'cua'); }
+function cbtCkTuyen(F) {
+  var g = F.k, q = String(g.q || '').toLowerCase(), from = CBTCalc.cptFrom(S.cbtPack), z = function (v) { return v ? cbtN(v) : '<span class="sub">–</span>'; };
+  if (from > F.T) return '<div class="cbt-note">Bảng chi phí theo tuyến áp dụng từ ' + cbtD(from) + '. Ngày tính ' + cbtD(F.T) + ' dùng số theo từng cửa khẩu.</div>';
+  var L = CBTCalc.cptList(S.cbtPack, F.T).filter(function (x) { var r = x.r; return (!g.rtt || r.tt === g.rtt) && (!g.c || r.c === g.c) && (!g.d || r.d === g.d) && (!q || (r.tuyen + ' ' + r.c + '-' + r.d + '-' + r.e + ' ' + r.ghi + ' ' + r.loai).toLowerCase().indexOf(q) >= 0); });
+  var rows = L.map(function (x) {
+    var r = x.r, k = 'cpt' + r.c + r.d + r.e, open = !!(S.cbtOpen || {})[k], old = r.loai && !/^File/.test(r.loai);
+    return '<tr class="cbt-g" data-cbt-grp="' + esc(k) + '"><td>' + (open ? '▾ ' : '▸ ') + '<b>' + esc(r.tuyen) + '</b></td><td>' + cbtTt(r.tt) + '</td><td class="n"><b>' + cbtN(x.total) + '</b></td><td class="n">' + z(x.s.nhap) + '</td><td class="n">' + z(x.s.xuat) + '</td><td class="n">' + z(x.s.fl) + '</td><td class="n">' + z(x.s.lkh) + '</td><td class="n">' + z(x.s.fn) + '</td><td>' + cbtD(r.hl) + '</td><td class="wr sub">' + (old ? '<span class="cbt-w">' + esc(r.loai) + '</span>' : r.ghi ? '<span class="cbt-w" title="' + esc(r.ghi) + '">Có ghi chú</span>' : '') + '</td></tr>' +
+      (open ? x.items.map(function (i) { return '<tr class="sub2"><td>&nbsp;&nbsp;' + esc(i.khoan) + '</td><td>' + esc(i.vt === 'Quá cảnh Lào' ? 'LKH' : i.vt) + '</td><td class="n">' + cbtN(i.tien) + '</td><td colspan="7"></td></tr>'; }).join('') + '<tr class="sub2"><td colspan="10" class="sub" style="white-space:normal">' + esc([r.ghi, r.nguon ? 'Nguồn: ' + r.nguon : ''].filter(Boolean).join(' · ')) + cbtDoc([r.nguon]) + '</td></tr>' : '');
+  }).join('');
+  return '<div class="sub" style="margin:0 2px 6px">' + L.length + ' tuyến, nghìn VND/xe, chưa gồm Cont ĐV ' + cbtN(CBTCalc.dvAt(S.cbtPack, F.T)) + '. Bấm một dòng để xem từng khoản. Sửa số ở tab CP_Tuyen của Google Sheet.</div>' +
+    cbtTable([['Tuyến'], ['Thị trường'], ['Tổng CF', 1], ['Nhập', 1], ['Xuất', 1], ['FWD Lào', 1], ['FWD LKH', 1], ['FWD MCA/TLU/TLI', 1], ['Hiệu lực từ'], ['Ghi chú']], rows);
+}
 function cbtCk(F) {
+  if (cbtKmode(F) === 'tuyen') return cbtCkTuyen(F);
   var g = F.k, q = String(g.q || '').toLowerCase(), G = CBTCalc.cpGroups(S.cbtPack, F.T).filter(function (x) {
     if (g.vt && x.vt !== g.vt) return false; if (g.tt && x.tts.indexOf(g.tt) < 0) return false; if (g.miss && !x.miss) return false;
     return !q || (x.ma + ' ' + x.ten + ' ' + x.vt).toLowerCase().indexOf(q) >= 0;
@@ -9412,7 +9458,7 @@ function cbtDetail(i) {
     '<h4>Giá bán</h4>' + (ban ? '<div>Thông báo <b>' + esc(ban.so) + '</b>, hiệu lực ' + cbtD(ban.hl) + ' (ban hành ' + cbtD(ban.nb) + ')<br>' + cbtN(ban.gia) + ' ' + esc(ban.tien) + (ban.tien !== 'VND' ? ' × tỷ giá ' + cbtN3(r.rate) + ' (so sánh ' + cbtN3(r.rateCmp) + ')' : '') + ' = ' + cbtN(ban.gia * (r.rate || 0)) + '</div><div class="sub">' + esc(ban.nguon || '') + cbtDoc([ban.nguon]) + '</div>' : '<div class="sub">Chưa có giá bán hiệu lực ở ngày tính.</div>') +
     '<h4>Giá mua</h4>' + (mua ? '<div>' + esc(mua.vb) + ', hiệu lực ' + cbtD(mua.hl) + '<br>' + esc(mua.ncc) + ': <b>' + cbtN(mua.gia) + '</b></div><div class="sub">' + esc(mua.nguon || '') + cbtDoc([mua.nguon]) + '</div>' + (r.muaAlias ? '<div class="sub">Giá mua tạm lấy theo ' + esc(r.muaC + '-' + r.d + '-' + r.muaE) + ' (' + [r.muaC !== r.c ? esc(r.c) + ' tính như ' + esc(r.muaC) : '', r.muaE !== r.e ? esc(r.e) + ' tính như ' + esc(r.muaE) : ''].filter(Boolean).join('; ') + ')' + (r.muaE !== r.e ? '; CF điểm trả vẫn theo ' + esc(r.e) : '') + '.</div>' : '') + (r.cfC !== r.c && !r.noCkn ? '<div class="sub">CF CK nhập lấy theo ' + esc(r.cfC) + ' (' + esc(r.c) + ' cùng cặp cửa khẩu với ' + esc(r.cfC) + ').</div>' : '') : '<div class="sub">Chưa có giá mua (cont ' + esc(r.cont === '45+' ? '45HC' : r.cont) + ') hiệu lực ở ngày tính.</div>') +
     '<h4>Phụ thu</h4>' + (r.pts.length ? '<table class="tbl"><tbody>' + r.pts.map(function (p) { return kv(esc(p.lbl) + ' <span class="sub">từ ' + cbtD(p.hl) + '</span>', cbtN(p.tien)); }).join('') + '</tbody></table>' : '<div class="sub">Không có phụ thu áp dụng.</div>') +
-    '<h4>CF cửa khẩu</h4><table class="tbl"><thead><tr><th>Mã · vai trò</th><th>Khoản chi</th><th>NCC</th><th class="n">Số tiền</th></tr></thead><tbody>' + [['CKN', r.ckn, true], ['CKX', r.ckx, false]].map(function (g) {
+    '<h4>CF cửa khẩu</h4>' + (r.cpt ? '<div class="sub">Theo bảng chi phí tuyến ' + esc(r.cpt.tuyen) + ', hiệu lực ' + cbtD(r.cpt.hl) + (r.cpt.ghi ? '. ' + esc(r.cpt.ghi) : '') + '</div>' : '') + '<table class="tbl"><thead><tr><th>Mã · vai trò</th><th>Khoản chi</th><th>NCC</th><th class="n">Số tiền</th></tr></thead><tbody>' + [['CKN', r.ckn, true], ['CKX', r.ckx, false]].map(function (g) {
       return r.cfi.filter(function (c) { return (c.vt === 'CK nhập') === g[2]; }).map(function (c) { return '<tr><td>' + esc(c.vt === 'Quá cảnh Lào' ? 'LKH · quá cảnh Lào' : c.ma + ' · ' + c.vt) + '</td><td>' + esc(c.khoan) + '</td><td class="sub">' + esc(c.ncc || '') + '</td><td class="n">' + cbtN(c.tien) + '</td></tr>'; }).join('') +
         '<tr class="tot"><td colspan="3">Cộng ' + g[0] + (g[2] && r.noCkn ? ' <span class="sub">(khách ' + esc(r.kh) + ' không tính phí CK nhập)</span>' : '') + '</td><td class="n">' + cbtN(g[1]) + '</td></tr>';
     }).join('') + '<tr class="tot"><td colspan="3">Tổng CF cửa khẩu</td><td class="n">' + cbtN(r.cf) + '</td></tr></tbody></table>' +
@@ -9450,7 +9496,7 @@ function cbtEv(e, type) {
   } else {
     if (t.closest('summary') && t.closest('.cbt-ms')) { var dt0 = t.closest('details'); if (dt0.id === 'cbtMs2') S.cbtMs2 = !dt0.open; else S.cbtMs = !dt0.open; return; }
     if (t.closest('a[href]')) return;   // source-document links open their own tab
-    var b = t.closest('[data-cbt-lai],[data-cbt-cmp],[data-cbt-sort],[data-cbt-row],[data-cbt-grp],[data-cbt-clr],[data-cbt-reset],[data-cbt-dvreset],[data-cbt-asm],[data-cbt-mode],[data-cbt-gunit],[data-cbt-quick],[data-cbt-asreset],[data-cbt-gsort],[data-cbt-gclr],[data-cbt-greset]'); if (!b) { if (!t.closest('.cbt-ms')) { ['cbtMs', 'cbtMs2'].forEach(function (id) { if (S[id]) { S[id] = false; var ms = document.getElementById(id); if (ms) ms.open = false; } }); } return; }
+    var b = t.closest('[data-cbt-lai],[data-cbt-cmp],[data-cbt-sort],[data-cbt-row],[data-cbt-grp],[data-cbt-clr],[data-cbt-reset],[data-cbt-dvreset],[data-cbt-asm],[data-cbt-mode],[data-cbt-kmode],[data-cbt-gunit],[data-cbt-quick],[data-cbt-asreset],[data-cbt-gsort],[data-cbt-gclr],[data-cbt-greset]'); if (!b) { if (!t.closest('.cbt-ms')) { ['cbtMs', 'cbtMs2'].forEach(function (id) { if (S[id]) { S[id] = false; var ms = document.getElementById(id); if (ms) ms.open = false; } }); } return; }
     d = b.dataset;
     if (d.cbtLai) F.lai = +d.cbtLai;
     else if (d.cbtCmp) F.cmpMode = d.cbtCmp;
@@ -9461,6 +9507,7 @@ function cbtEv(e, type) {
     else if (d.cbtDvreset) { F.dv = ''; }
     else if (d.cbtAsm) { S.cbtAsm = !S.cbtAsm; }
     else if (d.cbtMode) { F.g.mode = d.cbtMode; }
+    else if (d.cbtKmode) { F.k.mode = d.cbtKmode; }
     else if (d.cbtGunit) { F.g.unit = d.cbtGunit; }
     else if (d.cbtQuick) { F.g.mua = d.cbtQuick; F.g.unit = 'abs'; }
     else if (d.cbtAsreset) { F.g.minLn = F.g.mua = F.g.rate = ''; F.g.unit = 'abs'; F.dv = ''; F.lai = 1; }
