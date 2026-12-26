@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.ico?v=1" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
-<script src="sbweb.js?v=1798182393225"></script>
+<script src="sbweb.js?v=1795492800000"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -350,7 +350,7 @@ select.cf-in{width:auto;min-width:120px}
 .tctabs button.on{background:var(--priSoft);color:var(--pri);font-weight:700}
 /* Pinned bars: pinBars() adds .pinb and sets position/top/z-index inline (every page; page modules must not set them). The shadows hide the gaps content would scroll through. */
 .pinb{background:var(--bg)}
-.pinb.pt{box-shadow:0 -12px 0 var(--bg),0 10px 0 var(--bg)}
+.pinb.pt{box-shadow:0 -12px 0 var(--bg),0 11px 0 var(--bg)}
 .pinb.pf{box-shadow:0 8px 0 var(--bg)}
 .tcctl{background:var(--blue);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
 .tcctl .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -3228,7 +3228,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"25/12/2026 14:06","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"24/11/2026 11:00","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -8746,8 +8746,11 @@ function renderGps(el, tabs, F) { GPUI.render(el, tabs, F); }
 .cbt-dr h2{margin:0 0 2px;font-size:19px}.cbt-dr h4{margin:14px 0 4px;font-size:13px}.cbt-dr .x{float:right}
 .cbt-dr table{width:100%}.cbt-dr .tot td{font-weight:700;border-top:2px solid var(--line)}
 .cbt tr.cbt-g{cursor:pointer}.cbt tr.cbt-g td{background:var(--line2);font-weight:600}.cbt tr.sub2 td{color:var(--ink2)}
+.cbt #cbtFl{margin-bottom:8px}   /* room for the pinned bar's shadow: without it the shadow covers the top of the pinned table header */
+.cbt table.cbt-pl td,.cbt table.cbt-pl th{border-right:1px solid var(--line)}.cbt table.cbt-pl td:first-child,.cbt table.cbt-pl th:first-child{position:sticky;left:0;background:var(--card);z-index:1}.cbt table.cbt-pl thead th:first-child{z-index:4}
+.cbt table.cbt-pl tr.cbt-gh td{background:var(--line2);padding-top:8px;font-size:13.5px}.cbt table.cbt-pl .in{position:sticky;left:10px}.cbt table.cbt-pl tr.cbt-ph td{white-space:normal;color:var(--ink2)}.cbt table.cbt-pl a{color:var(--pri)}.cbt table.cbt-pl td.wr{min-width:280px}
 .cbt-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 6px}.cbt-bar .sp{flex:1}
-@media(max-width:700px){.cbt-fl .f{flex:1 1 46%}.cbt-fl .f select{max-width:none}.cbt-ms>summary{max-width:none}.cbt-dr{padding:0 12px 12px}.cbt-drh{margin:0 -12px;padding:12px}.cbt .tbox{max-height:none}}
+@media(max-width:700px){.cbt table.cbt-pl td:first-child:not([colspan]){white-space:normal;min-width:124px;max-width:140px;overflow-wrap:anywhere}.cbt table.cbt-pl td:first-child:not([colspan]) .sub{display:block}.cbt table.cbt-pl .in{display:inline-block;max-width:calc(100vw - 64px)}.cbt-fl .f{flex:1 1 46%}.cbt-fl .f select{max-width:none}.cbt-ms>summary{max-width:none}.cbt-dr{padding:0 12px 12px}.cbt-drh{margin:0 -12px;padding:12px}.cbt .tbox{max-height:none}}
 </style>
 <script>
 /* CbtUi.html: CBT page (menu "CBT"). All maths in block <calc> (pure, tested in Node). */
@@ -8966,6 +8969,27 @@ var CBTCalc = (function () {
       return { r: r, i: i, k: k, cur: cur === r, fut: r.hl > T, prev: prev, diff: prev ? R3(r.gia - prev.gia) : null, grp: kind === 'ban' ? r.so : r.vb };
     });
   }
+  /** Price tables laid out like the signed notices, only prices in force at T. Groups: customer (ban) / vendor (mua) + market; columns: cont types (ban) / entry codes (mua).
+   *  Purchase rows of one printed line (e.g. "Chalo - Vientian/NongKhai") with equal figures become one row holding several destinations. */
+  function priceSheet(pack, kind, T, ok) {
+    var ban = kind === 'ban', EN = ['HNG', 'MCA', 'DXI', 'TLU', 'TLI', 'DOD'], CT = ['45HC', '45+', '40RH'], g = {}, ord = [], cols = [];
+    var at = function (A, v) { var i = A.indexOf(v); return i < 0 ? 99 : i; }, by = function (A) { return function (a, b) { return at(A, a) - at(A, b) || (a < b ? -1 : a > b ? 1 : 0); }; };
+    priceList(pack, kind, T).forEach(function (x) {
+      var r = x.r; if (!x.cur || (ok && !ok(r))) return;
+      var who = (ban ? r.kh : r.ncc) || '', gk = r.tt + '|' + who, col = ban ? r.cont : r.c, rk = (ban ? [r.c, r.d, r.e, r.tien] : [r.d, r.e, r.cont, r.tien]).join('|');
+      if (!g[gk]) { g[gk] = { who: who, tt: r.tt, rows: [], m: {} }; ord.push(gk); }
+      var G = g[gk]; if (!G.m[rk]) { G.m[rk] = { c: r.c, d: r.d, e: [r.e], cont: r.cont, tien: r.tien, tuyen: r.tuyen || '', p: {} }; G.rows.push(G.m[rk]); }
+      G.m[rk].p[col] = r; if (cols.indexOf(col) < 0) cols.push(col);
+    });
+    var sig = function (w) { return JSON.stringify([w.tuyen, w.d, w.cont, w.tien, Object.keys(w.p).sort().map(function (k) { return [k, w.p[k].gia, w.p[k].hl]; })]); };
+    ord = ord.map(function (k) {
+      var G = g[k], seen = {}; delete G.m;
+      if (ban) G.rows = G.rows.map(function (w, i) { return [w, i]; }).sort(function (a, b) { return at(EN, a[0].c) - at(EN, b[0].c) || a[1] - b[1]; }).map(function (x) { return x[0]; });
+      else G.rows = G.rows.filter(function (w) { var s = w.tuyen ? sig(w) : ''; if (s && seen[s]) { seen[s].e.push(w.e[0]); return false; } if (s) seen[s] = w; return true; });
+      return G;
+    }).sort(function (a, b) { return a.tt < b.tt ? -1 : a.tt > b.tt ? 1 : a.who < b.who ? -1 : a.who > b.who ? 1 : 0; });
+    return { cols: cols.sort(by(ban ? CT : EN)), groups: ord };
+  }
   /** Border-cost groups by code + role: sum in force at T, items, missing flag, markets using the code. */
   function cpGroups(pack, T) {
     var g = {}, ord = [], mk = {};
@@ -9068,7 +9092,7 @@ var CBTCalc = (function () {
   }
   function today(ms) { return new Date(ms).toISOString().slice(0, 10); }
   return { pick: pick, defaultDate: defaultDate, rate: rate, cmpRate: cmpRate, combos: combos, line: line, rows: rows, filt: filt, counts: counts, fixSel: fixSel,
-    summary: summary, sortRows: sortRows, priceList: priceList, cpGroups: cpGroups, cptList: cptList, cptFrom: cptFrom, today: today, R3: R3, n0: n0, dvAt: dvAt, docs: docs, cost: cost, level: level, tsOf: tsOf, ceil100: ceil100, contOrd: contOrd, routes: routes, quote: quote, lnAtPrice: lnAtPrice, sellRange: sellRange, exitNotes: exitNotes, shock: shock, alts: alts, chooses: chooses };
+    summary: summary, sortRows: sortRows, priceList: priceList, priceSheet: priceSheet, ptOf: ptOf, cpGroups: cpGroups, cptList: cptList, cptFrom: cptFrom, today: today, R3: R3, n0: n0, dvAt: dvAt, docs: docs, cost: cost, level: level, tsOf: tsOf, ceil100: ceil100, contOrd: contOrd, routes: routes, quote: quote, lnAtPrice: lnAtPrice, sellRange: sellRange, exitNotes: exitNotes, shock: shock, alts: alts, chooses: chooses };
 })();
 // </calc>
 
@@ -9349,13 +9373,11 @@ function cbtShockBlock(r) {
 function cbtPlainFilters(F) {
   var pk = S.cbtPack, T = F.T;
   var uniq = function (L, f) { var m = {}; L.forEach(function (r) { m[r[f]] = 1; }); return Object.keys(m).sort(); };
-  var tgl = function (k, g, label) { return '<div class="f"><label>&nbsp;</label><label class="cbt-sw"><input type="checkbox" data-cbt-sw="' + k + '"' + (g.cur !== false ? ' checked' : '') + '> ' + label + '</label></div>'; };
   var t = '<div class="f"><label for="cbtT">Ngày tính</label><input id="cbtT" type="date" data-cbt="T" value="' + esc(T) + '"></div>';
   var q = function (g) { return '<div class="f"><label>Tìm nhanh</label><input type="search" data-cbt-q="' + g + '" placeholder="Từ khoá" value="' + esc((F[g] || {}).q || '') + '"></div>'; };
-  var from = function (g) { var o = F[g] || {}; return '<div class="f"><label>Hiệu lực từ</label><input type="date" data-cbt-d="' + g + '.from" value="' + esc(o.from || '') + '"></div><div class="f"><label>đến</label><input type="date" data-cbt-d="' + g + '.to" value="' + esc(o.to || '') + '"></div>'; };
   var sl = function (g, key, label, vals) { var o = F[g] || {}; return '<div class="f"><label>' + label + '</label><select data-cbt-g="' + g + '.' + key + '"><option value="">Tất cả</option>' + vals.map(function (v) { return '<option value="' + esc(v) + '"' + (o[key] === v ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + '</select></div>'; };
-  if (F.tab === 'ban') { var b = F.b; return '<div class="filters cbt-fl">' + t + sl('b', 'tt', 'Thị trường', uniq(pk.ban, 'tt')) + sl('b', 'kh', 'Khách hàng', uniq(pk.ban, 'kh')) + sl('b', 'tuyen', 'Tuyến (CK nhập-xuất-trả)', cbtRoutes(pk.ban)) + sl('b', 'cont', 'Loại cont', uniq(pk.ban, 'cont')) + from('b') + tgl('b', b, 'Chỉ bản đang áp dụng') + q('b') + '</div>'; }
-  if (F.tab === 'mua') { var m = F.m; return '<div class="filters cbt-fl">' + t + sl('m', 'tt', 'Thị trường', uniq(pk.mua, 'tt')) + sl('m', 'ncc', 'Nhà cung cấp', uniq(pk.mua, 'ncc')) + sl('m', 'tuyen', 'Tuyến (CK nhập-xuất-trả)', cbtRoutes(pk.mua)) + from('m') + tgl('m', m, 'Chỉ bản đang áp dụng') + q('m') + '</div>'; }
+  if (F.tab === 'ban') { return '<div class="filters cbt-fl">' + t + sl('b', 'tt', 'Thị trường', uniq(pk.ban, 'tt')) + sl('b', 'kh', 'Khách hàng', uniq(pk.ban, 'kh')) + sl('b', 'tuyen', 'Tuyến (CK nhập-xuất-trả)', cbtRoutes(pk.ban)) + sl('b', 'cont', 'Loại cont', uniq(pk.ban, 'cont')) + q('b') + '</div>'; }
+  if (F.tab === 'mua') { return '<div class="filters cbt-fl">' + t + sl('m', 'tt', 'Thị trường', uniq(pk.mua, 'tt')) + sl('m', 'ncc', 'Nhà cung cấp', uniq(pk.mua, 'ncc')) + sl('m', 'tuyen', 'Tuyến (CK nhập-xuất-trả)', cbtRoutes(pk.mua)) + q('m') + '</div>'; }
   if (F.tab === 'ck') {
     var k = F.k, rm = cbtKmode(F) === 'tuyen', cl = pk.cpt || [], md = !cl.length ? '' : '<div class="f"><label>Cách xem</label><div class="cbt-seg"><button data-cbt-kmode="tuyen"' + (rm ? ' class="on"' : '') + '>Theo tuyến</button><button data-cbt-kmode="cua"' + (rm ? '' : ' class="on"') + '>Từng cửa khẩu (cũ)</button></div></div>';
     if (rm) return '<div class="filters cbt-fl">' + t + md + sl('k', 'rtt', 'Thị trường', uniq(cl, 'tt')) + sl('k', 'c', 'CK nhập', uniq(cl, 'c')) + sl('k', 'd', 'CK xuất', uniq(cl, 'd')) + q('k') + '</div>';
@@ -9367,35 +9389,38 @@ function cbtRoutes(L) { var m = {}; L.forEach(function (r) { m[r.c + '-' + r.d +
 function cbtTable(head, rows, empty) {
   return '<div class="card pl"><div class="tbox"><table class="tbl"><thead><tr>' + head.map(function (h) { return '<th' + (h[1] ? ' class="n"' : '') + '>' + h[0] + '</th>'; }).join('') + '</tr></thead><tbody>' + (rows || '<tr><td colspan="' + head.length + '" class="sub" style="padding:18px;text-align:center">' + (empty || 'Không có dòng nào khớp bộ lọc.') + '</td></tr>') + '</tbody></table></div></div>';
 }
-function cbtPrice(F, kind, o) {
-  var g = F[o.g], T = F.T, q = String(g.q || '').toLowerCase(), cur = g.cur !== false;
-  var L = CBTCalc.priceList(S.cbtPack, kind, T).filter(function (x) {
-    var r = x.r;
-    if (cur && !x.cur) return false;
-    if (g.tt && r.tt !== g.tt) return false; if (g.kh && r.kh !== g.kh) return false; if (g.ncc && r.ncc !== g.ncc) return false;
-    if (g.tuyen && r.c + '-' + r.d + '-' + r.e !== g.tuyen) return false; if (g.cont && r.cont !== g.cont) return false;
-    if (g.from && r.hl < g.from) return false; if (g.to && r.hl > g.to) return false;
-    return !q || (x.grp + ' ' + (r.kh || '') + ' ' + (r.ncc || '') + ' ' + r.c + r.d + r.e + ' ' + r.cont + ' ' + (r.ghi || '')).toLowerCase().indexOf(q) >= 0;
+/** Price tabs: always the tables in force at the chosen date, laid out like the signed notices (no replaced prices, nothing to open). */
+function cbtPrice(F, kind) {
+  var pk = S.cbtPack, ban = kind === 'ban', g = F[ban ? 'b' : 'm'], T = F.T, q = String(g.q || '').toLowerCase(), nm = {};
+  (pk.dm || []).forEach(function (x) { nm[x.ma] = x.ten; });
+  var X = CBTCalc.priceSheet(pk, kind, T, function (r) {
+    if (g.tt && r.tt !== g.tt) return false; if (ban ? g.kh && r.kh !== g.kh : g.ncc && r.ncc !== g.ncc) return false;
+    if (g.tuyen && r.c + '-' + r.d + '-' + r.e !== g.tuyen) return false; if (ban && g.cont && r.cont !== g.cont) return false;
+    return !q || [ban ? r.so : r.vb, r.kh, r.ncc, r.tuyen, r.c + '-' + r.d + '-' + r.e, r.cont, r.ghi].join(' ').toLowerCase().indexOf(q) >= 0;
   });
-  var gr = {}, ord = []; L.forEach(function (x) { if (!gr[x.grp]) { gr[x.grp] = []; ord.push(x.grp); } gr[x.grp].push(x); });
-  ord.sort(function (a, b) { return gr[b][0].r.hl < gr[a][0].r.hl ? -1 : gr[b][0].r.hl > gr[a][0].r.hl ? 1 : 0; });
-  var rows = ord.map(function (k) {
-    var f = gr[k][0].r, open = !!(S.cbtOpen || {})[kind + k];
-    return '<tr class="cbt-g" data-cbt-grp="' + esc(kind + k) + '"><td colspan="' + o.n + '">' + (open ? '▾ ' : '▸ ') + esc(k) + ' <span class="sub">· hiệu lực ' + cbtD(f.hl) + (kind === 'mua' ? ' · ' + esc(f.ncc) : '') + ' · ' + gr[k].length + ' dòng' + (gr[k].some(function (x) { return x.fut; }) ? ' · chưa đến hiệu lực' : '') + '</span>' + cbtDoc(gr[k].map(function (x) { return x.r.nguon; })) + '</td></tr>' +
-      (open ? gr[k].map(o.row).join('') : '');
+  var cn = X.cols, uq = function (A) { return A.filter(function (v, i) { return v && A.indexOf(v) === i; }); }, nr = 0;
+  var colN = function (c) { return ban ? 'Cont ' + c : nm[c] || c; };
+  var head = (ban ? [['Tuyến'], ['Tiền tệ']] : [['Tuyến vận chuyển'], ['Cont'], ['Tiền tệ']]).concat(cn.map(function (c) { return [esc(colN(c)), 1]; }), ban ? [['2 tài (nghìn VND)', 1]] : [], [['Hiệu lực từ'], ['Văn bản'], ['Ghi chú']]);
+  var rows = X.groups.map(function (G) {
+    var pt = function (ben, loai) { var x = CBTCalc.ptOf(pk, G.tt, T, ben, loai); return x && x.tien ? x : null; };
+    var d2 = ban ? pt('Bán', '2drv') : null, ph = ban ? [] : uq((pk.pt || []).filter(function (x) { return x.ben === 'Mua' && x.tt === G.tt; }).map(function (x) { return x.loai; })).map(function (l) { return pt('Mua', l); }).filter(Boolean);
+    nr += G.rows.length;
+    return '<tr class="cbt-gh"><td colspan="' + head.length + '"><span class="in"><b>' + esc(G.who || 'Chưa ghi nhà cung cấp') + '</b> ' + cbtTt(G.tt) + ' <span class="sub">' + G.rows.length + ' tuyến</span></span></td></tr>' +
+      G.rows.map(function (w) {
+        var P = cn.filter(function (c) { return w.p[c]; }), R = P.map(function (c) { return w.p[c]; }), hl = uq(R.map(function (r) { return r.hl; }));
+        var vb = uq(R.map(function (r) { return (ban ? r.so : r.vb) + '\n' + (r.nguon || ''); })).map(function (v) { var a = v.split('\n'), d = CBTCalc.docs(pk, [a[1]])[0]; return d ? '<a href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer" title="Xem văn bản gốc">' + esc(a[0]) + '</a>' : esc(a[0]); });
+        var code = (ban ? w.c + '-' : '') + w.d + '-' + w.e.join('/');   // printed route first, system codes beside it when they differ
+        return '<tr><td><b>' + esc(w.tuyen || code) + '</b>' + (w.tuyen && w.tuyen !== code ? ' <span class="sub">' + esc(code) + '</span>' : '') + '</td>' + (ban ? '' : '<td>' + esc(w.cont) + '</td>') + '<td>' + (w.tien === 'VND' ? 'nghìn VND' : esc(w.tien)) + '</td>' +
+          cn.map(function (c) { return '<td class="n">' + (w.p[c] ? '<b>' + cbtN(w.p[c].gia) + '</b>' : '<span class="sub">–</span>') + '</td>'; }).join('') +
+          (ban ? '<td class="n">' + (d2 ? cbtN(d2.tien) : '<span class="sub">–</span>') + '</td>' : '') +
+          '<td>' + (hl.length === 1 ? cbtD(hl[0]) : P.map(function (c) { return esc(colN(c)) + ': ' + cbtD(w.p[c].hl); }).join('<br>')) + '</td><td>' + vb.join('<br>') + '</td><td class="sub wr">' + esc(uq(R.map(function (r) { return r.ghi; })).join('. ')) + '</td></tr>';
+      }).join('') +
+      (ph.length ? '<tr class="cbt-ph"><td colspan="' + head.length + '"><span class="in"><b>Phụ thu (nghìn VND):</b> ' + ph.map(function (x) { return esc({ '45+': 'cont 45+', '2drv': '2 tài' }[x.loai] || x.loai) + ' <b>+' + cbtN(x.tien) + '</b> <span class="sub">(' + esc(x.cach) + ', từ ' + cbtD(x.hl) + ')</span>'; }).join(' · ') + '</span></td></tr>' : '');
   }).join('');
-  var cnt = '<div class="sub" style="margin:0 2px 6px">' + ord.length + ' ' + (kind === 'ban' ? 'thông báo' : 'văn bản') + ', ' + L.length + ' dòng giá. Bấm tên để mở/đóng.' + (!cur ? '' : ' Đang chỉ hiện bản áp dụng ở ngày tính ' + cbtD(T) + '.') + '</div>';
-  return cnt + cbtTable(o.head, rows);
+  return '<div class="sub" style="margin:0 2px 6px">Bảng giá đang áp dụng ngày ' + cbtD(T) + ': ' + uq(X.groups.map(function (G) { return G.who; })).length + (ban ? ' khách hàng, ' : ' nhà cung cấp, ') + nr + ' tuyến. Giá cũ đã thay không hiện. Bấm tên văn bản để xem bản gốc.</div>' + cbtTable(head, rows).replace('class="tbl"', 'class="tbl cbt-pl"');
 }
-function cbtPrev(x) { return x.prev ? '<td class="n">' + cbtN(x.prev.gia) + '</td><td class="n ' + (x.diff > 0 ? 'pos' : x.diff < 0 ? 'neg' : '') + '">' + cbtSg(x.diff) + '</td>' : '<td class="n">—</td><td class="n">—</td>'; }
-function cbtBan(F) {
-  return cbtPrice(F, 'ban', { g: 'b', n: 10, head: [['Khách'], ['Tuyến'], ['Cont'], ['Tiền tệ'], ['Giá cước', 1], ['Hiệu lực từ'], ['Giá trước', 1], ['Chênh lệch', 1], ['Trạng thái'], ['Ghi chú']],
-    row: function (x) { var r = x.r; return '<tr class="sub2"><td>' + esc(r.kh) + ' ' + cbtTt(r.tt) + '</td><td>' + esc(r.c + '-' + r.d + '-' + r.e) + '</td><td>' + esc(r.cont) + '</td><td>' + esc(r.tien) + '</td><td class="n"><b>' + cbtN(r.gia) + '</b></td><td>' + cbtD(r.hl) + '</td>' + cbtPrev(x) + '<td>' + (x.cur ? '<span class="cbt-w" style="background:var(--green);color:var(--greenTx)">Đang áp dụng</span>' : x.fut ? '<span class="cbt-w">Chưa hiệu lực</span>' : '<span class="sub">Đã thay</span>') + '</td><td class="sub" style="white-space:normal;min-width:160px">' + esc(r.ghi || '') + '</td></tr>'; } });
-}
-function cbtMua(F) {
-  return cbtPrice(F, 'mua', { g: 'm', n: 10, head: [['Tuyến'], ['Điểm trả'], ['Cont'], ['Tiền tệ'], ['Giá cước', 1], ['Hiệu lực từ'], ['Giá trước', 1], ['Chênh lệch', 1], ['Trạng thái'], ['Ghi chú']],
-    row: function (x) { var r = x.r; return '<tr class="sub2"><td>' + esc(r.c + '-' + r.d) + ' ' + cbtTt(r.tt) + '</td><td>' + esc(r.e) + '</td><td>' + esc(r.cont) + '</td><td>' + esc(r.tien) + '</td><td class="n"><b>' + cbtN(r.gia) + '</b></td><td>' + cbtD(r.hl) + '</td>' + cbtPrev(x) + '<td>' + (x.cur ? '<span class="cbt-w" style="background:var(--green);color:var(--greenTx)">Đang áp dụng</span>' : x.fut ? '<span class="cbt-w">Chưa hiệu lực</span>' : '<span class="sub">Đã thay</span>') + '</td><td class="sub" style="white-space:normal;min-width:160px">' + esc(r.ghi || '') + '</td></tr>'; } });
-}
+function cbtBan(F) { return cbtPrice(F, 'ban'); }
+function cbtMua(F) { return cbtPrice(F, 'mua'); }
 /** Border cost tab: 'tuyen' = route table (CP_Tuyen), 'cua' = per border code (used before the table starts, or without a table). */
 function cbtKmode(F) { var from = CBTCalc.cptFrom(S.cbtPack); return !from ? 'cua' : F.k.mode || (from <= F.T ? 'tuyen' : 'cua'); }
 function cbtCkTuyen(F) {
