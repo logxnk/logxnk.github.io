@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.ico?v=1" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
-<script src="sbweb.js?v=1798399968408"></script>
+<script src="sbweb.js?v=1798402275331"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -403,6 +403,7 @@ select.cf-in{width:auto;min-width:120px}
 .dvg .tbl th{white-space:normal;vertical-align:bottom;padding:5px 6px}.dvg .tbl td{padding:3px 6px;line-height:1.3}
 .dvg .tbl td.g{white-space:nowrap}.dvg .tbl td.g .gs{line-height:1.2}
 @media (max-width:1280px){.dvw{grid-template-columns:1fr}.dvu{max-width:420px}}
+.ptl{font-size:11.5px;font-weight:400;opacity:.75;white-space:nowrap}
 .dvb{border:0;background:none;padding:0 2px;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px}.dvs{display:flex;flex-wrap:wrap;gap:4px 18px;margin:12px 0}.dx-dr.dvl{width:min(880px,100vw)}.dvl .tbl td,.dvl .tbl th{white-space:nowrap}.dvl .sub{color:var(--sub);font-size:12px}.dvl .dvh td{background:var(--warnBg)}
 .dvg{padding:0;margin:0}.dvg .tbl td.g .gs{display:block;font-size:11px;color:var(--sub)}.dvg .tbl td.bar{min-width:110px}
 .dvu{margin:0;padding:12px 14px;border:1px dashed var(--pri)}.dvu .uh{font-weight:600;color:var(--blueTx)}
@@ -954,6 +955,13 @@ var fmt = {
   tr: function (v) { return Math.round((v || 0) / 1e5) / 10; },                              // triệu đồng (biểu đồ)
   date: function (dn) { if (dn === null || dn === undefined) return '—'; var o = PVTCalc.ymd(dn); return (o.d < 10 ? '0' : '') + o.d + '/' + (o.m < 10 ? '0' : '') + o.m + '/' + o.y; }
 };
+/** Short name of the person in charge: 'Hoàng Văn Tuấn' → 'TuấnHV' (user 28/12/2026). */
+function ptShort(s) {
+  var w = String(s || '').replace(/\(.*$/, '').trim().split(/\s+/), l = w.pop();
+  return l ? l.charAt(0).toUpperCase() + l.slice(1).toLowerCase() + w.map(function (x) { return x.charAt(0).toUpperCase(); }).join('') : '';
+}
+/** Line under a LOG plate; nothing when the truck has no person in the check-in. */
+function ptLine(s) { return s ? '<div class="ptl" title="Phụ trách: ' + esc(s) + '">' + esc(ptShort(s)) + '</div>' : ''; }
 function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
 // ---------- Danh mục phân hệ (thêm phòng mới = thêm 1 mục ở đây) ----------
@@ -1388,7 +1396,7 @@ function dashVtList(P, R, kind, g) {
   var gs = (up ? R.upG : R.grp).filter(function (x) { return g === 'tot' || x.key === g; }).map(function (x) {
     var L = (up ? x.iUP : dc ? x.iDC : x.iDT).map(function (i) {
       var w = (vt.wo || {})[i] || ['', '', null, null], tra = up ? (w[3] === undefined ? null : w[3]) : vt.tra[i];   // up: days count from the pickup day
-      return { wo: w[0] || '—', rt: w[1], bd: w[2], tra: tra, n: tra === null ? null : Math.max(0, P.today - tra), xe: vt.xe[i] >= 0 ? D.xe[vt.xe[i]] : '—', lai: D.lai[vt.lai[i]] || '', dt: up ? vt.upc[i] : vt.dt[i],
+      return { wo: w[0] || '—', rt: w[1], bd: w[2], tra: tra, n: tra === null ? null : Math.max(0, P.today - tra), xe: vt.xe[i] >= 0 ? D.xe[vt.xe[i]] : '—', lai: D.lai[vt.lai[i]] || '', op: (D.op || {})[D.xe[vt.xe[i]]], dt: up ? vt.upc[i] : vt.dt[i],
         cp: vt.dau[i] + vt.vetc[i] + vt.luong[i] + vt.khac[i], dc: tra === null ? '—' : vt.f[i] & (1 << 16) ? 'Chưa duyệt' : 'Đã duyệt' };
     }).sort(function (a, b) { return (b.n === null ? -1 : b.n) - (a.n === null ? -1 : a.n) || (a.wo < b.wo ? -1 : 1); });
     all = all.concat(L); return { name: x.name, L: L };
@@ -1400,11 +1408,11 @@ function dashVtList(P, R, kind, g) {
     (g === 'tot' ? 'Tất cả các nhóm' : esc((gs[0] || { name: '' }).name)) + '</span> · <span>' + (up ? 'Tại ' + fmt.date(R.today) : esc(R.K.label)) + '</span></div></div><div class="dvs"><span>Số đơn <b>' + fmt.i(all.length) + '</b></span>' +
     (up ? '<span>Doanh thu dự kiến <b>' + fmt.k(sum('dt')) + '</b></span><span>Chưa có DT <b>' + fmt.i(R.noDT) + '</b></span>' : '') +
     (dc ? '<span>Doanh thu <b>' + fmt.k(sum('dt')) + '</b></span><span>CF trực tiếp <b>' + fmt.k(sum('cp')) + '</b></span>' : '') + '<span>Lâu nhất (ngày) <b>' + fmt.i(mx) + '</b></span></div>' +
-    '<div class="scroll"><table class="tbl dx-od"><thead><tr><th>Đơn hàng</th><th>Số xe</th><th>Lái xe</th><th>Tuyến</th>' + (dc ? '' : '<th class="n">Xuất phát</th>') + (up ? '<th class="n">Đến điểm bốc</th><th class="n">Số ngày chạy</th>' : '<th class="n">Trả hàng</th><th class="n">Số ngày chờ</th>') +
+    '<div class="scroll"><table class="tbl dx-od"><thead><tr><th>Đơn hàng</th><th>Số xe · phụ trách</th><th>Lái xe</th><th>Tuyến</th>' + (dc ? '' : '<th class="n">Xuất phát</th>') + (up ? '<th class="n">Đến điểm bốc</th><th class="n">Số ngày chạy</th>' : '<th class="n">Trả hàng</th><th class="n">Số ngày chờ</th>') +
     (dc ? '<th class="n">DT</th><th class="n">CF trực tiếp</th>' : up ? '<th class="n">Doanh thu dự kiến</th>' : '<th>Duyệt chi</th>') + '</tr></thead><tbody>' +
     gs.map(function (x) {
       return (g === 'tot' ? '<tr class="dvh"><td colspan="8"><b>' + esc(x.name) + '</b> · ' + fmt.i(x.L.length) + '</td></tr>' : '') + x.L.map(function (o) {
-        return '<tr><td><b>' + esc(o.wo) + '</b></td><td>' + esc(o.xe) + '</td><td>' + esc(o.lai) + '</td><td>' + esc(o.rt) + '</td>' + (dc ? '' : '<td class="n">' + dm(o.bd) + '</td>') + '<td class="n">' + dm(o.tra) + '</td><td class="n">' + (o.n === null ? '—' : o.n) + '</td>' +
+        return '<tr><td><b>' + esc(o.wo) + '</b></td><td>' + esc(o.xe) + ptLine(o.op) + '</td><td>' + esc(o.lai) + '</td><td>' + esc(o.rt) + '</td>' + (dc ? '' : '<td class="n">' + dm(o.bd) + '</td>') + '<td class="n">' + dm(o.tra) + '</td><td class="n">' + (o.n === null ? '—' : o.n) + '</td>' +
           (dc ? '<td class="n' + (o.dt > 0 ? '' : ' neg') + '">' + (o.dt > 0 ? fmt.k(o.dt) : 'Chưa có DT') + '</td><td class="n">' + (o.dt > 0 ? fmt.k(o.cp) : '—') + '</td>' : up ? '<td class="n' + (o.dt > 0 ? '' : ' neg') + '">' + (o.dt > 0 ? fmt.k(o.dt) : 'Chưa có DT') + '</td>' : '<td>' + o.dc + '</td>') + '</tr>';
       }).join('');
     }).join('') + '</tbody></table></div><p class="sub">' + (dc ? 'Tiền: nghìn đồng. Đơn chưa có DT thì báo cáo chưa tính CF trực tiếp. ' : '') + (up ? 'Tiền: nghìn đồng. Đơn đã đến điểm bốc trong 30 ngày gần nhất, chưa có ngày trả hàng. Số ngày chạy = từ ngày đến điểm bốc đến ngày cập nhật dữ liệu.' : 'Số ngày chờ = từ ngày trả hàng đến ngày cập nhật dữ liệu; đơn chờ lâu nhất xếp trên.') + '</p></aside>';
@@ -3302,7 +3310,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"28/12/2026 02:32","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"28/12/2026 03:11","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -7826,10 +7834,11 @@ function kdNgTrucks(tb, ri, day) {
   var box = document.getElementById('ngDr'), N = S.dvN, o = N && N[tb] && N[tb].rows[ri]; if (!box) return;
   if (!o) { box.innerHTML = ''; var bk = S.dvNgBtn; S.dvNgBtn = null; if (bk && bk.isConnected) bk.focus({ preventScroll: true }); return; }
   var F = S.dvF, R = KDCalc.dvTrucks(S.dvPack, F, o.ix, day), mm = KDCalc.pad2(N.sel % 100), byNx = o.kind === 't' && (tb === 've' ? F.nby !== 'kh' : F.nby === 'nx');
-  var hd = [['Số xe'], ['Số đơn', 'n'], ['Đơn 45+', 'n'], ['Tuyến · khách hàng']]; if (!byNx) hd.splice(1, 0, ['Nhà xe']);
+  var ops = S.dvPack.op || {}, op = function (x) { return x.nx.indexOf('LOG') >= 0 ? ops[x.xe] || '' : ''; };   // person in charge, LOG trucks only
+  var hd = [[R.rows.some(op) ? 'Số xe · phụ trách' : 'Số xe'], ['Số đơn', 'n'], ['Đơn 45+', 'n'], ['Tuyến · khách hàng']]; if (!byNx) hd.splice(1, 0, ['Nhà xe']);
   box.innerHTML = '<aside class="dx-dr ngdr" role="dialog" aria-label="Danh sách số xe"><div class="dx-drh"><button class="btn sm x" id="ngX">Đóng</button><h2>' + esc(o.lbl || o.name) + '</h2><div class="sub">' + esc(N[tb].title) + ' · ' + (F.ndt === 'tra' ? 'trả hàng ' : 'xuất phát ') + KDCalc.pad2(day) + '/' + mm + '/' + Math.floor(N.sel / 100) + ' · <b>' + R.nxe + ' xe, ' + R.n + ' đơn</b></div></div>' +
     '<table class="tbl"><thead><tr>' + hd.map(function (h) { return '<th' + (h[1] ? ' class="n"' : '') + '>' + h[0] + '</th>'; }).join('') + '</tr></thead><tbody>' + R.rows.map(function (x) {
-      return '<tr><td class="ngxe">' + (x.xe ? '<b>' + esc(x.xe) + '</b>' : '<i>Chưa có số xe</i>') + '</td>' + (byNx ? '' : '<td>' + esc(x.nx.join(', ')) + '</td>') + '<td class="n">' + x.n + '</td><td class="n">' + (x.c45 || '') + '</td><td>' + x.trips.map(function (t) { return '<div class="ngtr">' + esc([t.rt, t.kh].filter(Boolean).join(' · ')) + (t.c45 ? ' <span class="ng45">45+</span>' : '') + '</div>'; }).join('') + '</td></tr>';
+      return '<tr><td class="ngxe">' + (x.xe ? '<b>' + esc(x.xe) + '</b>' : '<i>Chưa có số xe</i>') + ptLine(op(x)) + '</td>' + (byNx ? '' : '<td>' + esc(x.nx.join(', ')) + '</td>') + '<td class="n">' + x.n + '</td><td class="n">' + (x.c45 || '') + '</td><td>' + x.trips.map(function (t) { return '<div class="ngtr">' + esc([t.rt, t.kh].filter(Boolean).join(' · ')) + (t.c45 ? ' <span class="ng45">45+</span>' : '') + '</div>'; }).join('') + '</td></tr>';
     }).join('') + '</tbody></table></aside>';
   var x = document.getElementById('ngX'); x.onclick = function () { kdNgTrucks(); }; x.focus();
 }
@@ -8387,7 +8396,7 @@ function dxDetail(xe) {
   var box = document.getElementById('dxDr'), B = S.dxB; if (!box || !B) return;
   var t = B.X.filter(function (x) { return x.xe === xe; })[0]; if (!t) { box.innerHTML = ''; return; }
   var c = t.t.filter(function (o) { return o.wo === t.cur; })[0], hd = t.t.slice(-12).some(function (o) { return o.drv; });   // hd: driver column
-  box.innerHTML = '<aside class="dx-dr ' + t.ln + '" role="dialog" aria-label="Chi tiết xe"><div class="dx-drh"><button class="btn sm x" id="dxX">Đóng</button><h2>' + esc(t.xe) + '</h2><div class="sub">' + esc(t.nx) + (t.drv ? ' · ' + esc(t.drv) : '') + (t.ci ? ' · check-in ' + dxD(t.ci[1]) + ': ' + esc(t.ci[0]) : '') + (t.fix ? '<br>Được phân tuyến ' + DX_LN[t.fix] + (t.ss ? ' · web Xe sẵn sàng: ' + esc(t.ss) : '') : '') + '</div></div><p>' + dxTag(t.ln) + ' ' + DX_ST[t.col][0] +
+  box.innerHTML = '<aside class="dx-dr ' + t.ln + '" role="dialog" aria-label="Chi tiết xe"><div class="dx-drh"><button class="btn sm x" id="dxX">Đóng</button><h2>' + esc(t.xe) + '</h2><div class="sub">' + esc(t.nx) + (t.drv ? ' · ' + esc(t.drv) : '') + (t.nx === 'LOG' && t.ci && t.ci[2] ? ' · phụ trách <b title="' + esc(t.ci[2]) + '">' + esc(ptShort(t.ci[2])) + '</b>' : '') + (t.ci ? ' · check-in ' + dxD(t.ci[1]) + ': ' + esc(t.ci[0]) : '') + (t.fix ? '<br>Được phân tuyến ' + DX_LN[t.fix] + (t.ss ? ' · web Xe sẵn sàng: ' + esc(t.ss) : '') : '') + '</div></div><p>' + dxTag(t.ln) + ' ' + DX_ST[t.col][0] +
     (t.wn !== undefined ? ', ' + { DI: 'xuất phát ' + dxD(t.o), TRA: 'trả hàng ' + dxD((t.t.filter(function (o) { return o.wo === t.cur; })[0].un || '').slice(0, 10)), VE: 'bốc hàng về ' + dxD((c.arr || c.dep).slice(0, 10)) }[t.st] + ', đã <span class="dx-p ' + (t.bad ? 'b' : '') + '">' + t.days + ' ngày</span>' + (t.st === 'TRA' ? dxWaitT(t, t.days) : '') + (t.boc ? ', chưa xuất phát về' : '') + (t.st === 'TRA' && t.back ? '. Đã gán đơn về ' + esc(t.back) + ', chưa bốc hàng' : '') + '. Tổng ' + t.age + ' ngày từ lúc xuất phát đi' + (t.late ? '' : ', dự kiến về ' + dxDm(t.eta)) : t.st === 'SAN' ? ', đã chờ ' + t.idle + ' ngày' + (t.emp ? ' (về không, tính từ 1 ngày sau ngày trả hàng)' : t.vn ? ' (về việc nhà xe, tính từ 1 ngày sau ngày trả hàng, <b>không tính là sẵn sàng</b>)' : '') + dxWaitT(t, t.idle) : t.st === 'NHAN' ? (t.gh ? ', đã ghép <span class="dx-p ' + (t.bad ? 'b' : '') + '">' + t.gh + ' ngày</span> chưa xuất phát' : ', ghép hôm nay') + (t.ng.length ? '. <span class="dx-p b">Vướng lịch nghỉ của lái xe, cần đổi tài hoặc đổi xe</span>' : '') : '') + (t.st !== 'NHAN' && t.nxt ? '. Đã gán đơn đi ' + esc(t.nxt) : '') + '</p>' + dxPos(t) + (dxNghi(t.xe, 60).length ? '<p><span class="dx-p w">Lái xe ' + esc(dxNghi(t.xe, 60).join('; ')) + '</span></p>' : '') +
     '<b>Đơn gần nhất: ' + esc(c.wo) + '</b> <span class="sub">' + esc(c.kh + ' · ' + c.rt + ' · ' + c.pt) + '</span><div class="dx-stp">' + [['Nhận hàng', c.arr], ['Xuất phát', c.dep], ['Cửa khẩu', c.ck], ['Điểm trả', c.dt], ['Trả hàng', c.un]].map(function (s) { return '<div class="' + (s[1] ? 'on' : '') + '"><b>' + s[0] + '</b>' + (dxD(s[1]) || 'chưa có') + '</div>'; }).join('') + '</div>' +
     '<div class="dx-kv" style="margin-bottom:12px"><span>' + dxMon(B.cur) + ': Lào <b>' + t.m.L + '</b> · CPC <b>' + t.m.C + '</b></span><span>' + dxMon(B.prev) + ': Lào <b>' + t.m.pL + '</b> · CPC <b>' + t.m.pC + '</b></span></div><table class="tbl dx-od"><thead><tr><th>Đơn</th>' + (hd ? '<th>Lái xe</th>' : '') + '<th>Phân tuyến</th><th>Tuyến</th><th class="n">Xuất phát</th><th class="n">Trả hàng</th></tr></thead><tbody>' +
@@ -8553,7 +8562,7 @@ var GPUI = (function () {
     B.X.concat(B.H).forEach(function (b) {
       var g = G[pl(b.xe)]; if (!g) return;
       var o = b.t.filter(function (x) { return x.wo === b.cur; })[0] || b.t[b.t.length - 1] || {};
-      var t = { xe: b.xe, nx: b.nx, drv: b.drv || g.drv, st: b.st, ln: b.ln, wo: o.wo || '', rt: o.rt || '', kh: o.kh || '', it: o.it || '', g: o.g || '', dep: o.dep || '', d: o.d || '', arr0: o.arr || '', ck: o.ck || '', un: o.un || '',
+      var t = { xe: b.xe, nx: b.nx, op: b.nx === 'LOG' && b.ci && b.ci[2] || '', drv: b.drv || g.drv, st: b.st, ln: b.ln, wo: o.wo || '', rt: o.rt || '', kh: o.kh || '', it: o.it || '', g: o.g || '', dep: o.dep || '', d: o.d || '', arr0: o.arr || '', ck: o.ck || '', un: o.un || '',
         lat: g.lat, lng: g.lng, cs: g.cs, spd: g.spd, addr: g.addr || '', gps: g.gps, cur: g.cur ? g.cur + lag : 0, idle: g.cs === 10 ? g.e0 ? Math.max(0, (PT0 - g.e0) / H) + lag : (g.cur || 0) + lag : 0, km: g.km, tr: g.tr || [], stops: g.stops || [], tl: g.tl || '' };
       out.push(t);
     });
@@ -8626,6 +8635,7 @@ var GPUI = (function () {
     return o || '<tr><td colspan="' + cols + '" class="sm">Không có xe</td></tr>';
   }
   function tbl(head, body) { return '<div class="tw"><table class="gt">' + head + body + '</table></div>'; }
+  function pt(t) { return t.op ? ' · <span title="Phụ trách: ' + e(t.op) + '">PT ' + e(ptShort(t.op)) + '</span>' : ''; }   // person in charge, LOG trucks
   function xeB(t) { return '<button class="xe" data-gx="' + e(t.xe) + '">' + e(t.xe) + '</button>'; }
 
   /* ---------- Leaflet (cdnjs, loaded once) ---------- */
@@ -8664,7 +8674,7 @@ var GPUI = (function () {
     box.innerHTML = kp + '<div class="gp-card"><h3>Theo dõi trình theo hướng × nhà xe <span>số xe trên trình · <b style="color:var(--neg)">đỏ</b> / <b style="color:var(--warn)">vàng</b> · bấm ô để lọc</span></h3>' + mx() + '</div>'
       + '<div class="gp-grid"><div class="gp-card"><h3>Vị trí xe <span>' + R.length + ' xe</span></h3><div class="gp-map" id="gpMap"></div><div class="gp-lg"><span><i class="dot" style="background:#2F8A5B"></i>Đang chạy</span><span><i class="dot" style="background:#2E6E8E"></i>Dừng trong ngưỡng / tại điểm đã biết</span><span><i class="dot" style="background:#D9952B"></i>Vàng</span><span><i class="dot" style="background:#C2453A"></i>Đỏ</span><span><i class="dot" style="background:#A6AFB8"></i>Mất tín hiệu</span><span><i class="dot" style="background:#C9D1D8;border:1px dashed #8A96A1"></i>Ngoài trình (không cảnh báo)</span><span>◯ vùng cửa khẩu / bãi / điểm trả</span></div></div>'
       + '<div class="gp-card"><h3>Cần xử lý <span>' + Q.filter(function (t) { return t.lv === 2; }).length + ' đỏ · ' + Q.filter(function (t) { return t.lv === 1; }).length + ' vàng</span></h3><div class="gp-q">' + (Q.map(function (t) {
-        return '<div class="gp-qi" data-gx="' + e(t.xe) + '"><div class="gp-sev" style="background:' + color(t) + '"></div><div><div class="t">' + e(t.xe) + ' <span class="pill">' + e(t.nx) + '</span> <span class="pill ' + ST[t.st][1] + '">' + ST[t.st][0] + '</span></div><div class="m">' + [t.drv, t.rt, t.kh].filter(Boolean).map(e).join(' · ') + '</div><div class="m">📍 ' + e(t.addr.slice(0, 60)) + '</div></div><div class="r"><b style="color:' + color(t) + '">' + e(t.why.split(' · ')[0]) + '</b><div class="m">' + (t.why.indexOf(' · ') > 0 ? e(t.why.split(' · ')[1]) : '') + '</div></div></div>'; }).join('') || '<div class="gp-qi">Không có cảnh báo</div>') + '</div></div></div>';
+        return '<div class="gp-qi" data-gx="' + e(t.xe) + '"><div class="gp-sev" style="background:' + color(t) + '"></div><div><div class="t">' + e(t.xe) + ' <span class="pill">' + e(t.nx) + '</span> <span class="pill ' + ST[t.st][1] + '">' + ST[t.st][0] + '</span></div><div class="m">' + [t.drv, t.rt, t.kh].filter(Boolean).map(e).join(' · ') + pt(t) + '</div><div class="m">📍 ' + e(t.addr.slice(0, 60)) + '</div></div><div class="r"><b style="color:' + color(t) + '">' + e(t.why.split(' · ')[0]) + '</b><div class="m">' + (t.why.indexOf(' · ') > 0 ? e(t.why.split(' · ')[1]) : '') + '</div></div></div>'; }).join('') || '<div class="gp-qi">Không có cảnh báo</div>') + '</div></div></div>';
     leaflet(function () {
       var el = document.getElementById('gpMap'); if (!el) return;
       if (map && map.getContainer() !== el) { map.remove(); map = null; }
@@ -8673,7 +8683,7 @@ var GPUI = (function () {
       if (layer) layer.remove(); layer = L.layerGroup().addTo(map);
       R.forEach(function (t) { if (!t.lat) return; var c = color(t), s = t.lv ? 16 : 12;
         L.marker([t.lat, t.lng], { icon: L.divIcon({ className: '', html: '<div class="mk" style="width:' + s + 'px;height:' + s + 'px;background:' + c + '"></div>', iconSize: [s, s], iconAnchor: [s / 2, s / 2] }), zIndexOffset: t.lv * 1000 })
-          .bindTooltip('<b>' + e(t.xe) + '</b> · ' + e(t.nx) + ' · ' + e(t.drv) + '<br>' + ST[t.st][0] + ' · ' + e(t.rt) + '<br>' + CS[t.cs] + (t.cs ? ' ' + csH(t) : ' ' + Math.round(t.spd) + ' km/h') + '<br><span style="color:#66737F">' + e(t.addr) + '</span>' + (t.why ? '<br><b style="color:' + c + '">' + e(t.why) + '</b>' : ''))
+          .bindTooltip('<b>' + e(t.xe) + '</b> · ' + e(t.nx) + ' · ' + e(t.drv) + pt(t) + '<br>' + ST[t.st][0] + ' · ' + e(t.rt) + '<br>' + CS[t.cs] + (t.cs ? ' ' + csH(t) : ' ' + Math.round(t.spd) + ' km/h') + '<br><span style="color:#66737F">' + e(t.addr) + '</span>' + (t.why ? '<br><b style="color:' + c + '">' + e(t.why) + '</b>' : ''))
           .on('click', function () { openCar(t.xe); }).addTo(layer); });
       setTimeout(function () { map.invalidateSize(); }, 30);
     });
@@ -8690,7 +8700,7 @@ var GPUI = (function () {
     var R = rows().filter(function (t) { return trip(t) && t.cs !== 0; }).sort(function (a, b) { return b.slv - a.slv || b.cur - a.cur; });
     box.innerHTML = '<div class="gp-card"><h3>Xe đang dừng – chỉ xe trên trình <span>hàng đi: dừng ≥ 3 giờ 30 vàng, ≥ 6 giờ đỏ, mọi giờ trong ngày · nổ máy ≥ 45 phút · cửa khẩu trung gian quá định mức thủ tục</span></h3>' + tbl('<tr><th>Mức</th><th>Xe</th><th>Lái xe</th><th>Chuyến</th><th>Đơn · tuyến · KH</th><th>Máy</th><th class="num">Dừng từ</th><th>Thời gian dừng</th><th>Loại điểm</th><th>Vị trí hiện tại</th></tr>', grpRows(R, 10, function (t) {
       var c = t.kind === 'LOST' ? '#A6AFB8' : t.slv === 2 ? '#C2453A' : t.slv ? '#D9952B' : '#2E6E8E', w = Math.min(100, t.cur / 8 * 100), zk = t.kind === 'LOST' ? '<span class="pill p-gry">Mất tín hiệu ' + hh(t.age) + '</span>' : t.z ? '<span class="pill ' + (t.z[3] === 'CK' ? 'p-pur' : 'p-grn') + '">' + e(t.z[0]) + '</span>' : '<span class="pill p-amb">Trên đường</span>';
-      return '<tr><td><span class="pill ' + (t.slv === 2 ? 'p-red' : t.slv ? 'p-amb' : 'p-grn') + '">' + (t.slv === 2 ? 'Đỏ' : t.slv ? 'Vàng' : 'Trong ngưỡng') + '</span></td><td>' + xeB(t) + ' <span class="sm">' + e(t.nx) + (t.grp === 'XN' ? ' (xe ngoài)' : '') + '</span></td><td>' + e(t.drv) + '</td><td><span class="pill ' + ST[t.st][1] + '">' + ST[t.st][0] + '</span></td><td>' + e(t.wo) + '<div class="sm">' + e(t.rt) + ' · ' + e(t.kh) + ' · ' + e(t.it) + '</div></td><td>' + (t.cs === 10 ? '<span class="pill p-red">Nổ máy</span><div class="sm" style="white-space:nowrap">từ ' + fdt(NOW - t.idle * H) + ' · ' + hh(t.idle) + '</div>' : t.cs === 2 ? 'Tắt máy' : '–') + '</td><td class="num">' + (t.cur ? fdt(PT0 - t.cur * H) : '') + '</td><td><span class="dbar"><i style="width:' + w + '%;background:' + c + '"></i></span><b style="color:' + c + '">' + (t.cur ? hh(t.cur) : '') + '</b></td><td>' + zk + '</td><td class="sm">' + e(t.addr) + '</td></tr>'; })) + '</div>';
+      return '<tr><td><span class="pill ' + (t.slv === 2 ? 'p-red' : t.slv ? 'p-amb' : 'p-grn') + '">' + (t.slv === 2 ? 'Đỏ' : t.slv ? 'Vàng' : 'Trong ngưỡng') + '</span></td><td>' + xeB(t) + ' <span class="sm">' + e(t.nx) + (t.grp === 'XN' ? ' (xe ngoài)' : '') + pt(t) + '</span></td><td>' + e(t.drv) + '</td><td><span class="pill ' + ST[t.st][1] + '">' + ST[t.st][0] + '</span></td><td>' + e(t.wo) + '<div class="sm">' + e(t.rt) + ' · ' + e(t.kh) + ' · ' + e(t.it) + '</div></td><td>' + (t.cs === 10 ? '<span class="pill p-red">Nổ máy</span><div class="sm" style="white-space:nowrap">từ ' + fdt(NOW - t.idle * H) + ' · ' + hh(t.idle) + '</div>' : t.cs === 2 ? 'Tắt máy' : '–') + '</td><td class="num">' + (t.cur ? fdt(PT0 - t.cur * H) : '') + '</td><td><span class="dbar"><i style="width:' + w + '%;background:' + c + '"></i></span><b style="color:' + c + '">' + (t.cur ? hh(t.cur) : '') + '</b></td><td>' + zk + '</td><td class="sm">' + e(t.addr) + '</td></tr>'; })) + '</div>';
   }
   function routeBar(t) {
     var p = t.rt.split('-'), q = t.eta, n = p.length, x = function (i) { return 8 + i / (n - 1) * 284; };
@@ -8700,7 +8710,7 @@ var GPUI = (function () {
     var R = rows().filter(function (t) { return trip(t) && t.eta; }).sort(function (a, b) { return b.eta.late - a.eta.late; });
     box.innerHTML = '<div class="gp-card"><h3>Chuyến trên trình · dự kiến đến điểm trả <span>Xuất phát = giờ XP trong ELSA, chưa ghi thì lấy lúc GPS rời điểm bốc quá 5 km · Hạn hàng đi = xuất phát + định mức 3 đoạn, cộng giờ chờ cửa khẩu mở; tuyến chưa có định mức: Lào 3 ngày, CPC 4 ngày</span></h3>' + tbl('<tr><th>Xe</th><th>Chuyến</th><th>Đơn · KH · hàng</th><th>Tiến độ tuyến</th><th class="num">Xuất phát</th><th class="num">Km còn</th><th class="num">ETA điểm trả</th><th class="num">Hạn</th><th>So với hạn</th><th>GPS</th></tr>', grpRows(R, 10, function (t) {
       var q = t.eta, l = q.late, cl = !q.lim ? '' : l > 6 ? 'p-red' : l > 2 ? 'p-amb' : 'p-grn';
-      return '<tr><td>' + xeB(t) + '<div class="sm">' + [t.nx, t.drv].filter(Boolean).map(e).join(' · ') + '</div></td><td><span class="pill ' + ST[t.st][1] + '">' + ST[t.st][0] + '</span></td><td>' + e(t.wo) + '<div class="sm">' + e(t.kh) + ' · ' + e(t.it) + '</div></td><td>' + routeBar(t) + '</td><td class="num">' + fdt(t.t0) + (t.t0g ? '<div class="sm">GPS · ELSA chưa ghi</div>' : t.gout && Math.abs(t.gout - t.t0) > H ? '<div class="sm">GPS rời điểm bốc ' + fdt(t.gout) + '</div>' : '') + '</td><td class="num">' + Math.round(q.rem) + '</td><td class="num">' + (q.here ? '<b>Đã tới</b>' : '<b>' + fdt(q.at) + '</b><div class="sm">còn ' + hh((q.at - PT0) / H) + '</div>') + '</td><td class="num">' + (q.lim ? fdt(q.lim) + '<div class="sm">' + (q.nrm ? 'định mức tuyến' : 'mặc định ' + (t.ln === 'C' ? 4 : 3) + ' ngày') + '</div>' : '–') + '</td><td>'
+      return '<tr><td>' + xeB(t) + '<div class="sm">' + [t.nx, t.drv].filter(Boolean).map(e).join(' · ') + pt(t) + '</div></td><td><span class="pill ' + ST[t.st][1] + '">' + ST[t.st][0] + '</span></td><td>' + e(t.wo) + '<div class="sm">' + e(t.kh) + ' · ' + e(t.it) + '</div></td><td>' + routeBar(t) + '</td><td class="num">' + fdt(t.t0) + (t.t0g ? '<div class="sm">GPS · ELSA chưa ghi</div>' : t.gout && Math.abs(t.gout - t.t0) > H ? '<div class="sm">GPS rời điểm bốc ' + fdt(t.gout) + '</div>' : '') + '</td><td class="num">' + Math.round(q.rem) + '</td><td class="num">' + (q.here ? '<b>Đã tới</b>' : '<b>' + fdt(q.at) + '</b><div class="sm">còn ' + hh((q.at - PT0) / H) + '</div>') + '</td><td class="num">' + (q.lim ? fdt(q.lim) + '<div class="sm">' + (q.nrm ? 'định mức tuyến' : 'mặc định ' + (t.ln === 'C' ? 4 : 3) + ' ngày') + '</div>' : '–') + '</td><td>'
         + (q.here ? (q.passed ? '<span class="pill p-amb">GPS: đã tới điểm trả (' + e(q.passed) + ')</span><div class="sm">ELSA chưa ghi ngày trả</div>' : '<span class="pill p-grn">Đã tới điểm trả (GPS)</span><div class="sm">chờ ELSA ghi ngày trả</div>') : q.lim ? '<span class="pill ' + cl + '">' + (l > 0 ? 'Trễ ' + hh(l) : 'Sớm ' + hh(-l)) + '</span>' + (q.miss ? '<div class="sm">dễ lỡ giờ mở cửa khẩu</div>' : '') : '<span class="sm">chưa có hạn</span>')
         + '</td><td class="sm">' + (t.cs === 0 ? '🟢 ' + Math.round(t.spd) + ' km/h' : CS[t.cs] + (t.cs === 5 ? (t.age > .2 ? ' ' + hh(t.age) : '') : ' ' + csH(t))) + '<div>' + e(t.addr.slice(0, 40)) + '</div></td></tr>'; })) + '</div>';
   }
@@ -8711,7 +8721,7 @@ var GPUI = (function () {
     var list = '<div class="gp-card"><h3>Chọn xe <span>' + R.length + ' xe</span></h3><div class="gp-list">' + R.map(function (v) { return '<div class="' + (v.xe === CUR ? 'on' : '') + '" data-gx="' + e(v.xe) + '"><i class="dot" style="background:' + color(v) + '"></i><b>' + e(v.xe) + '</b><span class="sm">' + e(v.nx) + ' · ' + (trip(v) ? DIR[v.dir][0] : 'ngoài trình') + '</span><span class="sm" style="margin-left:auto">' + v.km + ' km</span></div>'; }).join('') + '</div></div>';
     if (!t) { box.innerHTML = '<div class="gp-sub2">' + list + '<div class="gp-card"><h3>Hành trình 24 giờ</h3><p class="sm" style="padding:14px">Không có xe.</p></div></div>'; return; }
     var n = function (c) { return t.tl.split(c).length - 1; }, run = n('r'), stop = n('s'), idle = n('i'), lab = [0, 4, 8, 12, 16, 20, 24].map(function (h) { var d = new Date(NOW - (24 - h) * H + 7 * H); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + (h === 0 ? ' hôm qua' : h === 24 ? ' nay' : ''); });
-    box.innerHTML = '<div class="gp-sub2">' + list + '<div class="gp-card"><h3>' + e(t.xe) + ' · ' + e(t.drv) + ' · <span class="pill ' + ST[t.st][1] + '" style="margin:0">' + ST[t.st][0] + '</span><span>' + e(t.wo) + ' · ' + e(t.rt) + '</span></h3>'
+    box.innerHTML = '<div class="gp-sub2">' + list + '<div class="gp-card"><h3>' + e(t.xe) + ' · ' + e(t.drv) + pt(t) + ' · <span class="pill ' + ST[t.st][1] + '" style="margin:0">' + ST[t.st][0] + '</span><span>' + e(t.wo) + ' · ' + e(t.rt) + '</span></h3>'
       + '<div class="gp-st"><div><span class="sm">Km 24 giờ</span><b>' + t.km + '</b></div><div><span class="sm">Giờ chạy</span><b>' + hh(run / 6) + '</b></div><div><span class="sm">Giờ dừng tắt máy</span><b>' + hh(stop / 6) + '</b></div><div><span class="sm">Giờ nổ máy khi dừng</span><b style="color:' + (idle / 6 > 2 ? 'var(--neg)' : 'inherit') + '">' + hh(idle / 6) + '</b></div></div>'
       + '<div class="gp-tl">' + t.tl.split('').map(function (c, i) { return '<i style="width:' + (100 / 144) + '%;background:' + { r: '#2F8A5B', s: '#2E6E8E', i: '#E07B4C', n: 'var(--l2)' }[c] + '" title="' + { r: 'Chạy', s: 'Dừng tắt máy', i: 'Dừng nổ máy', n: 'Không có dữ liệu' }[c] + '"></i>'; }).join('') + '</div><div class="gp-tla">' + lab.map(function (s) { return '<span>' + s + '</span>'; }).join('') + '</div>'
       + '<div class="gp-map2" id="gpMap2"></div>' + tbl('<tr><th>Bắt đầu dừng</th><th class="num">Thời gian</th><th>Máy</th><th>Loại điểm</th><th>Địa chỉ</th></tr>', t.stops.slice().reverse().map(function (s) { var z = zoneOf(s[4], s[5]); return '<tr><td>' + e(s[0]) + '</td><td class="num"><b>' + hh(s[1]) + '</b></td><td>' + (s[2] === 10 ? '<span class="pill p-red">Nổ máy</span>' : 'Tắt máy') + '</td><td>' + (z ? '<span class="pill ' + (z[3] === 'CK' ? 'p-pur' : 'p-grn') + '">' + e(z[0]) + '</span>' : '<span class="pill p-amb">Trên đường</span>') + '</td><td class="sm">' + e(s[3]) + '</td></tr>'; }).join('') || '<tr><td colspan="5" class="sm">Chưa có lần dừng ≥ 15 phút</td></tr>') + '</div></div>';

@@ -461,7 +461,7 @@ function packSplit_(P) {
   }
   var head = { v: P.v, today: P.today, src: P.src, split: PACKSPLIT.VER };
   var vt = Object.assign({ part: 'vt' }, head, {
-    dict: { xe: d.xe, xeInfo: d.xeInfo, lai: d.lai, route: d.route, loai: d.loai, ma: d.ma, ty: d.ty },
+    dict: { xe: d.xe, xeInfo: d.xeInfo, lai: d.lai, route: d.route, loai: d.loai, ma: d.ma, ty: d.ty, op: d.op || {} },
     vt: P.vt, vg: P.vg, cfg: P.cfg, gas: P.gas || [],
     sc: groupBy(P.sc, ['cn', 'loai', 'pb', 'ma'], ['cp']),
     scx: scxOf(P)
