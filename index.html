@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.ico?v=1" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
-<script src="sbweb.js?v=1798402275331"></script>
+<script src="sbweb.js?v=1798405437687"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3310,7 +3310,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"28/12/2026 03:11","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"28/12/2026 04:03","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -8432,6 +8432,7 @@ function dxDetail(xe) {
 .gp-route .nd.ok{border-color:var(--pri);background:var(--pri)}.gp-route .lb{position:absolute;top:22px;font-size:10px;color:var(--sub);transform:translateX(-50%);white-space:nowrap}.gp-route .tk{position:absolute;top:3px;font-size:15px;transform:translateX(-50%) scaleX(-1)}
 .gp-sub2{display:grid;grid-template-columns:300px 1fr;gap:12px}.gp-map2{height:420px}
 .gp-tl{display:flex;height:22px;border-radius:5px;overflow:hidden;margin:6px 14px 2px;border:1px solid var(--line)}.gp-tl i{display:block;height:100%}.gp-tla{display:flex;justify-content:space-between;color:var(--sub);font-size:10px;margin:0 14px 10px}
+.gp-sub2>.gp-card{min-width:0}.gp-lb{margin:6px 14px 10px}td .gp-lb{margin:0;height:14px}@media(max-width:1100px){.gp-sub2>.gp-card{grid-column:1!important}}
 .gp-st{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 14px}.gp-st div{background:var(--l2);border-radius:9px;padding:8px 10px}.gp-st b{display:block;font-size:18px}
 .gp-list{max-height:640px;overflow:auto}.gp-list>div{padding:7px 14px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:8px;align-items:center}.gp-list>div.on{background:var(--soft)}.gp-list>div:hover{background:var(--l2)}.gp-list>div.hd{background:var(--l2);font-weight:700;cursor:default;font-size:12px}
 .gp-nm{display:grid;grid-template-columns:240px 1fr;gap:12px}.gp-seg3{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:12px 14px 4px;font-size:11px;color:#fff;font-weight:600}.gp-seg3 div{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
@@ -8453,7 +8454,7 @@ var GPUI = (function () {
   var ST = { NHAN: ['Chờ xuất phát', 'p-gry'], DI: ['Đang đi', 'p-blu'], TRA: ['Đã trả, chờ hàng về', 'p-gry'], VE: ['Đang về có hàng', 'p-grn'], SAN: ['Hết trình / sẵn sàng', 'p-gry'] };
   var DIR = { DL: ['Đi Lào', 'p-blu'], DC: ['Đi CPC', 'p-pur'], VL: ['Về Lào', 'p-grn'], VC: ['Về CPC', 'p-amb'], K: ['Nội địa / khác', 'p-gry'] }, DORD = ['DL', 'DC', 'VL', 'VC', 'K'];
   var CS = { 0: 'Đang chạy', 2: 'Dừng tắt máy', 5: 'Mất tín hiệu', 10: 'Dừng nổ máy' };
-  var VIEWS = [['map', 'Bản đồ điều hành'], ['stop', 'Dừng đỗ lâu'], ['eta', 'Đơn đang chạy · ETA'], ['car', 'Chi tiết xe'], ['norm', 'Định mức tuyến'], ['rule', 'Quy tắc cảnh báo']];
+  var VIEWS = [['map', 'Bản đồ điều hành'], ['stop', 'Dừng đỗ lâu'], ['eta', 'Đơn đang chạy · ETA'], ['trip', 'Tổng quan trình'], ['car', 'Chi tiết xe'], ['norm', 'Định mức tuyến'], ['rule', 'Quy tắc cảnh báo']];
   var CKH = { CLO: [7, 21], LBA: [7, 21], CTR: [7, 21], MCA: [7, 21], TLU: [7, 21], HNG: [7, 21], BHI: [7, 21], MBA: [7, 21] };
   var LAO = { VTI: 1, VTE: 1, MDH: 1, SVA: 1, TKH: 1, NKH: 1, TBE: 1, VTH: 1 }, KH = { PVO: 1, BVE: 1, PNH: 1 };
   /** Arrived = within ARR km of an unloading place (user 24/12/2026: 5 km). DROP = other unloading places of a code besides PT, from the stops of 280 trips T11-T12/2026. */
@@ -8563,7 +8564,7 @@ var GPUI = (function () {
       var g = G[pl(b.xe)]; if (!g) return;
       var o = b.t.filter(function (x) { return x.wo === b.cur; })[0] || b.t[b.t.length - 1] || {};
       var t = { xe: b.xe, nx: b.nx, op: b.nx === 'LOG' && b.ci && b.ci[2] || '', drv: b.drv || g.drv, st: b.st, ln: b.ln, wo: o.wo || '', rt: o.rt || '', kh: o.kh || '', it: o.it || '', g: o.g || '', dep: o.dep || '', d: o.d || '', arr0: o.arr || '', ck: o.ck || '', un: o.un || '',
-        lat: g.lat, lng: g.lng, cs: g.cs, spd: g.spd, addr: g.addr || '', gps: g.gps, cur: g.cur ? g.cur + lag : 0, idle: g.cs === 10 ? g.e0 ? Math.max(0, (PT0 - g.e0) / H) + lag : (g.cur || 0) + lag : 0, km: g.km, tr: g.tr || [], stops: g.stops || [], tl: g.tl || '' };
+        lat: g.lat, lng: g.lng, cs: g.cs, spd: g.spd, addr: g.addr || '', gps: g.gps, cur: g.cur ? g.cur + lag : 0, idle: g.cs === 10 ? g.e0 ? Math.max(0, (PT0 - g.e0) / H) + lag : (g.cur || 0) + lag : 0, km: g.km, tr: g.tr || [], stops: g.stops || [], tl: g.tl || '', th: g.th || [], hs: g.hs || 0, s0m: g.s0m || 0, onm: g.on || 0, so: g.so, od: g.od || 0, ls: g.ls || [] };
       out.push(t);
     });
     out.forEach(function (t) { start(t); calc(t); });
@@ -8714,15 +8715,78 @@ var GPUI = (function () {
         + (q.here ? (q.passed ? '<span class="pill p-amb">GPS: đã tới điểm trả (' + e(q.passed) + ')</span><div class="sm">ELSA chưa ghi ngày trả</div>' : '<span class="pill p-grn">Đã tới điểm trả (GPS)</span><div class="sm">chờ ELSA ghi ngày trả</div>') : q.lim ? '<span class="pill ' + cl + '">' + (l > 0 ? 'Trễ ' + hh(l) : 'Sớm ' + hh(-l)) + '</span>' + (q.miss ? '<div class="sm">dễ lỡ giờ mở cửa khẩu</div>' : '') : '<span class="sm">chưa có hạn</span>')
         + '</td><td class="sm">' + (t.cs === 0 ? '🟢 ' + Math.round(t.spd) + ' km/h' : CS[t.cs] + (t.cs === 5 ? (t.age > .2 ? ' ' + hh(t.age) : '') : ' ' + csH(t))) + '<div>' + e(t.addr.slice(0, 40)) + '</div></td></tr>'; })) + '</div>';
   }
-  function openCar(x) { CUR = x; F.gpV = 'car'; store('dv_F', F); draw(); }
+  // <legs>
+  /** The whole trip as a chain: running → stop → running … (user 28/12/2026). Stops ≥ 15 min; shorter ones are part of the running time. Stops of one place (< 1 km, < 20 min apart) are one, as in stopFrom.
+   *  → {seg: [{k: 'run' | 'stop' | 'lost', a, b (ms), h, on (h | null), km (null = unknown), ap (1 = estimated km), lat, lng, addr, cur, arr}], run, stop, on, onq (1 = engine time of some stop unknown), lost, n, max, km, ap, h, miss (h before the history starts)} */
+  function legsOf(t) {
+    var P6 = 6e4, L = [], from = Math.max(t.t0, t.hs * P6), miss = t.hs && t.hs * P6 - t.t0 > 15 * P6 ? (Math.min(from, PT0) - t.t0) / H : 0, seg = [], pos, at, od, end = PT0;
+    if (!t.hs) return null;
+    if (!miss) from = t.t0;
+    t.th.map(function (q) { return { a: q[0] * P6, b: q[1] * P6, addr: q[2], lat: q[3], lng: q[4], on: q[5] === null ? null : q[5] / 60, o0: q[6], o1: q[6] }; })
+      .concat(t.s0m ? [{ a: t.s0m * P6, b: PT0, addr: t.addr, lat: t.lat, lng: t.lng, on: t.onm / 60, o0: t.so, o1: t.so, cur: 1 }] : []).forEach(function (s) {
+        var q = L[L.length - 1];
+        if (q && s.a - q.b < 20 * P6 && km(q.lat, q.lng, s.lat, s.lng) < 1) { q.b = Math.max(q.b, s.b); q.on = q.on === null || s.on === null ? null : q.on + s.on; q.o1 = s.o1; q.cur = s.cur; } else L.push(s);
+      });
+    L.forEach(function (s) { if (s.b <= from && from - s.b < 3 * H) pos = s; });   // where the truck stood just before the start
+    L = L.filter(function (s) { return s.b > from && s.a < PT0; });
+    var ls = t.ls.map(function (q) { return [q[0] * P6, q[1] * P6]; }); if (!t.s0m && t.age > 1) ls.push([PT0 - t.age * H, PT0]);
+    function run(a, b, to, o) {   // to = next stop or the present place
+      if (b - a < P6) return;
+      var k = null, ap = 0;
+      if (pos) { if (pos.o1 != null && o != null) k = Math.max(0, o - pos.o1); else { k = km(pos.lat, pos.lng, to.lat, to.lng) * 1.3; ap = 1; } }
+      var X = ls.filter(function (q) { return q[1] > a && q[0] < b; }), n = seg.length;
+      X.forEach(function (q) { var x = Math.max(a, q[0]), y = Math.min(b, q[1]); if (x - a >= P6) seg.push({ k: 'run', a: a, b: x, km: null }); seg.push({ k: 'lost', a: x, b: y, km: null }); a = y; });
+      if (b - a >= P6) seg.push({ k: 'run', a: a, b: b, km: null });
+      if (k !== null && seg[n]) { if (seg.length === n + 1) { seg[n].km = k; seg[n].ap = ap; } R.km += k; R.ap = R.ap || ap; } else R.ap = 1;
+    }
+    var R = { seg: seg, run: 0, stop: 0, on: 0, onq: 0, lost: 0, n: 0, max: null, km: 0, ap: 0, h: Math.max(0, (PT0 - t.t0) / H), miss: miss }; at = from;
+    L.forEach(function (s) {
+      var a = Math.max(from, s.a, at), full = (s.b - s.a) / H;
+      run(at, a, s, s.o0);
+      seg.push({ k: 'stop', a: a, b: s.b, on: s.on === null ? null : a > s.a ? Math.max(0, s.on - (full - (s.b - a) / H)) : s.on, lat: s.lat, lng: s.lng, addr: s.addr, cur: s.cur ? 1 : 0, arr: s.cur && t.arr === 1 ? 1 : 0, km: null });   // cut at the start: the engine time left is a minimum
+      at = s.b; pos = s;
+    });
+    run(at, PT0, t, t.od);
+    seg.forEach(function (g) {
+      g.h = (g.b - g.a) / H; R[g.k] += g.h;
+      if (g.k === 'stop') { R.n++; if (g.on === null) R.onq = 1; else { g.on = Math.min(g.on, g.h); R.on += g.on; } if (!R.max || g.h > R.max.h) R.max = g; }
+    });
+    return R;
+  }
+  // </legs>
+  var LC = { run: '#2F8A5B', stop: '#2E6E8E', lost: '#A6AFB8' }, LN = { run: 'Chạy', stop: 'Dừng', lost: 'Mất tín hiệu' };
+  function place(s) { var z = s.arr ? ['Điểm trả', 0, 0, 'TRA'] : zoneOf(s.lat, s.lng); return (z ? '<span class="pill ' + (z[3] === 'CK' ? 'p-pur' : 'p-grn') + '">' + e(z[0]) + '</span> ' : '') + e(s.addr || ''); }
+  function kmT(k, ap) { return k === null ? '–' : (ap ? '~' : '') + Math.round(k); }
+  function hG(h) { var m = Math.round(h * 60); return m < 60 ? m + 'p' : Math.floor(m / 60) + 'g' + String(m % 60).padStart(2, '0'); }   // hours only, so running + stopped = trip can be checked by eye
+  function legBar(R) { var T = R.seg.reduce(function (a, g) { return a + g.h; }, 0) || 1; return '<div class="gp-tl gp-lb">' + R.seg.map(function (g) { return '<i style="width:' + (100 * g.h / T).toFixed(2) + '%;background:' + LC[g.k] + '" title="' + LN[g.k] + ' ' + hh(g.h) + ' · ' + fdt(g.a) + ' → ' + (g.cur ? 'nay' : fdt(g.b)) + (g.addr ? ' · ' + e(g.addr) : '') + '"></i>'; }).join('') + '</div>'; }
+  function missT(R) { return R.miss ? 'Chưa có GPS ' + hh(R.miss) + ' đầu trình' : ''; }
+  function nowT(t) { return t.cs === 0 ? 'Đang chạy ' + Math.round(t.spd) + ' km/h' : CS[t.cs] + ' ' + (t.cs === 5 ? hh(t.age) : csH(t)); }
+  function vTrip(box) {
+    var R = rows().filter(trip).map(function (t) { return { dir: t.dir, grp: t.grp, t: t, g: legsOf(t) }; }).filter(function (x) { return x.g; }).sort(function (a, b) { return b.g.h - a.g.h; });
+    box.innerHTML = '<div class="gp-card"><h3>Tổng quan trình <span><i class="dot" style="background:' + LC.run + '"></i>Chạy <i class="dot" style="background:' + LC.stop + ';margin-left:8px"></i>Dừng từ 15 phút <i class="dot" style="background:' + LC.lost + ';margin-left:8px"></i>Mất tín hiệu · bấm số xe để xem từng chặng</span></h3>'
+      + tbl('<tr><th>Xe</th><th>Đơn · tuyến · KH</th><th class="num">Xuất phát</th><th class="num">Tổng trình</th><th>Diễn biến</th><th class="num">Chạy</th><th class="num">Dừng</th><th>Dừng lâu nhất</th><th class="num">Km</th><th>Hiện tại</th></tr>', grpRows(R, 10, function (x) {
+        var t = x.t, g = x.g, m = g.max;
+        return '<tr><td>' + xeB(t) + '<div class="sm">' + [t.nx, t.drv].filter(Boolean).map(e).join(' · ') + pt(t) + '</div></td><td>' + e(t.wo) + '<div class="sm">' + e(t.rt) + ' · ' + e(t.kh) + '</div></td><td class="num">' + fdt(t.t0) + '</td><td class="num"><b>' + hG(g.h) + '</b></td><td style="min-width:200px">' + legBar(g) + (g.miss ? '<div class="sm">' + missT(g) + '</div>' : '') + '</td><td class="num"><b style="color:var(--pos)">' + hG(g.run) + '</b></td><td class="num"><b>' + hG(g.stop) + '</b><div class="sm">' + g.n + ' lần</div></td><td>'
+          + (m ? '<b>' + hG(m.h) + '</b> <span class="sm">từ ' + fdt(m.a) + (m.cur ? ', đang dừng' : '') + '</span><div class="sm">' + place(m) + '</div>' : '–') + '</td><td class="num">' + kmT(g.km, g.ap) + '</td><td class="sm">' + nowT(t) + '<div>' + e(t.addr.slice(0, 40)) + '</div></td></tr>'; })) + '</div>';
+  }
+  function legCard(t) {
+    var g = trip(t) && legsOf(t); if (!g) return '<p class="sm" style="padding:10px 14px;margin:0">Xe không trong trình nên không có tổng quan trình.</p>';
+    var m = g.max, i = 0;
+    return '<div class="gp-st"><div><span class="sm">Tổng trình, từ ' + fdt(t.t0) + '</span><b>' + hG(g.h) + '</b></div><div><span class="sm">Chạy · ' + kmT(g.km, g.ap) + ' km</span><b style="color:var(--pos)">' + hG(g.run) + '</b></div><div><span class="sm">Dừng · ' + g.n + ' lần · nổ máy ' + (g.onq ? 'ít nhất ' : '') + hG(g.on) + '</span><b>' + hG(g.stop) + '</b></div><div><span class="sm">Dừng lâu nhất' + (m ? ', từ ' + fdt(m.a) : '') + '</span><b>' + (m ? hG(m.h) : '–') + '</b></div></div>'
+      + legBar(g) + (g.miss ? '<div class="note">' + missT(g) + ' (lịch sử GPS bắt đầu ' + fdt(t.hs * 6e4) + '), nên giờ chạy và dừng chỉ tính từ lúc đó.</div>' : '')
+      + tbl('<tr><th class="num">#</th><th>Diễn biến</th><th>Từ → đến</th><th class="num">Thời gian</th><th class="num">Km</th><th class="num">Nổ máy</th><th>Ở đâu</th></tr>', g.seg.map(function (s) {
+        return '<tr><td class="num sm">' + ++i + '</td><td><span class="pill ' + { run: 'p-grn', stop: 'p-blu', lost: 'p-gry' }[s.k] + '">' + (s.k === 'stop' && s.cur ? 'Đang dừng' : LN[s.k]) + '</span></td><td style="white-space:nowrap">' + fdt(s.a) + ' → ' + (s.b >= PT0 ? 'nay' : fdt(s.b)) + '</td><td class="num"><b>' + hG(s.h) + '</b></td><td class="num">' + (s.k === 'run' ? kmT(s.km, s.ap) : '') + '</td><td class="num">' + (s.k !== 'stop' ? '' : s.on === null ? '–' : s.on < 1 / 60 ? 'tắt máy' : hG(s.on)) + '</td><td class="sm">' + (s.k === 'stop' ? place(s) : '') + '</td></tr>'; }).join(''))
+      + '<p class="sm" style="padding:8px 14px;margin:0">Dừng dưới 15 phút tính vào giờ chạy. Km có dấu ~ là ước tính theo khoảng cách giữa hai điểm dừng.</p>';
+  }
+  function openCar(x) { CUR = x; F.gpV = 'car'; store('dv_F', F); render(); }
   function vCar(box) {
     var R = rows().filter(function (t) { return t.tr.length; }); if (!CUR || !R.some(function (t) { return t.xe === CUR; })) CUR = (R.filter(function (t) { return t.lv; })[0] || R[0] || {}).xe;
     var t = M.filter(function (v) { return v.xe === CUR; })[0];
     var list = '<div class="gp-card"><h3>Chọn xe <span>' + R.length + ' xe</span></h3><div class="gp-list">' + R.map(function (v) { return '<div class="' + (v.xe === CUR ? 'on' : '') + '" data-gx="' + e(v.xe) + '"><i class="dot" style="background:' + color(v) + '"></i><b>' + e(v.xe) + '</b><span class="sm">' + e(v.nx) + ' · ' + (trip(v) ? DIR[v.dir][0] : 'ngoài trình') + '</span><span class="sm" style="margin-left:auto">' + v.km + ' km</span></div>'; }).join('') + '</div></div>';
     if (!t) { box.innerHTML = '<div class="gp-sub2">' + list + '<div class="gp-card"><h3>Hành trình 24 giờ</h3><p class="sm" style="padding:14px">Không có xe.</p></div></div>'; return; }
     var n = function (c) { return t.tl.split(c).length - 1; }, run = n('r'), stop = n('s'), idle = n('i'), lab = [0, 4, 8, 12, 16, 20, 24].map(function (h) { var d = new Date(NOW - (24 - h) * H + 7 * H); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + (h === 0 ? ' hôm qua' : h === 24 ? ' nay' : ''); });
-    box.innerHTML = '<div class="gp-sub2">' + list + '<div class="gp-card"><h3>' + e(t.xe) + ' · ' + e(t.drv) + pt(t) + ' · <span class="pill ' + ST[t.st][1] + '" style="margin:0">' + ST[t.st][0] + '</span><span>' + e(t.wo) + ' · ' + e(t.rt) + '</span></h3>'
-      + '<div class="gp-st"><div><span class="sm">Km 24 giờ</span><b>' + t.km + '</b></div><div><span class="sm">Giờ chạy</span><b>' + hh(run / 6) + '</b></div><div><span class="sm">Giờ dừng tắt máy</span><b>' + hh(stop / 6) + '</b></div><div><span class="sm">Giờ nổ máy khi dừng</span><b style="color:' + (idle / 6 > 2 ? 'var(--neg)' : 'inherit') + '">' + hh(idle / 6) + '</b></div></div>'
+    box.innerHTML = '<div class="gp-sub2">' + list + '<div class="gp-card"><h3>' + e(t.xe) + ' · ' + e(t.drv) + pt(t).replace('<span ', '<span style="margin:0" ') + ' · <span class="pill ' + ST[t.st][1] + '" style="margin:0">' + ST[t.st][0] + '</span><span>' + e(t.wo) + ' · ' + e(t.rt) + '</span></h3>'
+      + legCard(t) + '</div><div class="gp-card" style="grid-column:2"><h3>24 giờ gần nhất</h3><div class="gp-st"><div><span class="sm">Km 24 giờ</span><b>' + t.km + '</b></div><div><span class="sm">Giờ chạy</span><b>' + hh(run / 6) + '</b></div><div><span class="sm">Giờ dừng tắt máy</span><b>' + hh(stop / 6) + '</b></div><div><span class="sm">Giờ nổ máy khi dừng</span><b style="color:' + (idle / 6 > 2 ? 'var(--neg)' : 'inherit') + '">' + hh(idle / 6) + '</b></div></div>'
       + '<div class="gp-tl">' + t.tl.split('').map(function (c, i) { return '<i style="width:' + (100 / 144) + '%;background:' + { r: '#2F8A5B', s: '#2E6E8E', i: '#E07B4C', n: 'var(--l2)' }[c] + '" title="' + { r: 'Chạy', s: 'Dừng tắt máy', i: 'Dừng nổ máy', n: 'Không có dữ liệu' }[c] + '"></i>'; }).join('') + '</div><div class="gp-tla">' + lab.map(function (s) { return '<span>' + s + '</span>'; }).join('') + '</div>'
       + '<div class="gp-map2" id="gpMap2"></div>' + tbl('<tr><th>Bắt đầu dừng</th><th class="num">Thời gian</th><th>Máy</th><th>Loại điểm</th><th>Địa chỉ</th></tr>', t.stops.slice().reverse().map(function (s) { var z = zoneOf(s[4], s[5]); return '<tr><td>' + e(s[0]) + '</td><td class="num"><b>' + hh(s[1]) + '</b></td><td>' + (s[2] === 10 ? '<span class="pill p-red">Nổ máy</span>' : 'Tắt máy') + '</td><td>' + (z ? '<span class="pill ' + (z[3] === 'CK' ? 'p-pur' : 'p-grn') + '">' + e(z[0]) + '</span>' : '<span class="pill p-amb">Trên đường</span>') + '</td><td class="sm">' + e(s[3]) + '</td></tr>'; }).join('') || '<tr><td colspan="5" class="sm">Chưa có lần dừng ≥ 15 phút</td></tr>') + '</div></div>';
     leaflet(function () {
@@ -8838,7 +8902,7 @@ var GPUI = (function () {
   function draw() {
     var box = document.getElementById('gpBody'); if (!box) return;
     NOW = Date.now();
-    ({ map: vMap, stop: vStop, eta: vEta, car: vCar, norm: vNorm, rule: vRule }[F.gpV] || vMap)(box);
+    ({ map: vMap, stop: vStop, eta: vEta, trip: vTrip, car: vCar, norm: vNorm, rule: vRule }[F.gpV] || vMap)(box);
     var at = document.getElementById('gpAt'); if (at) at.textContent = GP.gps.at;
     var old = (Date.now() - (GP.gps.t || 0)) / H, w = document.getElementById('gpOld');
     if (w) w.innerHTML = old > .5 ? '<div class="err" role="alert" style="margin:8px 0">Dữ liệu GPS đã cũ ' + hh(old) + ' (lần cập nhật cuối ' + e(GP.gps.at) + '): việc lấy GPS 5 phút/lần đang dừng. Báo người quản trị kiểm tra.</div>' : '';
@@ -8875,7 +8939,7 @@ var GPUI = (function () {
     draw();
     if (!window.__gpTick) window.__gpTick = setInterval(function () { if (on() && !document.hidden) load(); }, 3e5);
   }
-  return { render: renderGps, refresh: load, trucks: build };   // trucks: also run on the server for the email alerts (GpsMail.gs)
+  return { render: renderGps, refresh: load, trucks: build, chain: legsOf };   // trucks: also run on the server for the email alerts (GpsMail.gs)
 })();
 function renderGps(el, tabs, F) { GPUI.render(el, tabs, F); }
 </script>
