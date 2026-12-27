@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.ico?v=1" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
-<script src="sbweb.js?v=1798340357388"></script>
+<script src="sbweb.js?v=1798341210134"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3228,7 +3228,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"27/12/2026 09:59","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"27/12/2026 10:13","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -6478,6 +6478,37 @@ var KDCalc = {
   /** Warning to stop taking orders (user 16/12/2026): longest overdue debt of a customer >= CN_WARN days yellow, >= CN_STOP days red.
    *  A month with less than CN_LATE_MIN đ overdue is ignored (rounding / VAT differences). Row fields: late (days), lateAmt (all overdue đ). */
   CN_WARN: 15, CN_STOP: 30, CN_LATE_MIN: 1e6,
+  /** Customer rank A / B / C (user 26/12/2026): size x payment habit, over all orders of the customer whatever the page filters.
+   *  Size = average revenue a month (REVENUE_TOT after tax, Billing date) of the CN_RK.mon full months before Q.ym (data starts 01/2026).
+   *  Habit = average days late, weighted by amount, of the debt due in the 180 days before the report day; what is still open counts as
+   *  late up to that day. Overdue now >= CN_STOP days: C; >= CN_WARN days: B at most. No debt due yet: '' (new, not ranked).
+   *  -> {kh: {g, tb, sz, late, hb, od, why}}; sz 0 big .. 3 tiny, hb 0 good .. 2 bad. */
+  CN_RK: { mon: 6, days: 180, size: [300e6, 100e6, 30e6], late: [7, 20], map: ['ABB', 'ABC', 'BCC', 'CCC'] },
+  cnRank: function (P, Q) {
+    var C = KDCalc, K = C.CN_RK, y = (Q.ym / 100) | 0, m = Q.ym % 100, at = Math.min(Q.asOf, Q.ym * 100 + C.dim(y, m)), atDn = C.dnum(at), out = {};
+    var i1 = y * 12 + m - 1, i0 = Math.max(i1 - K.mon, 2026 * 12), n = Math.max(1, i1 - i0);
+    var X = C.cnPrep(P, { terms: Q.terms, pays: Q.pays }), R = {};
+    function row(o) { return R[o.kh] || (R[o.kh] = { rev: 0, due: 0, dl: 0, od: {} }); }
+    X.setDue(at);
+    X.alloc(at, function (i, o, x) { if (o.dueG < atDn && o.dueG >= atDn - K.days) row(o).dl += Math.max(0, C.dnum(X.PY[i][3]) - o.dueG) * x; });
+    X.O.forEach(function (o) {
+      if (o.inv > at) return;
+      var r = row(o), im = ((o.ym / 100) | 0) * 12 + o.ym % 100 - 1, op = o.amt - o.paid;
+      if (im >= i0 && im < i1) r.rev += o.amt;
+      if (o.dueG >= atDn) return;
+      if (o.dueG >= atDn - K.days) { r.due += o.amt; if (op > C.CN_EPS) r.dl += op * (atDn - o.dueG); }
+      if (op > C.CN_EPS) { var q = r.od[o.ym] || (r.od[o.ym] = { a: 0, d: 0 }); q.a += op; q.d = Math.max(q.d, atDn - o.dueG); }
+    });
+    Object.keys(R).forEach(function (k) {
+      var r = R[k], tb = r.rev / n, sz = K.size.filter(function (v) { return tb < v; }).length, od = 0, late = r.due ? r.dl / r.due : null, hb = null, g = '', why = '';
+      for (var x in r.od) if (r.od[x].a >= C.CN_LATE_MIN) od = Math.max(od, r.od[x].d);
+      if (late !== null) { late = Math.round(late); hb = late <= K.late[0] ? 0 : late <= K.late[1] ? 1 : 2; g = K.map[sz].charAt(hb); }
+      else if (r.rev <= 0) g = 'C';
+      if (od >= C.CN_STOP) { if (g !== 'C') why = 'stop'; g = 'C'; } else if (od >= C.CN_WARN && g === 'A') { why = 'warn'; g = 'B'; }
+      out[k] = { g: g, tb: tb, sz: sz, late: late, hb: hb, od: od, why: why };
+    });
+    return out;
+  },
   kdCnPlan: function (P, Q) {
     var C = KDCalc, EPS = C.CN_EPS, ym = Q.ym, y = (ym / 100) | 0, m = ym % 100;
     var A = ym * 100 + 1, B = ym * 100 + C.dim(y, m), at = Math.min(Q.asOf, B), atDn = C.dnum(at), aDn = C.dnum(A);
@@ -7285,13 +7316,38 @@ function kdCnHead(F, P, D) {
     card('Tổng kỳ ' + mA, sum(function (r) { return r.thT; }), sum(function (r) { return r.khT; }), 'Cả kỳ W' + D.W[0].w + '–W' + D.W[D.W.length - 1].w + '; nợ chuyển tuần chỉ tính một lần', ' sum') +
     card('Cả năm ' + y, yt, yk, 'Cộng các kỳ 1–' + mA + ', như tab Tổng quan nợ xem theo Kỳ', ' sum') + '</div>';
 }
+var CN_SZ = ['Lớn', 'Vừa', 'Nhỏ', 'Rất nhỏ'], CN_HB = ['Tốt', 'Chậm', 'Kém'];
+var CN_RKCSS = '<style>.cnrk{display:inline-block;min-width:20px;box-sizing:border-box;padding:0 6px;border-radius:4px;font-weight:700;font-size:12px;line-height:16px;text-align:center;color:#fff}.cnrk.A{background:#0e8a6a}.cnrk.B{background:#2563eb}.cnrk.C{background:#64748b}.cnrk.N{background:none;color:var(--sub);font-weight:400;padding:0}' +
+  '.cnrb{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-start;padding:12px 16px;font-size:13px;line-height:1.5}.cnrb h3{margin:0 0 6px;font-size:14px}.cnrb table{border-collapse:collapse}.cnrb th,.cnrb td{border:1px solid var(--line);padding:4px 10px;text-align:center;white-space:nowrap}.cnrb th{font-weight:600}.cnrb td.l,.cnrb th.l{text-align:left}.cnrb td.r{text-align:right}.cnrb ul{margin:0;padding-left:18px;flex:1 1 380px}.cnrb li{margin:3px 0}</style>';
+function kdCnRk(k) {   // rank badge of one customer (x = KDCalc.cnRank row)
+  if (!k) return '';
+  var C = KDCalc, t = 'Doanh thu ' + kdTr(k.tb) + ' tr/tháng (' + CN_SZ[k.sz] + ') · ' + (k.late === null ? 'chưa có nợ nào đến hạn' : 'trả chậm bình quân ' + k.late + ' ngày (' + CN_HB[k.hb] + ')') +
+    (k.od ? ' · đang quá hạn ' + k.od + ' ngày' : '') + (k.why === 'stop' ? ' → xuống C vì quá hạn ≥ ' + C.CN_STOP + ' ngày' : k.why === 'warn' ? ' → xuống B vì quá hạn ≥ ' + C.CN_WARN + ' ngày' : '');
+  return '<span class="cnrk ' + (k.g || 'N') + '" title="' + t + '">' + (k.g || 'Mới') + '</span>';
+}
+/** Rules of the customer rank; list = rows on screen (optional) adds the count and debt of each rank. */
+function kdCnRkRules(rk, list) {
+  var C = KDCalc, K = C.CN_RK, z = K.size.map(kdTr), sz = ['từ ' + z[0], z[1] + ' đến dưới ' + z[0], z[2] + ' đến dưới ' + z[1], 'dưới ' + z[2]];
+  var h = CN_RKCSS + '<div class="card cnrb" id="cnRkRules"><div><h3>Nguyên tắc xếp hạng khách hàng</h3><table><thead><tr><th class="l">Doanh thu bình quân (triệu đ/tháng)</th><th>Trả tốt<br>chậm ≤ ' + K.late[0] + ' ngày</th><th>Trả chậm<br>' + (K.late[0] + 1) + '–' + K.late[1] + ' ngày</th><th>Trả kém<br>trên ' + K.late[1] + ' ngày</th></tr></thead><tbody>' +
+    K.map.map(function (a, i) { return '<tr><td class="l"><b>' + CN_SZ[i] + '</b>: ' + sz[i] + '</td>' + a.split('').map(function (g) { return '<td><span class="cnrk ' + g + '">' + g + '</span></td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+  if (list) {
+    var G = { A: [0, 0, 0], B: [0, 0, 0], C: [0, 0, 0], N: [0, 0, 0] };
+    list.forEach(function (r) { var k = rk[r.kh]; if (!k) return; var g = G[k.g || 'N']; g[0]++; g[1] += k.tb; g[2] += Math.max(0, r.cuoiT); });
+    h += '<div><h3>Khách đang hiện trong bảng</h3><table><thead><tr><th>Hạng</th><th>Số khách</th><th>Doanh thu/tháng</th><th>TC cuối kỳ</th></tr></thead><tbody>' + ['A', 'B', 'C', 'N'].filter(function (g) { return g !== 'N' || G.N[0]; }).map(function (g) {
+      return '<tr><td><span class="cnrk ' + g + '">' + (g === 'N' ? 'Mới' : g) + '</span></td><td class="r">' + G[g][0] + '</td><td class="r">' + kdTr(G[g][1]) + '</td><td class="r">' + kdTr(G[g][2]) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  }
+  return h + '<ul><li><b>Doanh thu</b>: sau thuế, theo Billing date, bình quân ' + K.mon + ' tháng trước tháng đang xem.</li>' +
+    '<li><b>Số ngày trả chậm</b>: bình quân theo số tiền của các khoản nợ đến hạn trong ' + K.days + ' ngày gần nhất. Trả trước hạn tính là 0; khoản chưa trả tính chậm đến ngày báo cáo.</li>' +
+    '<li><b>Đang quá hạn</b> từ ' + C.CN_WARN + ' ngày (tên bôi vàng): cao nhất là B. Từ ' + C.CN_STOP + ' ngày (tên bôi đỏ): xuống C.</li>' +
+    '<li><b>Mới</b>: chưa có khoản nợ nào đến hạn nên chưa xếp hạng.</li><li>Hạng tính lại theo dữ liệu mỗi ngày, trên mọi đơn KDVC của khách, không đổi theo bộ lọc. Chưa xét lợi nhuận.</li></ul></div>';
+}
 /** Today in Vietnam (yyyymmdd), whatever the time zone of the browser. */
 function kdVnYmd() { var d = new Date(Date.now() + 7 * 36e5); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); }
 function kdCnKh(R, F, P) {
   var y = +F.cnY, m = +F.cnM, t = KDCalc.todayParts(P);
   var by = F.cnBy, byLab = CN_BY;
   var D = KDCalc.kdCnPlan(P, Object.assign({ ym: y * 100 + m, asOf: t.ymd, now: kdVnYmd(), by: by }, kdCnQ(F, P)));
-  var W = D.W, hide = String(F.cnHide || '');
+  var W = D.W, hide = String(F.cnHide || ''), RK = by === 'kh' ? KDCalc.cnRank(P, { ym: D.ym, asOf: t.ymd, terms: P.cnTerms || {}, pays: P.cnPay || [] }) : null;
   function dm(n) { return KDCalc.pad2(n % 100) + '/' + KDCalc.pad2(Math.floor(n / 100) % 100); }
   function mlab(x) { return 'T' + (x % 100) + (Math.floor(x / 100) !== y ? '/' + String(Math.floor(x / 100)).slice(2) : ''); }
   var h = kdCnHead(F, P, D);
@@ -7312,7 +7368,7 @@ function kdCnKh(R, F, P) {
     r.plan.forEach(function (q, i) { T.plan[i] += q; T.th[i] += r.th[i]; for (var b in r.by[i]) T.by[i][b] = (T.by[i][b] || 0) + r.by[i][b]; for (var c in r.thBy[i]) T.thBy[i][c] = (T.thBy[i][c] || 0) + r.thBy[i][c]; });
   });
   function key(r, k) {
-    if (k === 'kh') return r.kh; if (k === 'dauT') return r.dauT; if (k === 'khT') return r.khT; if (k === 'thT') return r.thT;
+    if (k === 'kh') return r.kh; if (k === 'rk') return RK && RK[r.kh] ? { A: 3, B: 2, C: 1 }[RK[r.kh].g] || 0 : 0; if (k === 'dauT') return r.dauT; if (k === 'khT') return r.khT; if (k === 'thT') return r.thT;
     if (k === 'pct') return r.khT ? r.thT / r.khT : -1; if (k === 'cuoiT') return r.cuoiT;
     var a = k.slice(2); if (k.indexOf('d:') === 0) return r.dau[a] || 0; if (k.indexOf('c:') === 0) return r.cuoi[a] || 0;
     if (k.indexOf('p:') === 0) return r.plan[+a] || 0; if (k.indexOf('t:') === 0) return r.th[+a] || 0; return 0;
@@ -7322,7 +7378,7 @@ function kdCnKh(R, F, P) {
   function sh(k, txt, cls) { return '<th class="' + cls + '" data-cnsort="' + k + '" style="cursor:pointer" title="Bấm để sắp xếp">' + txt + (sk === k ? (sd > 0 ? ' ▲' : ' ▼') : '') + '</th>'; }
   var showD = hide.indexOf('d') < 0, showP = hide.indexOf('p') < 0, showM = hide.indexOf('m') < 0, showC = hide.indexOf('c') < 0;
   var curLab = mlab(D.ym) + (D.open ? ' (tạm)' : ''), dM = D.dMonths, cM = dM.concat([D.ym]);
-  h += '<style>.kdpin .filters #cnCkMin{width:120px}.kdpin .filters .cnms summary{min-width:120px!important}.kdalert{margin:0 0 8px;padding:5px 10px;font-size:12px;line-height:1.4}' +
+  h += CN_RKCSS + '<style>.cnp td.rk,.cnp th.rk{text-align:center!important}.kdpin .filters #cnCkMin{width:120px}.kdpin .filters .cnms summary{min-width:120px!important}.kdalert{margin:0 0 8px;padding:5px 10px;font-size:12px;line-height:1.4}' +
     '.cnks{display:flex;gap:12px;overflow-x:auto;margin-bottom:8px}.cnk{flex:1 0 118px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:5px 12px 6px;font-size:12px;line-height:1.35}.cnk .a{display:flex;justify-content:space-between;align-items:baseline;gap:8px;white-space:nowrap;color:var(--sub)}.cnk .a b:first-child{color:var(--ink)}.cnk .v{font-size:17px;font-weight:700;color:var(--ink)}.cnk i{display:block;height:3px;border-radius:3px;background:rgba(127,127,127,.18);margin-top:3px;overflow:hidden}.cnk u{display:block;height:100%}' +
     '.cnk.now{border-color:#d97706;background:rgba(217,119,6,.12)}.cnk.fut{opacity:.6}.cnk.sum{border-color:#3b82f6;background:rgba(59,130,246,.08)}' +
     '.cnln{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 6px;font-size:12px;color:var(--sub)}.cnln .t{font-size:15px;color:var(--ink)}.cnln .sp{flex:1}.cnln .g{display:flex;gap:4px;margin-left:8px}.cnln .lg{padding:1px 8px;border-radius:4px;color:var(--ink)}.cnln .tg{border:1px solid var(--line);background:var(--card);color:var(--brand);border-radius:6px;padding:2px 9px;font:inherit;font-weight:600;cursor:pointer}.cnln .tg.on{background:var(--priSoft);color:var(--pri)}' +
@@ -7339,7 +7395,7 @@ function kdCnKh(R, F, P) {
     '.cnp td.tt,.cnp th.tt{position:sticky;left:0!important;z-index:1;width:40px;min-width:40px;max-width:40px;box-sizing:border-box;padding-left:4px;padding-right:4px;text-align:center!important;background:var(--card,#fff)}.cnp thead th.tt{z-index:5!important}.cnp tr.cngrp td.tt{background:linear-gradient(rgba(127,127,127,.12),rgba(127,127,127,.12)),var(--card,#fff)}</style>';
   var colSel = F[{ kh: 'cnKhs', op: 'cnOps', pt: 'cnPts' }[by]] || [];
   var h1 = '<tr><th rowspan="2" class="tt">TT</th><th rowspan="2" class="st" data-cnsort="kh" style="cursor:pointer" title="Bấm để sắp xếp A–Z / Z–A">' + byLab[by] + (sk === 'kh' ? (sd > 0 ? ' ▲' : ' ▼') : '') +
-    ' <button class="cnfb' + (colSel.length ? ' on' : '') + '" id="cnColBtn" aria-label="Lọc cột ' + byLab[by] + '" aria-haspopup="dialog" title="Lọc, sắp xếp cột ' + byLab[by] + '">' + (colSel.length ? '▼ ' + colSel.length : '▼') + '</button></th>', h2 = '<tr>';
+    ' <button class="cnfb' + (colSel.length ? ' on' : '') + '" id="cnColBtn" aria-label="Lọc cột ' + byLab[by] + '" aria-haspopup="dialog" title="Lọc, sắp xếp cột ' + byLab[by] + '">' + (colSel.length ? '▼ ' + colSel.length : '▼') + '</button></th>' + (RK ? '<th rowspan="2" class="rk" data-cnsort="rk" style="cursor:pointer" title="Bấm để sắp xếp. Nguyên tắc xếp hạng ở dưới bảng">Hạng' + (sk === 'rk' ? (sd > 0 ? ' ▲' : ' ▼') : '') + '</th>' : ''), h2 = '<tr>';
   if (showD) { h1 += '<th colspan="' + (dM.length + 1) + '" class="cnh gD gl">CN đầu kỳ<br><span class="wd2">(1/' + m + ')</span></th>';
     h2 += sh('dauT', 'TC đầu kỳ', 'n gD gl') + dM.map(function (x) { return sh('d:' + x, mlab(x), 'n gD'); }).join(''); }
   if (showP) W.forEach(function (w, i) { var nw = i === D.nowI ? ' now' : '';
@@ -7367,7 +7423,7 @@ function kdCnKh(R, F, P) {
   function lateCls(r) { return by !== 'kh' || !r.late ? '' : r.late >= KDCalc.CN_STOP ? ' lr' : r.late >= KDCalc.CN_WARN ? ' ly' : ''; }
   function line(r, cls, tt) {
     var lc = cls ? '' : lateCls(r);
-    var s = '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="tt">' + (tt || '') + '</td><td class="st' + lc + '"' + (lc ? ' title="Quá hạn lâu nhất ' + r.late + ' ngày, tổng quá hạn ' + kdTr(r.lateAmt) + ' triệu' + (lc === ' lr' ? ' — đề nghị dừng nhận hàng' : '') + '"' : '') + '><b>' + esc(r.kh) + '</b>' + (cls ? '' : by === 'kh' ? (r.op ? ' <span class="sub" style="font-size:11px">' + esc(r.op) + '</span>' : '') + (lc ? ' <span class="ld">' + r.late + ' ngày</span>' : '') : Object.keys(r.nk).length ? ' <span class="sub" style="font-size:11px" title="' + esc(Object.keys(r.nk).sort().join(', ')) + '">' + Object.keys(r.nk).length + ' KH còn nợ</span>' : '') + '</td>';
+    var s = '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="tt">' + (tt || '') + '</td><td class="st' + lc + '"' + (lc ? ' title="Quá hạn lâu nhất ' + r.late + ' ngày, tổng quá hạn ' + kdTr(r.lateAmt) + ' triệu' + (lc === ' lr' ? ' — đề nghị dừng nhận hàng' : '') + '"' : '') + '><b>' + esc(r.kh) + '</b>' + (cls ? '' : by === 'kh' ? (r.op ? ' <span class="sub" style="font-size:11px">' + esc(r.op) + '</span>' : '') + (lc ? ' <span class="ld">' + r.late + ' ngày</span>' : '') : Object.keys(r.nk).length ? ' <span class="sub" style="font-size:11px" title="' + esc(Object.keys(r.nk).sort().join(', ')) + '">' + Object.keys(r.nk).length + ' KH còn nợ</span>' : '') + '</td>' + (RK ? '<td class="rk">' + (cls ? '' : kdCnRk(RK[r.kh])) + '</td>' : '');
     var lim = !cls && r.limit, over = lim && r.cuoiT > r.limit;
     if (showD) s += '<td class="n gD gl"><b>' + v(r.dauT) + '</b></td>' + dM.map(function (x) { return cls ? '<td class="n gD">' + v(r.dau[x]) + '</td>' : stCell(r, x); }).join('');
     if (showP) W.forEach(function (w, i) { var nw = i === D.nowI ? ' now' : '', late = r.plan[i] > KDCalc.CN_EPS && D.nowI >= 0 && i < D.nowI && r.th[i] < r.plan[i];
@@ -7379,6 +7435,7 @@ function kdCnKh(R, F, P) {
   }
   h += '<div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl cnp"><thead>' + h1 + '</tr>' + h2 + '</tr></thead><tbody>' + line(T, 'cngrp') + rows.map(function (r, i) { return line(r, '', i + 1); }).join('') +
     (rows.length ? '' : '<tr><td colspan="99" class="c" style="width:auto">Không có công nợ</td></tr>') + '</tbody></table></div></div>';
+  if (RK) h += kdCnRkRules(RK, rows);
   h += '<div class="foot" style="margin-top:10px">Triệu đồng. Màu ở CN đầu kỳ tính đến ' + kdD(D.asOf) + ', hạn = cuối tháng Billing + thời hạn HĐ; ô TC cuối kỳ ⚠ = nợ hôm nay vượt hạn mức HĐ. Tên khách <b>bôi vàng</b> = có nợ quá hạn lâu nhất từ ' + KDCalc.CN_WARN + ' ngày, <b>bôi đỏ</b> = từ ' + KDCalc.CN_STOP + ' ngày (đề nghị dừng nhận hàng); tháng nợ quá hạn dưới 1 triệu không tính. Bấm tiêu đề cột để sắp xếp. Rê chuột: ô CN đầu kỳ = tình trạng hôm nay (quá hạn bao lâu, ví dụ 9d = 9 ngày, 1m9d = 1 tháng 9 ngày); ô KH = gồm nợ tháng nào; ô TH = tiền trả cho nợ tháng nào.<br>' +
     '<b>Nguyên tắc</b>: mỗi khách xuất hóa đơn một lần cho nợ của một tháng Billing và trả một lần, nên <b>cả nợ của tháng đó đến hạn cùng lúc</b> = <b>ngày cuối tháng Billing + thời hạn HĐ</b> (BC CN; chưa có thì ' + KDCalc.CN_DAYS_DI + ' / ' + KDCalc.CN_DAYS + ' ngày), ví dụ nợ T11 hạn 30 ngày đến hạn 30/12. <b>Hạn mức</b> so với tổng nợ hôm nay của khách, cảnh báo ở cột TC đầu kỳ.<br>' +
     '<b>CN đầu kỳ</b>: nợ còn lại lúc 0h ngày 1/' + m + ' theo tháng Billing date (số dư dưới 1.000 đ coi như đã thu).<br>' +
@@ -7459,6 +7516,7 @@ function kdCnNt(R, F, P) {
     'Mỗi khách xuất hóa đơn <b>một lần cho nợ của một tháng Billing</b> và trả một lần: <b>cả nợ của tháng đó đến hạn cùng lúc</b>, hạn = <b>ngày cuối tháng Billing + thời hạn</b> (nợ tính từ hết tháng).',
     '<b>Thời hạn</b> của khách ở tab BC CN (file kế toán); khách chưa có thời hạn: ' + KDCalc.CN_DAYS_DI + ' ngày (hàng đi Lào, đi CPC) / ' + KDCalc.CN_DAYS + ' ngày (hàng khác). Hạn mức (BC CN) so với tổng nợ hôm nay, chỉ để cảnh báo.',
     '<b>Đã thu</b>: tab 112 của file kế toán (12h, 18h hằng ngày), trừ vào đúng khách + tháng công nợ (tháng kế toán chốt của từng đơn ở bảng kê, có đơn lệch với tháng Billing); dư chỉ trừ vào các tháng trước đó, không trừ sang tháng sau, còn lại là thu chưa phân bổ. <b>Còn nợ</b> = Phải thu − Đã thu. <b>Quá hạn</b> = phần còn nợ đã qua hạn tại ngày tính; <b>Đến hạn ≤ 7 ngày</b> = hạn rơi vào 7 ngày tới.']) + '</div>';
+  h += kdCnRkRules();
   h += '<div class="sec">Lỗi cần kiểm tra</div>';
   function tbl(title, L, col) {
     return '<div class="card pl"><div style="padding:10px 14px"><b>' + title + ': ' + fmt.i(L.length) + ' đơn</b></div>' + (L.length ? '<div class="tbox" style="max-height:320px"><table class="tbl pltbl bct kd-tbl"><thead><tr><th class="st">Số đơn</th><th>Khách hàng</th><th>Phụ trách</th><th>Phân tuyến</th><th>' + col + '</th></tr></thead><tbody>' +
