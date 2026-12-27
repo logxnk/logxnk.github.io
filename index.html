@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.ico?v=1" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
-<script src="sbweb.js?v=1798341210134"></script>
+<script src="sbweb.js?v=1798341607250"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3228,7 +3228,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"27/12/2026 10:13","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"27/12/2026 10:20","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -7951,7 +7951,7 @@ button.dx-c{cursor:pointer}button.dx-c:hover{border-color:var(--c)}.dx-c>*{white
 .dx-k{position:relative;height:100%;overflow:hidden}.dx-k i{position:absolute;top:4px;height:13px;border-radius:3px;background:var(--c)}.dx-k i.r{background:repeating-linear-gradient(135deg,var(--c) 0 3px,var(--s) 3px 7px)}.dx-k i.k{background:var(--sub);opacity:.5}.dx-k u{position:absolute;top:0;bottom:0;border-left:2px dashed var(--ba)}.dx-k s{position:absolute;top:3px;height:15px;border-left:3px solid var(--ok)}
 .dx-r.h{position:sticky;top:var(--kdPin);z-index:4;background:var(--card);height:28px}.dx-r.h .dx-k span{position:absolute;font-size:11px;color:var(--sub);top:7px}
 .dx-fc{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.dx-fc>*{min-width:0}.dx-bars{display:flex;align-items:flex-end;gap:8px;height:170px;margin:12px 0 4px}.dx-bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}.dx-bars i{width:100%;max-width:44px;background:var(--c)}.dx-bars i.v{opacity:.4}.dx-bars small{color:var(--sub);font-size:11px;margin-top:4px}
-.dx-dr{position:fixed;right:0;top:0;bottom:0;width:min(580px,100vw);background:var(--card);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.2);z-index:70;padding:0 18px 16px;overflow:auto}.dx-drh{position:sticky;top:0;z-index:2;margin:0 -18px;padding:14px 18px 10px;background:var(--card);border-bottom:1px solid var(--line)}.dx-cs td{background:var(--waS)}.dx-cs i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}.dx-dr h2{margin:0;font-size:21px}.dx-dr .x{float:right}
+.dx-dr{position:fixed;right:0;top:0;bottom:0;width:min(680px,100vw);background:var(--card);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.2);z-index:70;padding:0 18px 16px;overflow:auto}.dx-drh{position:sticky;top:0;z-index:2;margin:0 -18px;padding:14px 18px 10px;background:var(--card);border-bottom:1px solid var(--line)}.dx-od td,.dx-od th{padding-left:6px!important;padding-right:6px!important}.dx-od .ot{background:var(--waS);font-weight:600}.dx-cs td{background:var(--waS)}.dx-cs i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}.dx-dr h2{margin:0;font-size:21px}.dx-dr .x{float:right}
 .dx-stp{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:12px 0}.dx-stp div{border-top:4px solid var(--line);padding-top:5px;font-size:11.5px;color:var(--sub)}.dx-stp .on{border-color:var(--c);color:var(--ink)}.dx-stp b{display:block}
 @media(max-width:1000px){.dx-heads,.dx-fc{grid-template-columns:1fr}.dx-cols{grid-template-columns:1fr 1fr}.dx-scr{overflow-x:auto}.dx-scr>.in{min-width:800px}.dx-r.h{position:static}}
 @media(max-width:700px){.dx-ch{min-height:0}.dx-g{grid-template-columns:minmax(0,1fr)}.dx .filters>.f:first-child{grid-column:1/-1;flex:0 0 100%;max-width:none}.dx-bars{gap:3px}.dx-bars small{font-size:9px}}
@@ -8058,6 +8058,17 @@ var DXCalc = {
     (cs || []).forEach(function (s) { var f = s[1] > a ? s[1] : a, t = s[2] < today ? s[2] : today; if (n > 0 && f <= t) out.push([s[0], Math.round((DXCalc.ms(t) - DXCalc.ms(f)) / DXCalc.DAY) + 1, f, t]); });
     return out;
   },
+  /** A Lào truck unloaded without a return order that GPS already sees back in Vietnam, away from the border gates (user 27/12/2026, 29E74001): it came back
+   *  empty, or the return order / the "về không" tick is missing in ELSA. g = car of pack 'gps', zones = its zones, today 'yyyy-mm-dd'. Not for CPC: those
+   *  trucks wait for the return cargo in the south of Vietnam. */
+  vnOf: function (t, g, zones, today) {
+    var un = (t.t.filter(function (o) { return o.wo === t.cur; })[0] || {}).un || '';
+    if (t.st !== 'TRA' || t.ln !== 'L' || t.back || !g || !g.lat || !/Việt Nam\s*$/.test(g.addr || '')) return false;
+    if (g.gps.replace('T', ' ') <= un || DXCalc.ms(today) - DXCalc.ms(g.gps) > DXCalc.DAY) return false;   // position older than the unloading, or not recent
+    return !(zones || []).some(function (z) { var x = (g.lng - z[3]) * Math.cos(g.lat * Math.PI / 180), y = g.lat - z[2]; return z[4] === 'CK' && Math.sqrt(x * x + y * y) * 111.2 < z[5]; });
+  },
+  /** Code of the check-in when it says the truck is standing (not TR) today or yesterday, else ''. */
+  ciNow: function (ci, today) { return ci && ci[0] !== 'TR' && DXCalc.ms(today) - DXCalc.ms(ci[1]) <= DXCalc.DAY ? ci[0] : ''; },
   /** Order of the ready trucks: ready first, longest waiting on top; then those with driver leave, by the end of the leave. */
   bySan: function (a, b) { var p = (a.off ? '1' + a.off : '0') + '|' + a.rd, q = (b.off ? '1' + b.off : '0') + '|' + b.rd; return p < q ? -1 : p > q ? 1 : a.xe < b.xe ? -1 : 1; },
   /** May the truck take a new outbound order on its eta? Not when one is assigned, when it is gone for long, or an outside truck past its norm. */
@@ -8084,7 +8095,7 @@ function dxRules(lns) {
     DI: function (l) { return 'Quá ' + W[l].DI + ' ngày'; }, TRA: function (l) { return 'Quá ' + W[l].TRA + ' ngày'; }, VE: function (l) { return 'Quá ' + W[l].VE + ' ngày'; }, SAN: function () { return 'Không báo'; }, OLD: function () { return 'Không báo'; } };
   var T = { NHAN: ['Đã ghép đơn hàng đi, chưa xuất phát.', 'Số ngày đã ghép. Ghép trong ngày thì không ghi.'],
     DI: ['Đã xuất phát, chưa trả hàng đi.', 'Số ngày từ lúc xuất phát.'],
-    TRA: ['Đã trả hàng đi, chưa bốc hàng về. Đã gán đơn về nhưng chưa bốc thì ghi "đã gán đơn về". Xe ngoài: chỉ hiện xe cố định, xe huy động chỉ hiện khi đã gán đơn về.', 'Số ngày từ lúc trả hàng đi.'],
+    TRA: ['Đã trả hàng đi, chưa bốc hàng về. Đã gán đơn về nhưng chưa bốc thì ghi "đã gán đơn về". Hàng Lào: ghi "đã ở VN" khi GPS thấy xe đã về Việt Nam mà ELSA chưa có đơn về và chưa tích "về không". Ghi "đang nghỉ", "đang sửa" theo check-in. Xe ngoài: chỉ hiện xe cố định, xe huy động chỉ hiện khi đã gán đơn về.', 'Số ngày từ lúc trả hàng đi.'],
     VE: ['Đã đến bốc hàng về hoặc đang chở hàng về. Thẻ vàng: lái xe có lịch nghỉ trong ' + DXCalc.OFF + ' ngày tới.', 'Số ngày từ lúc bốc hàng về.'],
     SAN: ['Đã trả hàng về, hoặc được tích "về không" trên ELSA (coi như về sau ngày trả hàng đi 1 ngày). Xe ngoài: chỉ hiện xe cố định. Xe về trước xếp trên; xe có lịch nghỉ trong ' + DXCalc.OFF + ' ngày tới (thẻ vàng) xếp dưới, không tính là sẵn sàng.', 'Số ngày đã về.'],
     OLD: ['Quá ' + DXCalc.OLD + ' ngày từ lúc trả hàng mà chưa có chuyến mới. Xe ngoài: chỉ hiện xe cố định.', 'Số ngày chưa có chuyến.'] };
@@ -8139,7 +8150,7 @@ function renderDx(el, tabs, F) {
   var top = '<div class="f"><label>Cách xem</label><div class="dxseg">' + DX_VIEWS.map(function (v) { return '<button data-dxv="' + v[0] + '"' + (v[0] === F.dxV ? ' class="on" aria-pressed="true"' : '') + '>' + v[1] + '</button>'; }).join('') + '</div></div>';
   var find = '<div class="f"><label for="dxQ">Tìm xe</label><input id="dxQ" type="search" style="box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:5px 10px;font:inherit" placeholder="Biển số, tài xế" value="' + esc(S.dxQ || '') + '"></div>';
   el.innerHTML = '<div class="kdpin dx">' + kdTabsHTML(tabs, F.tab) + filterBar(spec, F).replace('<div class="filters">', '<div class="filters">' + top).replace(/<\/div>$/, find + '</div>') +
-    '<div id="dxBody"></div><div class="kd-bar"><span class="kd-note">Dữ liệu ELSA nạp lúc <b id="dxAt"></b>, tự cập nhật khoảng 15 phút một lần. Vị trí xe suy từ giờ điều vận nhập trên ELSA, không phải GPS. ' + dxSrc() + '</span><span class="sp"></span><button class="btn sm" id="dxRe">Làm mới dữ liệu</button></div><div id="dxDr"></div></div>';
+    '<div id="dxBody"></div><div class="kd-bar"><span class="kd-note">Dữ liệu ELSA nạp lúc <b id="dxAt"></b>, tự cập nhật khoảng 15 phút một lần. Vị trí xe suy từ giờ điều vận nhập trên ELSA, không phải GPS; riêng chữ "đã ở VN" và dòng Vị trí GPS lấy từ EUP. ' + dxSrc() + '</span><span class="sp"></span><button class="btn sm" id="dxRe">Làm mới dữ liệu</button></div><div id="dxDr"></div></div>';
   kdBind(el, F, 'dv_F', 'dvPack');
   el.querySelector('#dxQ').oninput = function () { S.dxQ = this.value; dxBody(F); };
   el.querySelector('#dxRe').onclick = function () { S.dxPack = null; render(); };
@@ -8168,7 +8179,24 @@ function dxLoad() {
     if (!p || !p.o || !p.cols) { if (!had) S.dxErr = 'Gói dữ liệu trống hoặc sai định dạng.'; } else { S.dxPack = p; S.dxErr = ''; }
     if (!dxOn()) return;
     if (had && document.getElementById('dxBody')) { S.dxB = DXCalc.build(S.dxPack, dxToday()); dxBody(S.dvF); } else render();
+    dxGpsLoad();
   }, function (e) { S.dxBusy = false; if (!S.dxPack) { S.dxErr = (e && e.message) || String(e); if (dxOn()) render(); } });
+}
+/** GPS positions (pack of Theo dõi trình) for the cards and the truck panel; the board works without them (no right to that tab, GPS down). */
+function dxGpsLoad() {
+  gs('webGps').then(function (r) {
+    var m = {}; ((r && r.gps && r.gps.cars) || []).forEach(function (c) { m[c.xe] = c; });
+    S.dxGps = { car: m, zones: (r.gps && r.gps.zones) || [] };
+    if (dxOn() && S.dxB && document.getElementById('dxBody')) dxBody(S.dvF);
+  }, function () { /* no GPS line */ });
+}
+function dxVn(t) { var G = S.dxGps; return !!G && DXCalc.vnOf(t, G.car[t.xe], G.zones, dxToday()); }
+/** 'Vị trí GPS' line of the truck panel. */
+function dxPos(t) {
+  var g = S.dxGps && S.dxGps.car[t.xe]; if (!g || !g.lat || !g.gps) return '';
+  var s0 = /^(\d\d)-(\d\d) (\d\d:\d\d)$/.exec(g.s0 || '');
+  return '<p style="margin:0 0 10px"><b>Vị trí GPS</b> lúc ' + dxD(g.gps.replace('T', ' ')) + ': <b>' + esc(String(g.addr || g.lat + ', ' + g.lng).trim()) + '</b>' + (s0 ? ', đỗ từ ' + s0[2] + '/' + s0[1] + ' ' + s0[3] : g.spd > 0 ? ', đang chạy' : '') +
+    (dxVn(t) ? '<br><span class="dx-p w">Xe đã ở Việt Nam mà ELSA chưa có đơn về và chưa tích "Về không"</span>' : '') + '</p>';
 }
 function dxBody(F) {
   var B = S.dxB, q = String(S.dxQ || '').trim().toLowerCase(), box = document.getElementById('dxBody'); if (!box) return;
@@ -8179,10 +8207,10 @@ function dxBody(F) {
   kdCnFit();
 }
 function dxChip(t) {
-  var ng = dxNghiT(t.ng), nv = t.st === 'NHAN';
+  var ng = dxNghiT(t.ng), nv = t.st === 'NHAN', ck = DXCalc.ciNow(t.ci, dxToday());
   var s = t.col === 'OLD' ? t.inact + ' ngày' : t.st === 'NHAN' ? (t.gh ? 'ghép ' + t.gh + ' ngày' : '') : String(t.days);
   return '<button class="dx-c ' + t.lv + '" data-dxx="' + esc(t.xe) + '"><b>' + esc(t.xe) + '</b>' + (s ? '<em' + (!t.bad && t.st !== 'SAN' && t.col !== 'OLD' ? ' class="k"' : '') + '>' + s + '</em>' : '') +
-    (t.st !== 'NHAN' && t.nxt ? '<i>có đơn đi</i>' : t.boc ? '<i>đang bốc hàng</i>' : t.st === 'TRA' && t.back ? '<i>đã gán đơn về</i>' : t.emp ? '<i>về không</i>' : '') + (ng.length ? '<u' + (nv ? ' class="b"' : '') + '>' + (nv ? 'vướng ' : '') + esc(ng.join(', ')) + '</u>' : '') + (t.home !== t.ln ? '<i title="Xe được phân tuyến ' + DX_LN[t.home] + ', đang chạy ' + DX_LN[t.ln] + '">' + DX_LN[t.home] + '</i>' : '') + '</button>';
+    (t.st !== 'NHAN' && t.nxt ? '<i>có đơn đi</i>' : t.boc ? '<i>đang bốc hàng</i>' : t.st === 'TRA' && t.back ? '<i>đã gán đơn về</i>' : dxVn(t) ? '<i title="GPS thấy xe đã ở Việt Nam, ELSA chưa có đơn về và chưa tích Về không">đã ở VN</i>' : t.emp ? '<i>về không</i>' : '') + (t.st === 'TRA' && t.col !== 'OLD' && ck ? '<i title="Theo check-in hằng ngày">' + esc(DX_CN[ck] || dxCsNm(ck).toLowerCase()) + '</i>' : '') + (ng.length ? '<u' + (nv ? ' class="b"' : '') + '>' + (nv ? 'vướng ' : '') + esc(ng.join(', ')) + '</u>' : '') + (t.home !== t.ln ? '<i title="Xe được phân tuyến ' + DX_LN[t.home] + ', đang chạy ' + DX_LN[t.ln] + '">' + DX_LN[t.home] + '</i>' : '') + '</button>';
 }
 function dxBoard(A, lns, B, N) {
   var op = { NHAN: .35, DI: 1, TRA: .5, VE: .75 }, h = '<div class="dx-heads">';
@@ -8274,6 +8302,7 @@ function dxFc(A, lns, B, N) {
   }).join('') + '</div>';
 }
 var DX_CS = { NS: 'Nghỉ do nhân sự', SC: 'Sửa chữa', GT: 'Dừng do thiếu giấy tờ', TN: 'Dừng do tai nạn', CH: 'Chờ hàng', NH: 'Nhỡ hàng', CT: 'Chờ trả hàng', LT: 'Nghỉ lễ tết', NG: 'Lịch nghỉ của lái xe' };
+var DX_CN = { NS: 'đang nghỉ', SC: 'đang sửa', LT: 'đang nghỉ lễ' };
 /** ', trong đó sửa chữa 2 ngày (23/12–24/12)' for the days a truck has been waiting. */
 function dxWaitT(t, n) { var W = DXCalc.waitOf((S.dxPack.cs || {})[t.xe], dxToday(), n); return W.length ? ', trong đó <b>' + W.map(function (w) { return esc(dxCsNm(w[0]).toLowerCase()) + ' ' + w[1] + ' ngày (' + dxSpan(w[2], w[3]) + ')'; }).join(', ') + '</b>' : ''; }
 function dxCsNm(k) { return DX_CS[k] || 'Check-in ' + k; }
@@ -8281,12 +8310,12 @@ function dxSpan(a, b) { return a === b ? dxD(a) : dxD(a) + '–' + dxD(b); }
 function dxDetail(xe) {
   var box = document.getElementById('dxDr'), B = S.dxB; if (!box || !B) return;
   var t = B.X.filter(function (x) { return x.xe === xe; })[0]; if (!t) { box.innerHTML = ''; return; }
-  var c = t.t.filter(function (o) { return o.wo === t.cur; })[0];
+  var c = t.t.filter(function (o) { return o.wo === t.cur; })[0], hd = t.t.slice(-12).some(function (o) { return o.drv; });   // hd: driver column
   box.innerHTML = '<aside class="dx-dr ' + t.ln + '" role="dialog" aria-label="Chi tiết xe"><div class="dx-drh"><button class="btn sm x" id="dxX">Đóng</button><h2>' + esc(t.xe) + '</h2><div class="sub">' + esc(t.nx) + (t.drv ? ' · ' + esc(t.drv) : '') + (t.ci ? ' · check-in ' + dxD(t.ci[1]) + ': ' + esc(t.ci[0]) : '') + (t.fix ? '<br>Được phân tuyến ' + DX_LN[t.fix] + (t.ss ? ' · web Xe sẵn sàng: ' + esc(t.ss) : '') : '') + '</div></div><p>' + dxTag(t.ln) + ' ' + DX_ST[t.col][0] +
-    (t.wn !== undefined ? ', ' + { DI: 'xuất phát ' + dxD(t.o), TRA: 'trả hàng ' + dxD((t.t.filter(function (o) { return o.wo === t.cur; })[0].un || '').slice(0, 10)), VE: 'bốc hàng về ' + dxD((c.arr || c.dep).slice(0, 10)) }[t.st] + ', đã <span class="dx-p ' + (t.bad ? 'b' : '') + '">' + t.days + ' ngày</span>' + (t.boc ? ', chưa xuất phát về' : '') + (t.st === 'TRA' && t.back ? '. Đã gán đơn về ' + esc(t.back) + ', chưa bốc hàng' : '') + '. Tổng ' + t.age + ' ngày từ lúc xuất phát đi' + (t.late ? '' : ', dự kiến về ' + dxDm(t.eta)) : t.st === 'SAN' ? ', đã chờ ' + t.idle + ' ngày' + (t.emp ? ' (về không, tính từ 1 ngày sau ngày trả hàng)' : '') + dxWaitT(t, t.idle) : t.st === 'NHAN' ? (t.gh ? ', đã ghép <span class="dx-p ' + (t.bad ? 'b' : '') + '">' + t.gh + ' ngày</span> chưa xuất phát' : ', ghép hôm nay') + (t.ng.length ? '. <span class="dx-p b">Vướng lịch nghỉ của lái xe, cần đổi tài hoặc đổi xe</span>' : '') : '') + (t.st !== 'NHAN' && t.nxt ? '. Đã gán đơn đi ' + esc(t.nxt) : '') + '</p>' + (dxNghi(t.xe, 60).length ? '<p><span class="dx-p w">Lái xe ' + esc(dxNghi(t.xe, 60).join('; ')) + '</span></p>' : '') +
+    (t.wn !== undefined ? ', ' + { DI: 'xuất phát ' + dxD(t.o), TRA: 'trả hàng ' + dxD((t.t.filter(function (o) { return o.wo === t.cur; })[0].un || '').slice(0, 10)), VE: 'bốc hàng về ' + dxD((c.arr || c.dep).slice(0, 10)) }[t.st] + ', đã <span class="dx-p ' + (t.bad ? 'b' : '') + '">' + t.days + ' ngày</span>' + (t.st === 'TRA' ? dxWaitT(t, t.days) : '') + (t.boc ? ', chưa xuất phát về' : '') + (t.st === 'TRA' && t.back ? '. Đã gán đơn về ' + esc(t.back) + ', chưa bốc hàng' : '') + '. Tổng ' + t.age + ' ngày từ lúc xuất phát đi' + (t.late || dxVn(t) ? '' : ', dự kiến về ' + dxDm(t.eta)) : t.st === 'SAN' ? ', đã chờ ' + t.idle + ' ngày' + (t.emp ? ' (về không, tính từ 1 ngày sau ngày trả hàng)' : '') + dxWaitT(t, t.idle) : t.st === 'NHAN' ? (t.gh ? ', đã ghép <span class="dx-p ' + (t.bad ? 'b' : '') + '">' + t.gh + ' ngày</span> chưa xuất phát' : ', ghép hôm nay') + (t.ng.length ? '. <span class="dx-p b">Vướng lịch nghỉ của lái xe, cần đổi tài hoặc đổi xe</span>' : '') : '') + (t.st !== 'NHAN' && t.nxt ? '. Đã gán đơn đi ' + esc(t.nxt) : '') + '</p>' + dxPos(t) + (dxNghi(t.xe, 60).length ? '<p><span class="dx-p w">Lái xe ' + esc(dxNghi(t.xe, 60).join('; ')) + '</span></p>' : '') +
     '<b>Đơn gần nhất: ' + esc(c.wo) + '</b> <span class="sub">' + esc(c.kh + ' · ' + c.rt + ' · ' + c.pt) + '</span><div class="dx-stp">' + [['Nhận hàng', c.arr], ['Xuất phát', c.dep], ['Cửa khẩu', c.ck], ['Điểm trả', c.dt], ['Trả hàng', c.un]].map(function (s) { return '<div class="' + (s[1] ? 'on' : '') + '"><b>' + s[0] + '</b>' + (dxD(s[1]) || 'chưa có') + '</div>'; }).join('') + '</div>' +
-    '<div class="dx-kv" style="margin-bottom:12px"><span>' + dxMon(B.cur) + ': Lào <b>' + t.m.L + '</b> · CPC <b>' + t.m.C + '</b></span><span>' + dxMon(B.prev) + ': Lào <b>' + t.m.pL + '</b> · CPC <b>' + t.m.pC + '</b></span></div><table class="tbl"><thead><tr><th>Đơn</th><th>Phân tuyến</th><th>Tuyến</th><th class="n">Xuất phát</th><th class="n">Trả hàng</th></tr></thead><tbody>' +
-    DXCalc.rowsOf(t.t, (S.dxPack.cs || {})[t.xe], (S.dxPack.ng || {})[t.xe], 12).map(function (r) { var o = r.o; if (!o) return '<tr class="dx-cs"><td colspan="3"><i style="background:' + (r.s[0] === 'NG' ? CI_COL.NS : CI_COL[r.s[0]] || CI_COL.khac) + '"></i><b>' + esc(dxCsNm(r.s[0])) + '</b> · ' + r.days + ' ngày' + (r.who ? ' · ' + esc(r.who) : '') + '</td><td class="n">' + dxD(r.s[1]) + '</td><td class="n">' + dxD(r.s[2]) + '</td></tr>'; return '<tr><td>' + esc(o.wo) + '</td><td>' + esc(o.pt) + '</td><td>' + esc(o.rt) + '</td><td class="n">' + dxD(o.dep.slice(0, 10)) + '</td><td class="n">' + dxD(o.un.slice(0, 10)) + '</td></tr>'; }).join('') + '</tbody></table><p class="sub" style="margin:8px 0 0">' + (t.ci ? 'Dòng có chấm màu: ngày xe dừng theo check-in hằng ngày, từ ngày đến ngày.' : 'Xe này không có check-in hằng ngày nên không có dòng nghỉ, sửa chữa.') + '</p></aside>';
+    '<div class="dx-kv" style="margin-bottom:12px"><span>' + dxMon(B.cur) + ': Lào <b>' + t.m.L + '</b> · CPC <b>' + t.m.C + '</b></span><span>' + dxMon(B.prev) + ': Lào <b>' + t.m.pL + '</b> · CPC <b>' + t.m.pC + '</b></span></div><table class="tbl dx-od"><thead><tr><th>Đơn</th>' + (hd ? '<th>Lái xe</th>' : '') + '<th>Phân tuyến</th><th>Tuyến</th><th class="n">Xuất phát</th><th class="n">Trả hàng</th></tr></thead><tbody>' +
+    DXCalc.rowsOf(t.t, (S.dxPack.cs || {})[t.xe], (S.dxPack.ng || {})[t.xe], 12).map(function (r) { var o = r.o; if (!o) return '<tr class="dx-cs"><td colspan="' + (hd ? 4 : 3) + '"><i style="background:' + (r.s[0] === 'NG' ? CI_COL.NS : CI_COL[r.s[0]] || CI_COL.khac) + '"></i><b>' + esc(dxCsNm(r.s[0])) + '</b> · ' + r.days + ' ngày' + (r.who ? ' · ' + esc(r.who) : '') + '</td><td class="n">' + dxD(r.s[1]) + '</td><td class="n">' + dxD(r.s[2]) + '</td></tr>'; return '<tr><td>' + esc(o.wo) + '</td>' + (hd ? '<td' + (o.drv && o.drv !== t.drv ? ' class="ot" title="Khác lái xe hiện tại của xe"' : '') + '>' + esc(o.drv) + '</td>' : '') + '<td>' + esc(o.pt) + '</td><td>' + esc(o.rt) + '</td><td class="n">' + dxD(o.dep.slice(0, 10)) + '</td><td class="n">' + dxD(o.un.slice(0, 10)) + '</td></tr>'; }).join('') + '</tbody></table><p class="sub" style="margin:8px 0 0">' + (hd && t.t.slice(-12).some(function (o) { return o.drv && o.drv !== t.drv; }) ? 'Tên lái xe tô vàng: khác lái xe hiện tại. ' : '') + (t.ci ? 'Dòng có chấm màu: ngày xe dừng theo check-in hằng ngày, từ ngày đến ngày.' : 'Xe này không có check-in hằng ngày nên không có dòng nghỉ, sửa chữa.') + '</p></aside>';
   var x = document.getElementById('dxX'); x.onclick = function () { dxDetail(''); }; x.focus();
 }
 </script>
