@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.ico?v=1" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
-<script src="sbweb.js?v=1798351487350"></script>
+<script src="sbweb.js?v=1798399968408"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3302,7 +3302,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"27/12/2026 13:04","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"28/12/2026 02:32","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -8468,6 +8468,8 @@ var GPUI = (function () {
   function openH(g, t, h) { var o = CKH[g], n = 0, d0 = Math.floor((t - h * H) / H / 24 + 7 / 24), d1 = Math.floor(t / H / 24 + 7 / 24); for (var d = d0; d <= d1; d++) { var z = (d * 24 - 7) * H; n += Math.max(0, Math.min(t, z + o[1] * H) - Math.max(t - h * H, z + o[0] * H)) / H; } return n; }
   function t2ms(s) { return s ? new Date(String(s).replace(' ', 'T').slice(0, 16) + ':00+07:00').getTime() : 0; }
   function hh(h) { return h >= 24 ? Math.floor(h / 24) + 'n ' + Math.round(h % 24) + 'g' : h >= 1 ? Math.floor(h) + 'g' + String(Math.round(h % 1 * 60)).padStart(2, '0') : Math.round(h * 60) + 'p'; }
+  /** Time in the present state: idling since the engine started, with the whole stop when it is longer. */
+  function csH(t) { return t.cs === 10 ? hh(t.idle) + (t.cur - t.idle > .1 ? ' (dừng ' + hh(t.cur) + ')' : '') : hh(t.cur); }
   function fdt(ms) { var d = new Date(ms + 7 * H); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ' ' + d.getUTCDate() + '/' + (d.getUTCMonth() + 1); }
   function trip(t) { return !!t.t0 && t.t0 <= PT0 && !t.un && (t.st === 'DI' || t.st === 'VE'); }
   /** 'MM-dd HH:mm' (stops) or 'HH:mm' (trail, last 24 h) → ms, the latest one not after the pack. */
@@ -8552,7 +8554,7 @@ var GPUI = (function () {
       var g = G[pl(b.xe)]; if (!g) return;
       var o = b.t.filter(function (x) { return x.wo === b.cur; })[0] || b.t[b.t.length - 1] || {};
       var t = { xe: b.xe, nx: b.nx, drv: b.drv || g.drv, st: b.st, ln: b.ln, wo: o.wo || '', rt: o.rt || '', kh: o.kh || '', it: o.it || '', g: o.g || '', dep: o.dep || '', d: o.d || '', arr0: o.arr || '', ck: o.ck || '', un: o.un || '',
-        lat: g.lat, lng: g.lng, cs: g.cs, spd: g.spd, addr: g.addr || '', gps: g.gps, cur: g.cur ? g.cur + lag : 0, km: g.km, tr: g.tr || [], stops: g.stops || [], tl: g.tl || '' };
+        lat: g.lat, lng: g.lng, cs: g.cs, spd: g.spd, addr: g.addr || '', gps: g.gps, cur: g.cur ? g.cur + lag : 0, idle: g.cs === 10 ? g.e0 ? Math.max(0, (PT0 - g.e0) / H) + lag : (g.cur || 0) + lag : 0, km: g.km, tr: g.tr || [], stops: g.stops || [], tl: g.tl || '' };
       out.push(t);
     });
     out.forEach(function (t) { start(t); calc(t); });
@@ -8576,10 +8578,11 @@ var GPUI = (function () {
       if (t.cs === 5 || t.age > 2) { t.kind = 'LOST'; t.lv = Math.min(t.age, run) >= 6 ? 2 : Math.min(t.age, run) >= 2 ? 1 : 0; t.why = 'Mất tín hiệu' + (t.age > .2 ? ' ' + hh(t.age) : ''); }
       else if (g) { var av = nrm('B|' + g); t.kind = 'CK'; t.lv = cur > 2 * av ? 2 : cur > av ? 1 : 0; t.why = 'Ở ' + t.z[0] + ' ' + hh(cur) + ' (giờ làm việc; định mức ' + hh(av) + ')'; }   // transit gate: followed, never a stop message
       else if (outb && (t.cs === 2 || t.cs === 10) && stop >= STOP_H) { t.kind = 'ROAD'; t.park = stop; t.lv = stop >= 6 ? 2 : 1; t.why = 'Dừng ' + hh(stop) + (t.cs === 10 ? ' (nổ máy)' : ''); }   // anywhere, the loading gate included
-      else if (t.cs === 10) { t.kind = 'IDLE'; t.lv = cur >= 2 ? 2 : cur >= .75 ? 1 : 0; t.why = 'Dừng nổ máy ' + hh(cur); }
-      else if (t.cs === 2 && t.z && t.z[3] === 'CK') { t.kind = 'CK'; t.lv = outb ? 0 : cur >= 24 ? 2 : cur >= 12 ? 1 : 0; t.why = (outb ? 'Tại ' : 'Chờ ') + t.z[0] + ' ' + hh(cur); }
-      else if (t.cs === 2 && t.z) { t.kind = 'KPT0N'; t.why = 'Tại ' + t.z[0]; }
-      else if (t.cs === 2) { t.kind = 'ROAD'; t.lv = stop >= 6 ? 2 : stop >= STOP_H ? 1 : 0; t.why = 'Dừng trên đường ' + hh(stop); }
+      else if ((t.cs === 2 || t.cs === 10) && t.z && t.z[3] === 'CK') { t.kind = 'CK'; t.lv = outb ? 0 : cur >= 24 ? 2 : cur >= 12 ? 1 : 0; t.why = (outb ? 'Tại ' : 'Chờ ') + t.z[0] + ' ' + hh(cur); }
+      else if ((t.cs === 2 || t.cs === 10) && t.z) { t.kind = 'KPT0N'; t.why = 'Tại ' + t.z[0]; }
+      else if (t.cs === 2 || t.cs === 10) { t.kind = 'ROAD'; t.lv = stop >= 6 ? 2 : stop >= STOP_H ? 1 : 0; t.why = 'Dừng trên đường ' + hh(stop); }
+      // idling counts from the moment the engine was started (t.idle), not from the stop; the length of the stop keeps its own level (user 28/12/2026)
+      if (t.cs === 10 && ['CK', 'KPT0N', 'ROAD'].indexOf(t.kind) >= 0 && !g && !t.park) { var idl = Math.min(t.idle, run), il = idl >= 2 ? 2 : idl >= .75 ? 1 : 0; if (il >= t.lv) { t.kind = 'IDLE'; t.lv = il; t.why = 'Dừng nổ máy ' + hh(idl); } }
     }
     t.slv = t.lv;
     var p = (t.rt || '').split('-').map(function (c) { return PT[c]; });
@@ -8670,7 +8673,7 @@ var GPUI = (function () {
       if (layer) layer.remove(); layer = L.layerGroup().addTo(map);
       R.forEach(function (t) { if (!t.lat) return; var c = color(t), s = t.lv ? 16 : 12;
         L.marker([t.lat, t.lng], { icon: L.divIcon({ className: '', html: '<div class="mk" style="width:' + s + 'px;height:' + s + 'px;background:' + c + '"></div>', iconSize: [s, s], iconAnchor: [s / 2, s / 2] }), zIndexOffset: t.lv * 1000 })
-          .bindTooltip('<b>' + e(t.xe) + '</b> · ' + e(t.nx) + ' · ' + e(t.drv) + '<br>' + ST[t.st][0] + ' · ' + e(t.rt) + '<br>' + CS[t.cs] + (t.cs ? ' ' + hh(t.cur) : ' ' + Math.round(t.spd) + ' km/h') + '<br><span style="color:#66737F">' + e(t.addr) + '</span>' + (t.why ? '<br><b style="color:' + c + '">' + e(t.why) + '</b>' : ''))
+          .bindTooltip('<b>' + e(t.xe) + '</b> · ' + e(t.nx) + ' · ' + e(t.drv) + '<br>' + ST[t.st][0] + ' · ' + e(t.rt) + '<br>' + CS[t.cs] + (t.cs ? ' ' + csH(t) : ' ' + Math.round(t.spd) + ' km/h') + '<br><span style="color:#66737F">' + e(t.addr) + '</span>' + (t.why ? '<br><b style="color:' + c + '">' + e(t.why) + '</b>' : ''))
           .on('click', function () { openCar(t.xe); }).addTo(layer); });
       setTimeout(function () { map.invalidateSize(); }, 30);
     });
@@ -8687,7 +8690,7 @@ var GPUI = (function () {
     var R = rows().filter(function (t) { return trip(t) && t.cs !== 0; }).sort(function (a, b) { return b.slv - a.slv || b.cur - a.cur; });
     box.innerHTML = '<div class="gp-card"><h3>Xe đang dừng – chỉ xe trên trình <span>hàng đi: dừng ≥ 3 giờ 30 vàng, ≥ 6 giờ đỏ, mọi giờ trong ngày · nổ máy ≥ 45 phút · cửa khẩu trung gian quá định mức thủ tục</span></h3>' + tbl('<tr><th>Mức</th><th>Xe</th><th>Lái xe</th><th>Chuyến</th><th>Đơn · tuyến · KH</th><th>Máy</th><th class="num">Dừng từ</th><th>Thời gian dừng</th><th>Loại điểm</th><th>Vị trí hiện tại</th></tr>', grpRows(R, 10, function (t) {
       var c = t.kind === 'LOST' ? '#A6AFB8' : t.slv === 2 ? '#C2453A' : t.slv ? '#D9952B' : '#2E6E8E', w = Math.min(100, t.cur / 8 * 100), zk = t.kind === 'LOST' ? '<span class="pill p-gry">Mất tín hiệu ' + hh(t.age) + '</span>' : t.z ? '<span class="pill ' + (t.z[3] === 'CK' ? 'p-pur' : 'p-grn') + '">' + e(t.z[0]) + '</span>' : '<span class="pill p-amb">Trên đường</span>';
-      return '<tr><td><span class="pill ' + (t.slv === 2 ? 'p-red' : t.slv ? 'p-amb' : 'p-grn') + '">' + (t.slv === 2 ? 'Đỏ' : t.slv ? 'Vàng' : 'Trong ngưỡng') + '</span></td><td>' + xeB(t) + ' <span class="sm">' + e(t.nx) + (t.grp === 'XN' ? ' (xe ngoài)' : '') + '</span></td><td>' + e(t.drv) + '</td><td><span class="pill ' + ST[t.st][1] + '">' + ST[t.st][0] + '</span></td><td>' + e(t.wo) + '<div class="sm">' + e(t.rt) + ' · ' + e(t.kh) + ' · ' + e(t.it) + '</div></td><td>' + (t.cs === 10 ? '<span class="pill p-red">Nổ máy</span>' : t.cs === 2 ? 'Tắt máy' : '–') + '</td><td class="num">' + (t.cur ? fdt(PT0 - t.cur * H) : '') + '</td><td><span class="dbar"><i style="width:' + w + '%;background:' + c + '"></i></span><b style="color:' + c + '">' + (t.cur ? hh(t.cur) : '') + '</b></td><td>' + zk + '</td><td class="sm">' + e(t.addr) + '</td></tr>'; })) + '</div>';
+      return '<tr><td><span class="pill ' + (t.slv === 2 ? 'p-red' : t.slv ? 'p-amb' : 'p-grn') + '">' + (t.slv === 2 ? 'Đỏ' : t.slv ? 'Vàng' : 'Trong ngưỡng') + '</span></td><td>' + xeB(t) + ' <span class="sm">' + e(t.nx) + (t.grp === 'XN' ? ' (xe ngoài)' : '') + '</span></td><td>' + e(t.drv) + '</td><td><span class="pill ' + ST[t.st][1] + '">' + ST[t.st][0] + '</span></td><td>' + e(t.wo) + '<div class="sm">' + e(t.rt) + ' · ' + e(t.kh) + ' · ' + e(t.it) + '</div></td><td>' + (t.cs === 10 ? '<span class="pill p-red">Nổ máy</span><div class="sm" style="white-space:nowrap">từ ' + fdt(NOW - t.idle * H) + ' · ' + hh(t.idle) + '</div>' : t.cs === 2 ? 'Tắt máy' : '–') + '</td><td class="num">' + (t.cur ? fdt(PT0 - t.cur * H) : '') + '</td><td><span class="dbar"><i style="width:' + w + '%;background:' + c + '"></i></span><b style="color:' + c + '">' + (t.cur ? hh(t.cur) : '') + '</b></td><td>' + zk + '</td><td class="sm">' + e(t.addr) + '</td></tr>'; })) + '</div>';
   }
   function routeBar(t) {
     var p = t.rt.split('-'), q = t.eta, n = p.length, x = function (i) { return 8 + i / (n - 1) * 284; };
@@ -8699,7 +8702,7 @@ var GPUI = (function () {
       var q = t.eta, l = q.late, cl = !q.lim ? '' : l > 6 ? 'p-red' : l > 2 ? 'p-amb' : 'p-grn';
       return '<tr><td>' + xeB(t) + '<div class="sm">' + [t.nx, t.drv].filter(Boolean).map(e).join(' · ') + '</div></td><td><span class="pill ' + ST[t.st][1] + '">' + ST[t.st][0] + '</span></td><td>' + e(t.wo) + '<div class="sm">' + e(t.kh) + ' · ' + e(t.it) + '</div></td><td>' + routeBar(t) + '</td><td class="num">' + fdt(t.t0) + (t.t0g ? '<div class="sm">GPS · ELSA chưa ghi</div>' : t.gout && Math.abs(t.gout - t.t0) > H ? '<div class="sm">GPS rời điểm bốc ' + fdt(t.gout) + '</div>' : '') + '</td><td class="num">' + Math.round(q.rem) + '</td><td class="num">' + (q.here ? '<b>Đã tới</b>' : '<b>' + fdt(q.at) + '</b><div class="sm">còn ' + hh((q.at - PT0) / H) + '</div>') + '</td><td class="num">' + (q.lim ? fdt(q.lim) + '<div class="sm">' + (q.nrm ? 'định mức tuyến' : 'mặc định ' + (t.ln === 'C' ? 4 : 3) + ' ngày') + '</div>' : '–') + '</td><td>'
         + (q.here ? (q.passed ? '<span class="pill p-amb">GPS: đã tới điểm trả (' + e(q.passed) + ')</span><div class="sm">ELSA chưa ghi ngày trả</div>' : '<span class="pill p-grn">Đã tới điểm trả (GPS)</span><div class="sm">chờ ELSA ghi ngày trả</div>') : q.lim ? '<span class="pill ' + cl + '">' + (l > 0 ? 'Trễ ' + hh(l) : 'Sớm ' + hh(-l)) + '</span>' + (q.miss ? '<div class="sm">dễ lỡ giờ mở cửa khẩu</div>' : '') : '<span class="sm">chưa có hạn</span>')
-        + '</td><td class="sm">' + (t.cs === 0 ? '🟢 ' + Math.round(t.spd) + ' km/h' : CS[t.cs] + (t.cs === 5 ? (t.age > .2 ? ' ' + hh(t.age) : '') : ' ' + hh(t.cur))) + '<div>' + e(t.addr.slice(0, 40)) + '</div></td></tr>'; })) + '</div>';
+        + '</td><td class="sm">' + (t.cs === 0 ? '🟢 ' + Math.round(t.spd) + ' km/h' : CS[t.cs] + (t.cs === 5 ? (t.age > .2 ? ' ' + hh(t.age) : '') : ' ' + csH(t))) + '<div>' + e(t.addr.slice(0, 40)) + '</div></td></tr>'; })) + '</div>';
   }
   function openCar(x) { CUR = x; F.gpV = 'car'; store('dv_F', F); draw(); }
   function vCar(box) {
@@ -8797,7 +8800,7 @@ var GPUI = (function () {
     ['Cửa khẩu trung gian CLO, LBA, CTR', 'Trong bán kính 6 km; CLO gồm cả đường sang và bãi Langkhang bên Lào; chỉ đếm giờ làm việc 07:00–21:00, ngoài giờ không cảnh báo', 'Không tính là dừng lâu · Vàng khi quá định mức thủ tục của cửa khẩu · Đỏ khi quá 2 lần định mức'],
     ['Đã đến điểm trả', 'GPS trong bán kính 10 km quanh MDH (= SVA), TKH (= NKH), VTI (= VTE); 5 km quanh điểm trả khác, gồm cửa khẩu BHI, MBA của hàng CPC', 'Không cảnh báo, chỉ ghi nhận'],
     ['Dự kiến trễ', 'Hàng đi: ETA cộng theo định mức từng đoạn còn lại (đến cửa khẩu, thủ tục trong giờ mở cửa, đến điểm trả). Hạn = giờ XP + định mức cả 3 đoạn, cũng cộng giờ chờ cửa khẩu mở. Hàng về: theo trung vị tuyến', 'Vàng trễ > 2g · Đỏ > 6g'],
-    ['Dừng nổ máy', 'Đứng yên, máy nổ', 'Vàng ≥ 45 phút · Đỏ ≥ 2g'], ['Mất tín hiệu GPS', 'Xe trên trình, không có điểm GPS mới', 'Vàng ≥ 2g · Đỏ ≥ 6g'],
+    ['Dừng nổ máy', 'Đứng yên, máy nổ. Đếm từ lúc máy bắt đầu nổ, không gồm lúc tắt máy trước đó', 'Vàng ≥ 45 phút · Đỏ ≥ 2g'], ['Mất tín hiệu GPS', 'Xe trên trình, không có điểm GPS mới', 'Vàng ≥ 2g · Đỏ ≥ 6g'],
     ['Giờ xuất phát', 'Ưu tiên giờ XP trong ELSA, kể cả khi nhập chậm; chưa ghi thì lấy lúc GPS rời điểm bốc (TLU, TLI, HNG, DOD, MCA, DXI) quá 5 km', 'Mốc để tính tổng trình, giờ dừng và hạn đến'],
     ['Ngoài trình', 'Chờ nhận hàng, đã trả hàng, chờ hàng về, ở bãi', 'Chỉ hiện vị trí, không cảnh báo']];
   function vRule(box) {
