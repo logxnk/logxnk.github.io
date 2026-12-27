@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.ico?v=1" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
-<script src="sbweb.js?v=1798345774708"></script>
+<script src="sbweb.js?v=1795492800000"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3228,7 +3228,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"27/12/2026 11:29","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"24/11/2026 11:00","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -7979,7 +7979,7 @@ var DXCalc = {
    *  → { X: [truck], pend: [outbound orders without truck], none: [LOG plates without an outbound trip], prev, cur: months 'yyyy-mm' }
    *  truck: xe nx ext drv ln (L|C: lane of the last outbound trip, or of the next one when loading; a ready LOG truck: its fixed lane) fix (fixed lane) home (lane it is expected to serve next)
    *         st col lv o (departure) age tha (released) days (shown on the card: on the order / since departure / unloading / loading of the return cargo / back) nm late eta idle inact cur nxt back m (trips {L, C, pL, pC}) ci t (orders) */
-  build: function (P, today) {
+  build: function (P, today, G) {   // G = {car: {plate: car of pack 'gps'}, zones}, optional
     var D = DXCalc.DAY, now = DXCalc.ms(today), by = {}, pend = [], X = [], H = [], co = P.co || {}, hasCo = Object.keys(co).length > 0, ms = DXCalc.ms;
     var cur = today.slice(0, 7), prev = DXCalc.ymd(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 2, 1)).slice(0, 7);
     function out(o) { return o.g === 'L' || o.g === 'C'; }
@@ -8005,6 +8005,7 @@ var DXCalc = {
         var rb = next.filter(function (o) { return o.g === 'V' + O.g && o.arr && ms(o.arr) <= now; })[0];
         if (rb) { t.st = 'VE'; t.boc = 1; t.cur = rb.wo; last = rb; }   // already at the pick-up of the return cargo
         else if (O.vk && !nBack && now >= ms(O.un) + D) { t.st = 'SAN'; t.emp = 1; }   // ticked "về không": back one day after unloading
+        else if (G && !t.ext && DXCalc.vnOf(t, G.car[xe], G.zones)) { t.st = 'SAN'; t.vn = 1; }   // back for the trucker's own reasons (user 27/12/2026): no alarm, not ready until it gets an order
       }
       t.gh = t.st === 'NHAN' ? Math.max(0, Math.round((now - ms((P.gh || {})[nOut.wo] || nOut.d)) / D)) : 0;   // days on the order without leaving
       t.o = O ? O.dep.slice(0, 10) : ''; t.age = O ? Math.max(0, Math.round((now - ms(O.dep)) / D)) : 0;
@@ -8015,7 +8016,7 @@ var DXCalc = {
       t.wn = t.st !== 'NHAN' ? DXCalc.WARN[O.g][t.st] : undefined;   // undefined = NHAN, SAN
       if (t.wn !== undefined) t.days = Math.max(0, Math.round((now - ms(t.st === 'DI' ? O.dep : t.st === 'TRA' ? O.un : last.arr || last.dep)) / D));
       t.home = t.fix || t.ln; if (t.st === 'SAN') t.ln = t.home;   // off its fixed lane, a LOG truck goes back to it for the next trip in 39 of 54 cases (T10-T12/2026)
-      t.idle = t.st === 'SAN' ? Math.max(0, Math.round((now - (t.emp ? ms(O.un) + D : ms(last.rel || last.un))) / D)) : 0;
+      t.idle = t.st === 'SAN' ? Math.max(0, Math.round((now - (t.emp || t.vn ? ms(O.un) + D : ms(last.rel || last.un))) / D)) : 0;
       if (t.st === 'SAN') t.days = t.idle; else if (t.st === 'NHAN') t.days = t.gh;
       t.inact = Math.max(0, Math.round((now - Math.max.apply(0, L.map(function (o) { return ms(o.rel || o.un || o.dep || o.d); }))) / D));
       t.col = t.st === 'SAN' && t.inact > DXCalc.OLD || t.st === 'TRA' && t.days > DXCalc.OLD ? 'OLD' : t.st;
@@ -8024,13 +8025,13 @@ var DXCalc = {
       // driver leave shown on the card: NHAN = clashes with the trip, VE and SAN = not ready after the return (user 17/12/2026)
       var till = t.st === 'NHAN' ? now - t.gh * D + DXCalc.OFFN * D : t.st === 'VE' || t.st === 'SAN' ? now + DXCalc.OFF * D : 0;
       t.ng = t.col === 'OLD' ? [] : ((P.ng || {})[xe] || []).filter(function (g) { return ms(g[3]) >= now && ms(g[2]) <= till; });
-      t.lv = t.col === 'OLD' ? 'o' : t.bad || t.st === 'NHAN' && t.ng.length ? 'b' : t.ng.length ? 'w' : t.st === 'SAN' ? 'g' : '';
+      t.lv = t.col === 'OLD' ? 'o' : t.bad || t.st === 'NHAN' && t.ng.length ? 'b' : t.ng.length ? 'w' : t.vn ? 'o' : t.st === 'SAN' ? 'g' : '';
       t.att = t.lv === 'b';   // needs attention
       var e = t.st === 'SAN' ? now : t.st === 'VE' ? ms(last.dep || last.arr || last.d) + DXCalc.BACK[t.ln] * D : t.st === 'NHAN' ? now + (t.ln === 'C' ? DXCalc.NM.C : DXCalc.NM.L) * D : ms(t.tha ? O.un : t.o) + t.nm * D;
       t.eta = Math.max(e, now);
       t.off = t.st === 'NHAN' ? '' : t.ng.reduce(function (m, g) { return g[3] > m ? g[3] : m; }, '');   // last day of that leave
       if (t.st === 'SAN') {   // ready since t.rd; driver leave running or starting within OFF days = not ready until the day after it (user 17/12/2026)
-        t.rd = t.emp ? DXCalc.ymd(ms(O.un) + D) + O.un.slice(10) : last.rel || last.un;
+        t.rd = t.emp || t.vn ? DXCalc.ymd(ms(O.un) + D) + O.un.slice(10) : last.rel || last.un;
         if (t.off) t.eta = ms(t.off) + D;
       }
       t.av = t.off ? Math.max(t.eta, ms(t.off) + D) : t.eta;   // day it can take an order
@@ -8060,20 +8061,20 @@ var DXCalc = {
   },
   /** A Lào truck unloaded without a return order that GPS already sees back in Vietnam, away from the border gates (user 27/12/2026, 29E74001): it came back empty for the
    *  trucker's own reasons (rescue, inspection, repair), or its return order is not in ELSA yet. The "về không" tick is only for empty returns that dispatch orders, with
-   *  a freight allowance (user 27/12/2026), so a missing tick is no mistake. g = car of pack 'gps', zones = its zones, today 'yyyy-mm-dd'. Not for CPC: those
+   *  a freight allowance (user 27/12/2026), so a missing tick is no mistake. g = car of pack 'gps', zones = its zones. Not for CPC: those
    *  trucks wait for the return cargo in the south of Vietnam. */
-  vnOf: function (t, g, zones, today) {
+  vnOf: function (t, g, zones) {
     var un = (t.t.filter(function (o) { return o.wo === t.cur; })[0] || {}).un || '';
     if (t.st !== 'TRA' || t.ln !== 'L' || t.back || !g || !g.lat || !/Việt Nam\s*$/.test(g.addr || '')) return false;
-    if (g.gps.replace('T', ' ') <= un || DXCalc.ms(today) - DXCalc.ms(g.gps) > DXCalc.DAY) return false;   // position older than the unloading, or not recent
+    if (g.gps.replace('T', ' ') <= un) return false;   // position older than the unloading
     return !(zones || []).some(function (z) { var x = (g.lng - z[3]) * Math.cos(g.lat * Math.PI / 180), y = g.lat - z[2]; return z[4] === 'CK' && Math.sqrt(x * x + y * y) * 111.2 < z[5]; });
   },
   /** Code of the check-in when it says the truck is standing (not TR) today or yesterday, else ''. */
   ciNow: function (ci, today) { return ci && ci[0] !== 'TR' && DXCalc.ms(today) - DXCalc.ms(ci[1]) <= DXCalc.DAY ? ci[0] : ''; },
-  /** Order of the ready trucks: ready first, longest waiting on top; then those with driver leave, by the end of the leave. */
-  bySan: function (a, b) { var p = (a.off ? '1' + a.off : '0') + '|' + a.rd, q = (b.off ? '1' + b.off : '0') + '|' + b.rd; return p < q ? -1 : p > q ? 1 : a.xe < b.xe ? -1 : 1; },
-  /** May the truck take a new outbound order on its eta? Not when one is assigned, when it is gone for long, or an outside truck past its norm. */
-  free: function (t) { return t.col !== 'OLD' && t.st !== 'NHAN' && !t.nxt && !(t.ext && t.late); },
+  /** Order of the ready trucks: ready first, longest waiting on top; then those with driver leave, by the end of the leave; then those back for the trucker's own reasons. */
+  bySan: function (a, b) { var p = (a.vn ? '2' : a.off ? '1' + a.off : '0') + '|' + a.rd, q = (b.vn ? '2' : b.off ? '1' + b.off : '0') + '|' + b.rd; return p < q ? -1 : p > q ? 1 : a.xe < b.xe ? -1 : 1; },
+  /** May the truck take a new outbound order on its eta? Not when one is assigned, when it is gone for long, back for the trucker's own reasons (vn), or an outside truck past its norm. */
+  free: function (t) { return t.col !== 'OLD' && !t.vn && t.st !== 'NHAN' && !t.nxt && !(t.ext && t.late); },
   /** Lane totals over trucks L (already filtered): n, own (LOG + NF) = running the lane now, all but "lâu chưa quay lại"; ready / soon = trucks expected to serve it next: soon = free within 2 days, not ready yet; gap = ready + soon − orders without truck. */
   lane: function (L, pend, ln, now) {
     var A = L.filter(function (t) { return t.ln === ln && t.col !== 'OLD'; }), F = L.filter(function (t) { return t.home === ln && DXCalc.free(t); }), r = { n: A.length, log: 0, nf: 0, st: {}, pend: 0 };
@@ -8096,9 +8097,9 @@ function dxRules(lns) {
     DI: function (l) { return 'Quá ' + W[l].DI + ' ngày'; }, TRA: function (l) { return 'Quá ' + W[l].TRA + ' ngày'; }, VE: function (l) { return 'Quá ' + W[l].VE + ' ngày'; }, SAN: function () { return 'Không báo'; }, OLD: function () { return 'Không báo'; } };
   var T = { NHAN: ['Đã ghép đơn hàng đi, chưa xuất phát.', 'Số ngày đã ghép. Ghép trong ngày thì không ghi.'],
     DI: ['Đã xuất phát, chưa trả hàng đi.', 'Số ngày từ lúc xuất phát.'],
-    TRA: ['Đã trả hàng đi, chưa bốc hàng về. Đã gán đơn về nhưng chưa bốc thì ghi "đã gán đơn về". Hàng Lào: ghi "đã ở VN" khi GPS thấy xe đã về Việt Nam mà không có đơn về, điều vận cũng không điều về không (thường là việc của nhà xe: cứu hộ, đăng kiểm, sửa chữa). Ghi "đang nghỉ", "đang sửa" theo check-in. Xe ngoài: chỉ hiện xe cố định, xe huy động chỉ hiện khi đã gán đơn về.', 'Số ngày từ lúc trả hàng đi.'],
+    TRA: ['Đã trả hàng đi, chưa bốc hàng về. Đã gán đơn về nhưng chưa bốc thì ghi "đã gán đơn về". Ghi "đang nghỉ", "đang sửa" theo check-in. Xe ngoài: chỉ hiện xe cố định, xe huy động chỉ hiện khi đã gán đơn về.', 'Số ngày từ lúc trả hàng đi.'],
     VE: ['Đã đến bốc hàng về hoặc đang chở hàng về. Thẻ vàng: lái xe có lịch nghỉ trong ' + DXCalc.OFF + ' ngày tới.', 'Số ngày từ lúc bốc hàng về.'],
-    SAN: ['Đã trả hàng về, hoặc được tích "về không" trên ELSA, tức điều vận điều xe về không để bốc hàng đi, có hỗ trợ cước (coi như về sau ngày trả hàng đi 1 ngày). Xe ngoài: chỉ hiện xe cố định. Xe về trước xếp trên; xe có lịch nghỉ trong ' + DXCalc.OFF + ' ngày tới (thẻ vàng) xếp dưới, không tính là sẵn sàng.', 'Số ngày đã về.'],
+    SAN: ['Đã trả hàng về, hoặc được tích "về không" trên ELSA, tức điều vận điều xe về không để bốc hàng đi, có hỗ trợ cước (coi như về sau ngày trả hàng đi 1 ngày). Hàng Lào, xe nhà: GPS thấy xe đã về Việt Nam mà không có đơn về, điều vận cũng không điều về không thì ghi "về việc nhà xe" (cứu hộ, đăng kiểm, sửa chữa), xếp cuối, không tính là sẵn sàng. Xe ngoài: chỉ hiện xe cố định. Xe về trước xếp trên; xe có lịch nghỉ trong ' + DXCalc.OFF + ' ngày tới (thẻ vàng) xếp dưới, không tính là sẵn sàng.', 'Số ngày đã về.'],
     OLD: ['Quá ' + DXCalc.OLD + ' ngày từ lúc trả hàng mà chưa có chuyến mới. Xe ngoài: chỉ hiện xe cố định.', 'Số ngày chưa có chuyến.'] };
   return '<section class="dx-card dx-ru"><h3>Nguyên tắc từng cột</h3><div class="tbox"><table><thead><tr><th>Cột</th><th>Xe nằm ở cột này khi</th><th>Số trên thẻ</th>' + lns.map(function (l) { return '<th class="' + l + '">Hàng ' + DX_LN[l] + ': báo đỏ khi</th>'; }).join('') + '</tr></thead><tbody>' +
     DXCalc.ST.map(function (k) { return '<tr><th><span>' + dxIc(k) + DX_ST[k][0] + '</span></th><td>' + T[k][0] + '</td><td>' + T[k][1] + '</td>' + lns.map(function (l) { return '<td>' + red[k](l) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div></section>';
@@ -8142,7 +8143,7 @@ function renderDx(el, tabs, F) {
     if (!S.dxErr) dxLoad();
     return;
   }
-  var B = S.dxB = DXCalc.build(S.dxPack, dxToday()), nc = {};
+  var B = S.dxB = DXCalc.build(S.dxPack, dxToday(), S.dxGps), nc = {};
   B.X.forEach(function (t) { nc[t.nx] = (nc[t.nx] || 0) + 1; });
   F.dxV = kdPick(F.dxV, DX_VIEWS, 'bang'); F.dxLn = kdPick(F.dxLn, ['', 'L', 'C'], ''); F.dxNx = nc[F.dxNx] || F.dxNx === '*' || F.dxNx === '+' ? F.dxNx : '';
   var nx = dxNx(nc), nOut = dxN(B.X, function (t) { return t.ext; });
@@ -8151,7 +8152,7 @@ function renderDx(el, tabs, F) {
   var top = '<div class="f"><label>Cách xem</label><div class="dxseg">' + DX_VIEWS.map(function (v) { return '<button data-dxv="' + v[0] + '"' + (v[0] === F.dxV ? ' class="on" aria-pressed="true"' : '') + '>' + v[1] + '</button>'; }).join('') + '</div></div>';
   var find = '<div class="f"><label for="dxQ">Tìm xe</label><input id="dxQ" type="search" style="box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:5px 10px;font:inherit" placeholder="Biển số, tài xế" value="' + esc(S.dxQ || '') + '"></div>';
   el.innerHTML = '<div class="kdpin dx">' + kdTabsHTML(tabs, F.tab) + filterBar(spec, F).replace('<div class="filters">', '<div class="filters">' + top).replace(/<\/div>$/, find + '</div>') +
-    '<div id="dxBody"></div><div class="kd-bar"><span class="kd-note">Dữ liệu ELSA nạp lúc <b id="dxAt"></b>, tự cập nhật khoảng 15 phút một lần. Vị trí xe suy từ giờ điều vận nhập trên ELSA, không phải GPS; riêng chữ "đã ở VN" và dòng Vị trí GPS lấy từ EUP. ' + dxSrc() + '</span><span class="sp"></span><button class="btn sm" id="dxRe">Làm mới dữ liệu</button></div><div id="dxDr"></div></div>';
+    '<div id="dxBody"></div><div class="kd-bar"><span class="kd-note">Dữ liệu ELSA nạp lúc <b id="dxAt"></b>, tự cập nhật khoảng 15 phút một lần. Vị trí xe suy từ giờ điều vận nhập trên ELSA, không phải GPS; riêng nhãn "về việc nhà xe" và dòng Vị trí GPS lấy từ EUP. ' + dxSrc() + '</span><span class="sp"></span><button class="btn sm" id="dxRe">Làm mới dữ liệu</button></div><div id="dxDr"></div></div>';
   kdBind(el, F, 'dv_F', 'dvPack');
   el.querySelector('#dxQ').oninput = function () { S.dxQ = this.value; dxBody(F); };
   el.querySelector('#dxRe').onclick = function () { S.dxPack = null; render(); };
@@ -8179,7 +8180,7 @@ function dxLoad() {
     var had = !!S.dxPack;
     if (!p || !p.o || !p.cols) { if (!had) S.dxErr = 'Gói dữ liệu trống hoặc sai định dạng.'; } else { S.dxPack = p; S.dxErr = ''; }
     if (!dxOn()) return;
-    if (had && document.getElementById('dxBody')) { S.dxB = DXCalc.build(S.dxPack, dxToday()); dxBody(S.dvF); } else render();
+    if (had && document.getElementById('dxBody')) { S.dxB = DXCalc.build(S.dxPack, dxToday(), S.dxGps); dxBody(S.dvF); } else render();
     dxGpsLoad();
   }, function (e) { S.dxBusy = false; if (!S.dxPack) { S.dxErr = (e && e.message) || String(e); if (dxOn()) render(); } });
 }
@@ -8188,16 +8189,15 @@ function dxGpsLoad() {
   gs('webGps').then(function (r) {
     var m = {}; ((r && r.gps && r.gps.cars) || []).forEach(function (c) { m[c.xe] = c; });
     S.dxGps = { car: m, zones: (r.gps && r.gps.zones) || [] };
-    if (dxOn() && S.dxB && document.getElementById('dxBody')) dxBody(S.dvF);
+    if (dxOn() && S.dxPack && document.getElementById('dxBody')) { S.dxB = DXCalc.build(S.dxPack, dxToday(), S.dxGps); dxBody(S.dvF); }
   }, function () { /* no GPS line */ });
 }
-function dxVn(t) { var G = S.dxGps; return !!G && DXCalc.vnOf(t, G.car[t.xe], G.zones, dxToday()); }
 /** 'Vị trí GPS' line of the truck panel. */
 function dxPos(t) {
   var g = S.dxGps && S.dxGps.car[t.xe]; if (!g || !g.lat || !g.gps) return '';
   var s0 = /^(\d\d)-(\d\d) (\d\d:\d\d)$/.exec(g.s0 || '');
   return '<p style="margin:0 0 10px"><b>Vị trí GPS</b> lúc ' + dxD(g.gps.replace('T', ' ')) + ': <b>' + esc(String(g.addr || g.lat + ', ' + g.lng).trim()) + '</b>' + (s0 ? ', đỗ từ ' + s0[2] + '/' + s0[1] + ' ' + s0[3] : g.spd > 0 ? ', đang chạy' : '') +
-    (dxVn(t) ? '<br>Xe đã về Việt Nam, không có đơn về và điều vận không điều về không. Thường là về do việc của nhà xe (cứu hộ, đăng kiểm, sửa chữa).' : '') + '</p>';
+    (t.vn ? '<br>Xe đã về Việt Nam, không có đơn về và điều vận không điều về không. Thường là về do việc của nhà xe (cứu hộ, đăng kiểm, sửa chữa).' : '') + '</p>';
 }
 function dxBody(F) {
   var B = S.dxB, q = String(S.dxQ || '').trim().toLowerCase(), box = document.getElementById('dxBody'); if (!box) return;
@@ -8211,7 +8211,7 @@ function dxChip(t) {
   var ng = dxNghiT(t.ng), nv = t.st === 'NHAN', ck = DXCalc.ciNow(t.ci, dxToday());
   var s = t.col === 'OLD' ? t.inact + ' ngày' : t.st === 'NHAN' ? (t.gh ? 'ghép ' + t.gh + ' ngày' : '') : String(t.days);
   return '<button class="dx-c ' + t.lv + '" data-dxx="' + esc(t.xe) + '"><b>' + esc(t.xe) + '</b>' + (s ? '<em' + (!t.bad && t.st !== 'SAN' && t.col !== 'OLD' ? ' class="k"' : '') + '>' + s + '</em>' : '') +
-    (t.st !== 'NHAN' && t.nxt ? '<i>có đơn đi</i>' : t.boc ? '<i>đang bốc hàng</i>' : t.st === 'TRA' && t.back ? '<i>đã gán đơn về</i>' : dxVn(t) ? '<i title="GPS thấy xe đã về Việt Nam, không có đơn về và điều vận không điều về không. Thường là về do việc của nhà xe">đã ở VN</i>' : t.emp ? '<i>về không</i>' : '') + (t.st === 'TRA' && t.col !== 'OLD' && ck ? '<i title="Theo check-in hằng ngày">' + esc(DX_CN[ck] || dxCsNm(ck).toLowerCase()) + '</i>' : '') + (ng.length ? '<u' + (nv ? ' class="b"' : '') + '>' + (nv ? 'vướng ' : '') + esc(ng.join(', ')) + '</u>' : '') + (t.home !== t.ln ? '<i title="Xe được phân tuyến ' + DX_LN[t.home] + ', đang chạy ' + DX_LN[t.ln] + '">' + DX_LN[t.home] + '</i>' : '') + '</button>';
+    (t.st !== 'NHAN' && t.nxt ? '<i>có đơn đi</i>' : t.boc ? '<i>đang bốc hàng</i>' : t.st === 'TRA' && t.back ? '<i>đã gán đơn về</i>' : t.vn ? '<i title="GPS thấy xe đã về Việt Nam, không có đơn về và điều vận không điều về không. Thường là về do việc của nhà xe">về việc nhà xe</i>' : t.emp ? '<i>về không</i>' : '') + ((t.st === 'TRA' || t.vn) && t.col !== 'OLD' && ck ? '<i title="Theo check-in hằng ngày">' + esc(DX_CN[ck] || dxCsNm(ck).toLowerCase()) + '</i>' : '') + (ng.length ? '<u' + (nv ? ' class="b"' : '') + '>' + (nv ? 'vướng ' : '') + esc(ng.join(', ')) + '</u>' : '') + (t.home !== t.ln ? '<i title="Xe được phân tuyến ' + DX_LN[t.home] + ', đang chạy ' + DX_LN[t.ln] + '">' + DX_LN[t.home] + '</i>' : '') + '</button>';
 }
 function dxBoard(A, lns, B, N) {
   var op = { NHAN: .35, DI: 1, TRA: .5, VE: .75 }, h = '<div class="dx-heads">';
@@ -8287,7 +8287,7 @@ function dxList(A, lns, B) {
   var L = A.slice().sort(function (a, b) { var p = val(a), q = val(b); return (p < q ? -1 : p > q ? 1 : 0) * s.d || (a.xe < b.xe ? -1 : 1); });
   return dxTable(C.map(function (c, i) { return '<th class="' + (i ? c[2] ? 'n' : '' : 'st') + '"><button data-dxs="' + c[0] + '">' + c[1] + (s.k === c[0] ? (s.d < 0 ? ' ▼' : ' ▲') : '') + '</button></th>'; }).join(''), L.map(function (t) {
     return '<tr class="k" data-dxx="' + esc(t.xe) + '"><td class="st"><b>' + esc(t.xe) + '</b></td><td>' + esc(t.nx) + '</td><td>' + dxTag(t.ln) + '</td><td>' + (t.fix ? DX_LN[t.fix] : '') + '</td><td>' + (t.tha && t.col !== 'OLD' ? 'Thả xe, đếm từ ngày trả hàng' : DX_ST[t.col][0]) + (dxNghi(t.xe, 7).length ? ' · tài ' + esc(dxNghi(t.xe, 7).join(', ').replace(/^tài /, '')) : '') + '</td><td class="n">' + dxD(t.o) + '</td><td class="n"><span class="dx-p ' + (t.bad ? 'b' : '') + '">' + t.days + '</span></td><td class="n">' + (t.wn !== undefined ? t.wn : t.st === 'SAN' ? '' : DXCalc.GHEP) + '</td><td class="n">' +
-      (t.col === 'OLD' ? '' : t.st === 'SAN' ? (t.off ? '<span class="dx-p w">nghỉ, từ ' + dxDm(t.eta) + '</span>' : '<span class="dx-p g">đã về</span>') : t.late ? 'quá hạn' : dxDm(t.eta)) + '</td>' + ['L', 'C', 'pL', 'pC'].map(function (k) { return '<td class="n">' + (t.m[k] || '') + '</td>'; }).join('') + '<td>' + (t.ci ? esc(t.ci[0]) + ' ' + dxD(t.ci[1]) : '') + '</td><td>' + esc(t.drv) + '</td></tr>';
+      (t.col === 'OLD' ? '' : t.st === 'SAN' ? (t.vn ? 'về việc nhà xe' : t.off ? '<span class="dx-p w">nghỉ, từ ' + dxDm(t.eta) + '</span>' : '<span class="dx-p g">đã về</span>') : t.late ? 'quá hạn' : dxDm(t.eta)) + '</td>' + ['L', 'C', 'pL', 'pC'].map(function (k) { return '<td class="n">' + (t.m[k] || '') + '</td>'; }).join('') + '<td>' + (t.ci ? esc(t.ci[0]) + ' ' + dxD(t.ci[1]) : '') + '</td><td>' + esc(t.drv) + '</td></tr>';
   }).join('') || '<tr><td colspan="15" class="c" style="width:auto">Không có xe trong bộ lọc này</td></tr>');
 }
 function dxFc(A, lns, B, N) {
@@ -8313,7 +8313,7 @@ function dxDetail(xe) {
   var t = B.X.filter(function (x) { return x.xe === xe; })[0]; if (!t) { box.innerHTML = ''; return; }
   var c = t.t.filter(function (o) { return o.wo === t.cur; })[0], hd = t.t.slice(-12).some(function (o) { return o.drv; });   // hd: driver column
   box.innerHTML = '<aside class="dx-dr ' + t.ln + '" role="dialog" aria-label="Chi tiết xe"><div class="dx-drh"><button class="btn sm x" id="dxX">Đóng</button><h2>' + esc(t.xe) + '</h2><div class="sub">' + esc(t.nx) + (t.drv ? ' · ' + esc(t.drv) : '') + (t.ci ? ' · check-in ' + dxD(t.ci[1]) + ': ' + esc(t.ci[0]) : '') + (t.fix ? '<br>Được phân tuyến ' + DX_LN[t.fix] + (t.ss ? ' · web Xe sẵn sàng: ' + esc(t.ss) : '') : '') + '</div></div><p>' + dxTag(t.ln) + ' ' + DX_ST[t.col][0] +
-    (t.wn !== undefined ? ', ' + { DI: 'xuất phát ' + dxD(t.o), TRA: 'trả hàng ' + dxD((t.t.filter(function (o) { return o.wo === t.cur; })[0].un || '').slice(0, 10)), VE: 'bốc hàng về ' + dxD((c.arr || c.dep).slice(0, 10)) }[t.st] + ', đã <span class="dx-p ' + (t.bad ? 'b' : '') + '">' + t.days + ' ngày</span>' + (t.st === 'TRA' ? dxWaitT(t, t.days) : '') + (t.boc ? ', chưa xuất phát về' : '') + (t.st === 'TRA' && t.back ? '. Đã gán đơn về ' + esc(t.back) + ', chưa bốc hàng' : '') + '. Tổng ' + t.age + ' ngày từ lúc xuất phát đi' + (t.late || dxVn(t) ? '' : ', dự kiến về ' + dxDm(t.eta)) : t.st === 'SAN' ? ', đã chờ ' + t.idle + ' ngày' + (t.emp ? ' (về không, tính từ 1 ngày sau ngày trả hàng)' : '') + dxWaitT(t, t.idle) : t.st === 'NHAN' ? (t.gh ? ', đã ghép <span class="dx-p ' + (t.bad ? 'b' : '') + '">' + t.gh + ' ngày</span> chưa xuất phát' : ', ghép hôm nay') + (t.ng.length ? '. <span class="dx-p b">Vướng lịch nghỉ của lái xe, cần đổi tài hoặc đổi xe</span>' : '') : '') + (t.st !== 'NHAN' && t.nxt ? '. Đã gán đơn đi ' + esc(t.nxt) : '') + '</p>' + dxPos(t) + (dxNghi(t.xe, 60).length ? '<p><span class="dx-p w">Lái xe ' + esc(dxNghi(t.xe, 60).join('; ')) + '</span></p>' : '') +
+    (t.wn !== undefined ? ', ' + { DI: 'xuất phát ' + dxD(t.o), TRA: 'trả hàng ' + dxD((t.t.filter(function (o) { return o.wo === t.cur; })[0].un || '').slice(0, 10)), VE: 'bốc hàng về ' + dxD((c.arr || c.dep).slice(0, 10)) }[t.st] + ', đã <span class="dx-p ' + (t.bad ? 'b' : '') + '">' + t.days + ' ngày</span>' + (t.st === 'TRA' ? dxWaitT(t, t.days) : '') + (t.boc ? ', chưa xuất phát về' : '') + (t.st === 'TRA' && t.back ? '. Đã gán đơn về ' + esc(t.back) + ', chưa bốc hàng' : '') + '. Tổng ' + t.age + ' ngày từ lúc xuất phát đi' + (t.late ? '' : ', dự kiến về ' + dxDm(t.eta)) : t.st === 'SAN' ? ', đã chờ ' + t.idle + ' ngày' + (t.emp ? ' (về không, tính từ 1 ngày sau ngày trả hàng)' : t.vn ? ' (về việc nhà xe, tính từ 1 ngày sau ngày trả hàng, <b>không tính là sẵn sàng</b>)' : '') + dxWaitT(t, t.idle) : t.st === 'NHAN' ? (t.gh ? ', đã ghép <span class="dx-p ' + (t.bad ? 'b' : '') + '">' + t.gh + ' ngày</span> chưa xuất phát' : ', ghép hôm nay') + (t.ng.length ? '. <span class="dx-p b">Vướng lịch nghỉ của lái xe, cần đổi tài hoặc đổi xe</span>' : '') : '') + (t.st !== 'NHAN' && t.nxt ? '. Đã gán đơn đi ' + esc(t.nxt) : '') + '</p>' + dxPos(t) + (dxNghi(t.xe, 60).length ? '<p><span class="dx-p w">Lái xe ' + esc(dxNghi(t.xe, 60).join('; ')) + '</span></p>' : '') +
     '<b>Đơn gần nhất: ' + esc(c.wo) + '</b> <span class="sub">' + esc(c.kh + ' · ' + c.rt + ' · ' + c.pt) + '</span><div class="dx-stp">' + [['Nhận hàng', c.arr], ['Xuất phát', c.dep], ['Cửa khẩu', c.ck], ['Điểm trả', c.dt], ['Trả hàng', c.un]].map(function (s) { return '<div class="' + (s[1] ? 'on' : '') + '"><b>' + s[0] + '</b>' + (dxD(s[1]) || 'chưa có') + '</div>'; }).join('') + '</div>' +
     '<div class="dx-kv" style="margin-bottom:12px"><span>' + dxMon(B.cur) + ': Lào <b>' + t.m.L + '</b> · CPC <b>' + t.m.C + '</b></span><span>' + dxMon(B.prev) + ': Lào <b>' + t.m.pL + '</b> · CPC <b>' + t.m.pC + '</b></span></div><table class="tbl dx-od"><thead><tr><th>Đơn</th>' + (hd ? '<th>Lái xe</th>' : '') + '<th>Phân tuyến</th><th>Tuyến</th><th class="n">Xuất phát</th><th class="n">Trả hàng</th></tr></thead><tbody>' +
     DXCalc.rowsOf(t.t, (S.dxPack.cs || {})[t.xe], (S.dxPack.ng || {})[t.xe], 12).map(function (r) { var o = r.o; if (!o) return '<tr class="dx-cs"><td colspan="' + (hd ? 4 : 3) + '"><i style="background:' + (r.s[0] === 'NG' ? CI_COL.NS : CI_COL[r.s[0]] || CI_COL.khac) + '"></i><b>' + esc(dxCsNm(r.s[0])) + '</b> · ' + r.days + ' ngày' + (r.who ? ' · ' + esc(r.who) : '') + '</td><td class="n">' + dxD(r.s[1]) + '</td><td class="n">' + dxD(r.s[2]) + '</td></tr>'; return '<tr><td>' + esc(o.wo) + '</td>' + (hd ? '<td' + (o.drv && o.drv !== t.drv ? ' class="ot" title="Khác lái xe hiện tại của xe"' : '') + '>' + esc(o.drv) + '</td>' : '') + '<td>' + esc(o.pt) + '</td><td>' + esc(o.rt) + '</td><td class="n">' + dxD(o.dep.slice(0, 10)) + '</td><td class="n">' + dxD(o.un.slice(0, 10)) + '</td></tr>'; }).join('') + '</tbody></table><p class="sub" style="margin:8px 0 0">' + (hd && t.t.slice(-12).some(function (o) { return o.drv && o.drv !== t.drv; }) ? 'Tên lái xe tô vàng: khác lái xe hiện tại. ' : '') + (t.ci ? 'Dòng có chấm màu: ngày xe dừng theo check-in hằng ngày, từ ngày đến ngày.' : 'Xe này không có check-in hằng ngày nên không có dòng nghỉ, sửa chữa.') + '</p></aside>';
