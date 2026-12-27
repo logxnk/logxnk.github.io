@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.ico?v=1" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
-<script src="sbweb.js?v=1798405437687"></script>
+<script src="sbweb.js?v=1798405862876"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3310,7 +3310,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"28/12/2026 04:03","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"28/12/2026 04:11","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -8725,7 +8725,7 @@ var GPUI = (function () {
     t.th.map(function (q) { return { a: q[0] * P6, b: q[1] * P6, addr: q[2], lat: q[3], lng: q[4], on: q[5] === null ? null : q[5] / 60, o0: q[6], o1: q[6] }; })
       .concat(t.s0m ? [{ a: t.s0m * P6, b: PT0, addr: t.addr, lat: t.lat, lng: t.lng, on: t.onm / 60, o0: t.so, o1: t.so, cur: 1 }] : []).forEach(function (s) {
         var q = L[L.length - 1];
-        if (q && s.a - q.b < 20 * P6 && km(q.lat, q.lng, s.lat, s.lng) < 1) { q.b = Math.max(q.b, s.b); q.on = q.on === null || s.on === null ? null : q.on + s.on; q.o1 = s.o1; q.cur = s.cur; } else L.push(s);
+        if (q && s.a - q.b < 20 * P6 && km(q.lat, q.lng, s.lat, s.lng) < 1) { var ov = s.a < q.b - P6; q.b = Math.max(q.b, s.b); q.on = q.on === null || s.on === null ? null : ov ? Math.max(q.on, s.on) : q.on + s.on; q.o1 = s.o1; q.cur = s.cur; } else L.push(s);
       });
     L.forEach(function (s) { if (s.b <= from && from - s.b < 3 * H) pos = s; });   // where the truck stood just before the start
     L = L.filter(function (s) { return s.b > from && s.a < PT0; });
