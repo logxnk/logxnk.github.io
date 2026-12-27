@@ -213,6 +213,8 @@
         return p.bcc;
       });
     },
+    /** Load times of the packs (Sync.gs), readable by every report page. */
+    webSync: function () { return getPacks(['sync']).then(function (p) { return p.sync || null; }); },
     /** Raw ELSA month (docs/27): pack 'raw_<table>_<yyyymm>'; RLS returns it only to users who may see that tab. */
     webRawMonth: function (table, ym) {
       var name = 'raw_' + String(table || '').toLowerCase() + '_' + String(ym || '').replace('-', '');
