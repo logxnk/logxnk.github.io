@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.ico?v=1" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
-<script src="sbweb.js?v=1795492800000"></script>
+<script src="sbweb.js?v=1798340357388"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3228,7 +3228,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"24/11/2026 11:00","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"27/12/2026 09:59","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -7304,20 +7304,20 @@ function kdCnKh(R, F, P) {
   // TC cuối kỳ filter
   var ck = F.cnCk || '', ckMin = +F.cnCkMin || 0;
   var rows = D.list.filter(function (r) { var c = r.cuoiT > KDCalc.CN_EPS ? r.cuoiT : 0; return (!ck || (ck === 'pos' ? c > 0 : c === 0)) && (!ckMin || c >= ckMin * 1e6); });
-  var T = { kh: 'KDVC', op: '', dau: {}, dauT: 0, st: {}, cur: 0, plan: W.map(function () { return 0; }), by: W.map(function () { return {}; }), th: W.map(function () { return 0; }), thBy: W.map(function () { return {}; }), khT: 0, thT: 0, cuoi: {}, cuoiT: 0 };
+  var T = { kh: 'KDVC', op: '', dau: {}, dauT: 0, st: {}, plan: W.map(function () { return 0; }), by: W.map(function () { return {}; }), th: W.map(function () { return 0; }), thBy: W.map(function () { return {}; }), khT: 0, thT: 0, cuoi: {}, cuoiT: 0 };
   rows.forEach(function (r) {
-    T.dauT += r.dauT; T.cur += r.cur; T.khT += r.khT; T.thT += r.thT; T.cuoiT += r.cuoiT;
+    T.dauT += r.dauT; T.khT += r.khT; T.thT += r.thT; T.cuoiT += r.cuoiT;
     for (var x in r.dau) T.dau[x] = (T.dau[x] || 0) + r.dau[x];
     for (var z in r.cuoi) T.cuoi[z] = (T.cuoi[z] || 0) + r.cuoi[z];
     r.plan.forEach(function (q, i) { T.plan[i] += q; T.th[i] += r.th[i]; for (var b in r.by[i]) T.by[i][b] = (T.by[i][b] || 0) + r.by[i][b]; for (var c in r.thBy[i]) T.thBy[i][c] = (T.thBy[i][c] || 0) + r.thBy[i][c]; });
   });
   function key(r, k) {
-    if (k === 'kh') return r.kh; if (k === 'dauT') return r.dauT; if (k === 'cur') return r.cur; if (k === 'khT') return r.khT; if (k === 'thT') return r.thT;
+    if (k === 'kh') return r.kh; if (k === 'dauT') return r.dauT; if (k === 'khT') return r.khT; if (k === 'thT') return r.thT;
     if (k === 'pct') return r.khT ? r.thT / r.khT : -1; if (k === 'cuoiT') return r.cuoiT;
     var a = k.slice(2); if (k.indexOf('d:') === 0) return r.dau[a] || 0; if (k.indexOf('c:') === 0) return r.cuoi[a] || 0;
     if (k.indexOf('p:') === 0) return r.plan[+a] || 0; if (k.indexOf('t:') === 0) return r.th[+a] || 0; return 0;
   }
-  var sk = F.cnSortK || 'dauT', sd = F.cnSortD === 1 ? 1 : -1;
+  var sk = F.cnSortK && F.cnSortK !== 'cur' ? F.cnSortK : 'dauT', sd = F.cnSortD === 1 ? 1 : -1;
   rows.sort(function (a, b) { var x = key(a, sk), z = key(b, sk); var c = typeof x === 'string' ? String(x).localeCompare(String(z)) : x - z; return sd * c || String(a.kh).localeCompare(String(b.kh)); });
   function sh(k, txt, cls) { return '<th class="' + cls + '" data-cnsort="' + k + '" style="cursor:pointer" title="Bấm để sắp xếp">' + txt + (sk === k ? (sd > 0 ? ' ▲' : ' ▼') : '') + '</th>'; }
   var showD = hide.indexOf('d') < 0, showP = hide.indexOf('p') < 0, showM = hide.indexOf('m') < 0, showC = hide.indexOf('c') < 0;
@@ -7340,8 +7340,8 @@ function kdCnKh(R, F, P) {
   var colSel = F[{ kh: 'cnKhs', op: 'cnOps', pt: 'cnPts' }[by]] || [];
   var h1 = '<tr><th rowspan="2" class="tt">TT</th><th rowspan="2" class="st" data-cnsort="kh" style="cursor:pointer" title="Bấm để sắp xếp A–Z / Z–A">' + byLab[by] + (sk === 'kh' ? (sd > 0 ? ' ▲' : ' ▼') : '') +
     ' <button class="cnfb' + (colSel.length ? ' on' : '') + '" id="cnColBtn" aria-label="Lọc cột ' + byLab[by] + '" aria-haspopup="dialog" title="Lọc, sắp xếp cột ' + byLab[by] + '">' + (colSel.length ? '▼ ' + colSel.length : '▼') + '</button></th>', h2 = '<tr>';
-  if (showD) { h1 += '<th colspan="' + (dM.length + 2) + '" class="cnh gD gl">CN đầu kỳ<br><span class="wd2">(1/' + m + ')</span></th>';
-    h2 += sh('dauT', 'TC đầu kỳ', 'n gD gl') + dM.map(function (x) { return sh('d:' + x, mlab(x), 'n gD'); }).join('') + sh('cur', curLab, 'n gD'); }
+  if (showD) { h1 += '<th colspan="' + (dM.length + 1) + '" class="cnh gD gl">CN đầu kỳ<br><span class="wd2">(1/' + m + ')</span></th>';
+    h2 += sh('dauT', 'TC đầu kỳ', 'n gD gl') + dM.map(function (x) { return sh('d:' + x, mlab(x), 'n gD'); }).join(''); }
   if (showP) W.forEach(function (w, i) { var nw = i === D.nowI ? ' now' : '';
     h1 += '<th colspan="2" class="cnh gW gl' + nw + '">W' + w.w + '<br><span class="wd2">(' + dm(KDCalc.dymd(w.a)) + '–' + dm(KDCalc.dymd(w.b)) + ')</span></th>';
     h2 += sh('p:' + i, 'KH', 'n gW gl' + nw) + sh('t:' + i, 'TH', 'n gW' + nw); });
@@ -7369,7 +7369,7 @@ function kdCnKh(R, F, P) {
     var lc = cls ? '' : lateCls(r);
     var s = '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="tt">' + (tt || '') + '</td><td class="st' + lc + '"' + (lc ? ' title="Quá hạn lâu nhất ' + r.late + ' ngày, tổng quá hạn ' + kdTr(r.lateAmt) + ' triệu' + (lc === ' lr' ? ' — đề nghị dừng nhận hàng' : '') + '"' : '') + '><b>' + esc(r.kh) + '</b>' + (cls ? '' : by === 'kh' ? (r.op ? ' <span class="sub" style="font-size:11px">' + esc(r.op) + '</span>' : '') + (lc ? ' <span class="ld">' + r.late + ' ngày</span>' : '') : Object.keys(r.nk).length ? ' <span class="sub" style="font-size:11px" title="' + esc(Object.keys(r.nk).sort().join(', ')) + '">' + Object.keys(r.nk).length + ' KH còn nợ</span>' : '') + '</td>';
     var lim = !cls && r.limit, over = lim && r.cuoiT > r.limit;
-    if (showD) s += '<td class="n gD gl"><b>' + v(r.dauT) + '</b></td>' + dM.map(function (x) { return cls ? '<td class="n gD">' + v(r.dau[x]) + '</td>' : stCell(r, x); }).join('') + '<td class="n gD">' + v(r.cur) + '</td>';
+    if (showD) s += '<td class="n gD gl"><b>' + v(r.dauT) + '</b></td>' + dM.map(function (x) { return cls ? '<td class="n gD">' + v(r.dau[x]) + '</td>' : stCell(r, x); }).join('');
     if (showP) W.forEach(function (w, i) { var nw = i === D.nowI ? ' now' : '', late = r.plan[i] > KDCalc.CN_EPS && D.nowI >= 0 && i < D.nowI && r.th[i] < r.plan[i];
       var t1 = (r.ovd && r.plan[i] > KDCalc.CN_EPS ? 'Quá hạn mang sang: ' + kdTr(r.ovd[i]) + ' · đến hạn trong tuần: ' + kdTr(r.plan[i] - r.ovd[i]) + ' — ' : '') + bys(r.by[i], function (x) { return 'nợ ' + mlab(x); }), t2 = bys(r.thBy[i], function (x) { return x ? 'trả nợ ' + mlab(x) : 'không ghi tháng'; });
       s += '<td class="n gW gl' + nw + '"' + (t1 ? ' title="' + t1 + '"' : '') + '>' + v(r.plan[i]) + '</td><td class="n gW' + nw + '"' + (t2 ? ' title="' + t2 + '"' : '') + (late ? ' style="color:var(--neg)"' : r.th[i] ? ' style="color:var(--pos,#1BAF7A)"' : '') + '>' + v(r.th[i]) + '</td>'; });
@@ -7381,10 +7381,10 @@ function kdCnKh(R, F, P) {
     (rows.length ? '' : '<tr><td colspan="99" class="c" style="width:auto">Không có công nợ</td></tr>') + '</tbody></table></div></div>';
   h += '<div class="foot" style="margin-top:10px">Triệu đồng. Màu ở CN đầu kỳ tính đến ' + kdD(D.asOf) + ', hạn = cuối tháng Billing + thời hạn HĐ; ô TC cuối kỳ ⚠ = nợ hôm nay vượt hạn mức HĐ. Tên khách <b>bôi vàng</b> = có nợ quá hạn lâu nhất từ ' + KDCalc.CN_WARN + ' ngày, <b>bôi đỏ</b> = từ ' + KDCalc.CN_STOP + ' ngày (đề nghị dừng nhận hàng); tháng nợ quá hạn dưới 1 triệu không tính. Bấm tiêu đề cột để sắp xếp. Rê chuột: ô CN đầu kỳ = tình trạng hôm nay (quá hạn bao lâu, ví dụ 9d = 9 ngày, 1m9d = 1 tháng 9 ngày); ô KH = gồm nợ tháng nào; ô TH = tiền trả cho nợ tháng nào.<br>' +
     '<b>Nguyên tắc</b>: mỗi khách xuất hóa đơn một lần cho nợ của một tháng Billing và trả một lần, nên <b>cả nợ của tháng đó đến hạn cùng lúc</b> = <b>ngày cuối tháng Billing + thời hạn HĐ</b> (BC CN; chưa có thì ' + KDCalc.CN_DAYS_DI + ' / ' + KDCalc.CN_DAYS + ' ngày), ví dụ nợ T11 hạn 30 ngày đến hạn 30/12. <b>Hạn mức</b> so với tổng nợ hôm nay của khách, cảnh báo ở cột TC đầu kỳ.<br>' +
-    '<b>CN đầu kỳ</b>: nợ còn lại lúc 0h ngày 1/' + m + ' theo tháng Billing date (số dư dưới 1.000 đ coi như đã thu). Cột ' + curLab + ': phát sinh trong tháng (đơn chưa có Billing date tạm theo ngày trả hàng); không tính vào TC đầu kỳ.<br>' +
+    '<b>CN đầu kỳ</b>: nợ còn lại lúc 0h ngày 1/' + m + ' theo tháng Billing date (số dư dưới 1.000 đ coi như đã thu).<br>' +
     '<b>KH tuần</b> = nợ đã quá hạn còn lại lúc đầu tuần (kể cả phần tuần trước chưa trả) + nợ đến hạn trong tuần (cả nợ của một tháng Billing đến hạn cùng lúc). Ví dụ W1: quá hạn 100 + đến hạn 50 = KH 150; thu 100 thì W2 = 50 quá hạn mang sang + nợ đến hạn trong W2. <b>Kết chuyển từ thứ 7</b>: sang thứ 7, phần còn nợ của tuần đang chạy được mang ngay sang KH tuần sau. Tiền về chiều thứ 7, Chủ nhật vẫn ghi TH của tuần đó và KH tuần sau tự giảm theo. Các tuần xa hơn chỉ gồm nợ sẽ đến hạn trong tuần đó. Tuần đủ thứ Hai–Chủ nhật. <b>TH</b>: tiền khách trả trong tuần (tab 112, khoản trả công nợ từ 2026).<br>' +
     '<b>Tổng kỳ</b>: KH = nợ lúc đầu tuần đầu tiên đã quá hạn hoặc đến hạn trước hết tuần cuối (không cộng lặp phần quá hạn mang sang các tuần); TH = Σ TH các tuần; % = TH ÷ KH.<br>' +
-    '<b>CN cuối kỳ</b>: nợ còn lại đến ngày báo cáo theo tháng Billing (0 = đã thu hết).</div>';
+    '<b>CN cuối kỳ</b>: nợ còn lại đến ngày báo cáo theo tháng Billing (0 = đã thu hết). Cột ' + curLab + ': nợ phát sinh trong tháng chưa thu (đơn chưa có Billing date tạm theo ngày trả hàng).</div>';
   return h;
 }
 function kdCnMon(R, F, P) {
