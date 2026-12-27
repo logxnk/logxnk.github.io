@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.ico?v=1" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
-<script src="sbweb.js?v=1798341607250"></script>
+<script src="sbweb.js?v=1798345774708"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3228,7 +3228,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"27/12/2026 10:20","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"27/12/2026 11:29","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -8058,8 +8058,9 @@ var DXCalc = {
     (cs || []).forEach(function (s) { var f = s[1] > a ? s[1] : a, t = s[2] < today ? s[2] : today; if (n > 0 && f <= t) out.push([s[0], Math.round((DXCalc.ms(t) - DXCalc.ms(f)) / DXCalc.DAY) + 1, f, t]); });
     return out;
   },
-  /** A Lào truck unloaded without a return order that GPS already sees back in Vietnam, away from the border gates (user 27/12/2026, 29E74001): it came back
-   *  empty, or the return order / the "về không" tick is missing in ELSA. g = car of pack 'gps', zones = its zones, today 'yyyy-mm-dd'. Not for CPC: those
+  /** A Lào truck unloaded without a return order that GPS already sees back in Vietnam, away from the border gates (user 27/12/2026, 29E74001): it came back empty for the
+   *  trucker's own reasons (rescue, inspection, repair), or its return order is not in ELSA yet. The "về không" tick is only for empty returns that dispatch orders, with
+   *  a freight allowance (user 27/12/2026), so a missing tick is no mistake. g = car of pack 'gps', zones = its zones, today 'yyyy-mm-dd'. Not for CPC: those
    *  trucks wait for the return cargo in the south of Vietnam. */
   vnOf: function (t, g, zones, today) {
     var un = (t.t.filter(function (o) { return o.wo === t.cur; })[0] || {}).un || '';
@@ -8095,9 +8096,9 @@ function dxRules(lns) {
     DI: function (l) { return 'Quá ' + W[l].DI + ' ngày'; }, TRA: function (l) { return 'Quá ' + W[l].TRA + ' ngày'; }, VE: function (l) { return 'Quá ' + W[l].VE + ' ngày'; }, SAN: function () { return 'Không báo'; }, OLD: function () { return 'Không báo'; } };
   var T = { NHAN: ['Đã ghép đơn hàng đi, chưa xuất phát.', 'Số ngày đã ghép. Ghép trong ngày thì không ghi.'],
     DI: ['Đã xuất phát, chưa trả hàng đi.', 'Số ngày từ lúc xuất phát.'],
-    TRA: ['Đã trả hàng đi, chưa bốc hàng về. Đã gán đơn về nhưng chưa bốc thì ghi "đã gán đơn về". Hàng Lào: ghi "đã ở VN" khi GPS thấy xe đã về Việt Nam mà ELSA chưa có đơn về và chưa tích "về không". Ghi "đang nghỉ", "đang sửa" theo check-in. Xe ngoài: chỉ hiện xe cố định, xe huy động chỉ hiện khi đã gán đơn về.', 'Số ngày từ lúc trả hàng đi.'],
+    TRA: ['Đã trả hàng đi, chưa bốc hàng về. Đã gán đơn về nhưng chưa bốc thì ghi "đã gán đơn về". Hàng Lào: ghi "đã ở VN" khi GPS thấy xe đã về Việt Nam mà không có đơn về, điều vận cũng không điều về không (thường là việc của nhà xe: cứu hộ, đăng kiểm, sửa chữa). Ghi "đang nghỉ", "đang sửa" theo check-in. Xe ngoài: chỉ hiện xe cố định, xe huy động chỉ hiện khi đã gán đơn về.', 'Số ngày từ lúc trả hàng đi.'],
     VE: ['Đã đến bốc hàng về hoặc đang chở hàng về. Thẻ vàng: lái xe có lịch nghỉ trong ' + DXCalc.OFF + ' ngày tới.', 'Số ngày từ lúc bốc hàng về.'],
-    SAN: ['Đã trả hàng về, hoặc được tích "về không" trên ELSA (coi như về sau ngày trả hàng đi 1 ngày). Xe ngoài: chỉ hiện xe cố định. Xe về trước xếp trên; xe có lịch nghỉ trong ' + DXCalc.OFF + ' ngày tới (thẻ vàng) xếp dưới, không tính là sẵn sàng.', 'Số ngày đã về.'],
+    SAN: ['Đã trả hàng về, hoặc được tích "về không" trên ELSA, tức điều vận điều xe về không để bốc hàng đi, có hỗ trợ cước (coi như về sau ngày trả hàng đi 1 ngày). Xe ngoài: chỉ hiện xe cố định. Xe về trước xếp trên; xe có lịch nghỉ trong ' + DXCalc.OFF + ' ngày tới (thẻ vàng) xếp dưới, không tính là sẵn sàng.', 'Số ngày đã về.'],
     OLD: ['Quá ' + DXCalc.OLD + ' ngày từ lúc trả hàng mà chưa có chuyến mới. Xe ngoài: chỉ hiện xe cố định.', 'Số ngày chưa có chuyến.'] };
   return '<section class="dx-card dx-ru"><h3>Nguyên tắc từng cột</h3><div class="tbox"><table><thead><tr><th>Cột</th><th>Xe nằm ở cột này khi</th><th>Số trên thẻ</th>' + lns.map(function (l) { return '<th class="' + l + '">Hàng ' + DX_LN[l] + ': báo đỏ khi</th>'; }).join('') + '</tr></thead><tbody>' +
     DXCalc.ST.map(function (k) { return '<tr><th><span>' + dxIc(k) + DX_ST[k][0] + '</span></th><td>' + T[k][0] + '</td><td>' + T[k][1] + '</td>' + lns.map(function (l) { return '<td>' + red[k](l) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div></section>';
@@ -8196,7 +8197,7 @@ function dxPos(t) {
   var g = S.dxGps && S.dxGps.car[t.xe]; if (!g || !g.lat || !g.gps) return '';
   var s0 = /^(\d\d)-(\d\d) (\d\d:\d\d)$/.exec(g.s0 || '');
   return '<p style="margin:0 0 10px"><b>Vị trí GPS</b> lúc ' + dxD(g.gps.replace('T', ' ')) + ': <b>' + esc(String(g.addr || g.lat + ', ' + g.lng).trim()) + '</b>' + (s0 ? ', đỗ từ ' + s0[2] + '/' + s0[1] + ' ' + s0[3] : g.spd > 0 ? ', đang chạy' : '') +
-    (dxVn(t) ? '<br><span class="dx-p w">Xe đã ở Việt Nam mà ELSA chưa có đơn về và chưa tích "Về không"</span>' : '') + '</p>';
+    (dxVn(t) ? '<br>Xe đã về Việt Nam, không có đơn về và điều vận không điều về không. Thường là về do việc của nhà xe (cứu hộ, đăng kiểm, sửa chữa).' : '') + '</p>';
 }
 function dxBody(F) {
   var B = S.dxB, q = String(S.dxQ || '').trim().toLowerCase(), box = document.getElementById('dxBody'); if (!box) return;
@@ -8210,7 +8211,7 @@ function dxChip(t) {
   var ng = dxNghiT(t.ng), nv = t.st === 'NHAN', ck = DXCalc.ciNow(t.ci, dxToday());
   var s = t.col === 'OLD' ? t.inact + ' ngày' : t.st === 'NHAN' ? (t.gh ? 'ghép ' + t.gh + ' ngày' : '') : String(t.days);
   return '<button class="dx-c ' + t.lv + '" data-dxx="' + esc(t.xe) + '"><b>' + esc(t.xe) + '</b>' + (s ? '<em' + (!t.bad && t.st !== 'SAN' && t.col !== 'OLD' ? ' class="k"' : '') + '>' + s + '</em>' : '') +
-    (t.st !== 'NHAN' && t.nxt ? '<i>có đơn đi</i>' : t.boc ? '<i>đang bốc hàng</i>' : t.st === 'TRA' && t.back ? '<i>đã gán đơn về</i>' : dxVn(t) ? '<i title="GPS thấy xe đã ở Việt Nam, ELSA chưa có đơn về và chưa tích Về không">đã ở VN</i>' : t.emp ? '<i>về không</i>' : '') + (t.st === 'TRA' && t.col !== 'OLD' && ck ? '<i title="Theo check-in hằng ngày">' + esc(DX_CN[ck] || dxCsNm(ck).toLowerCase()) + '</i>' : '') + (ng.length ? '<u' + (nv ? ' class="b"' : '') + '>' + (nv ? 'vướng ' : '') + esc(ng.join(', ')) + '</u>' : '') + (t.home !== t.ln ? '<i title="Xe được phân tuyến ' + DX_LN[t.home] + ', đang chạy ' + DX_LN[t.ln] + '">' + DX_LN[t.home] + '</i>' : '') + '</button>';
+    (t.st !== 'NHAN' && t.nxt ? '<i>có đơn đi</i>' : t.boc ? '<i>đang bốc hàng</i>' : t.st === 'TRA' && t.back ? '<i>đã gán đơn về</i>' : dxVn(t) ? '<i title="GPS thấy xe đã về Việt Nam, không có đơn về và điều vận không điều về không. Thường là về do việc của nhà xe">đã ở VN</i>' : t.emp ? '<i>về không</i>' : '') + (t.st === 'TRA' && t.col !== 'OLD' && ck ? '<i title="Theo check-in hằng ngày">' + esc(DX_CN[ck] || dxCsNm(ck).toLowerCase()) + '</i>' : '') + (ng.length ? '<u' + (nv ? ' class="b"' : '') + '>' + (nv ? 'vướng ' : '') + esc(ng.join(', ')) + '</u>' : '') + (t.home !== t.ln ? '<i title="Xe được phân tuyến ' + DX_LN[t.home] + ', đang chạy ' + DX_LN[t.ln] + '">' + DX_LN[t.home] + '</i>' : '') + '</button>';
 }
 function dxBoard(A, lns, B, N) {
   var op = { NHAN: .35, DI: 1, TRA: .5, VE: .75 }, h = '<div class="dx-heads">';
