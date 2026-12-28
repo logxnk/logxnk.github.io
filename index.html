@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.ico?v=1" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
-<script src="sbweb.js?v=1798427240526"></script>
+<script src="sbweb.js?v=1798428299744"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3310,7 +3310,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"28/12/2026 10:07","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"28/12/2026 10:24","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -8430,8 +8430,8 @@ function dxDetail(xe) {
 .gp-route{position:relative;height:30px;margin:4px 0 0;width:300px}.gp-route .ln{position:absolute;left:8px;right:8px;top:12px;height:4px;background:var(--line);border-radius:2px}
 .gp-route .done{position:absolute;left:8px;top:12px;height:4px;background:var(--pri);border-radius:2px}.gp-route .nd{position:absolute;top:7px;width:14px;height:14px;border-radius:50%;background:var(--card);border:3px solid var(--line);transform:translateX(-7px)}
 .gp-route .nd.ok{border-color:var(--pri);background:var(--pri)}.gp-route .lb{position:absolute;top:22px;font-size:10px;color:var(--sub);transform:translateX(-50%);white-space:nowrap}.gp-route .tk{position:absolute;top:3px;font-size:15px;transform:translateX(-50%) scaleX(-1)}
-.gp-route.gp-trip{width:400px;height:100px;margin:2px 0}.gp-trip .ln{left:45px;right:45px;top:35px}.gp-trip .done{left:45px;top:35px}.gp-trip .nd{top:30px}.gp-trip .tk{top:25px;z-index:1}.gp-trip .up{position:absolute;top:0;transform:translateX(-50%);text-align:center;font-size:10px;line-height:13px;white-space:nowrap;font-weight:600}
-.gp-trip .lb{top:45px;text-align:center;line-height:13px}.gp-trip .lb b{color:var(--ink);font-size:11px}.gp .dvs{font-size:13px}.kdpin.gp>.pinb.pf{box-shadow:none}.gp-dr td{white-space:normal}.gp-dr td.num{white-space:nowrap}.gp-dr tr.tot td{font-weight:700;background:var(--l2)}
+/* trip bar: --o = room for the text above the line; .hi = 4 points or more, text on two lines */.gp-route.gp-trip{--o:12px;width:400px;height:51px;margin:0}.gp-route.gp-trip.hi{--o:24px;height:75px}.gp-trip .ln{left:45px;right:45px;top:calc(var(--o) + 5px)}.gp-trip .done{left:45px;top:calc(var(--o) + 5px)}.gp-trip .nd{top:var(--o)}.gp-trip .tk{top:calc(var(--o) - 5px);z-index:1}.gp table.gt.gp-tt td{padding:5px 10px;line-height:1.3}.gp table.gt.gp-tt tr.grp td{padding:4px 10px}.gp-tt .pill{padding:0 7px}.gp-trip .up{position:absolute;top:0;transform:translateX(-50%);text-align:center;font-size:10px;line-height:12px;white-space:nowrap;font-weight:600}
+.gp-trip .lb{top:calc(var(--o) + 14px);text-align:center;line-height:12px}.gp-trip .lb b{color:var(--ink);font-size:11px}.gp .dvs{font-size:13px}.kdpin.gp>.pinb.pf{box-shadow:none}.gp-dr td{white-space:normal}.gp-dr td.num{white-space:nowrap}.gp-dr tr.tot td{font-weight:700;background:var(--l2)}
 .gp-sub2{display:grid;grid-template-columns:300px 1fr;gap:12px}.gp-map2{height:420px}
 .gp-tl{display:flex;height:22px;border-radius:5px;overflow:hidden;margin:6px 14px 2px;border:1px solid var(--line)}.gp-tl i{display:block;height:100%}.gp-tla{display:flex;justify-content:space-between;color:var(--sub);font-size:10px;margin:0 14px 10px}
 .gp-sub2>.gp-card{min-width:0}.gp-lb{margin:6px 14px 10px}td .gp-lb{margin:0;height:14px}@media(max-width:1100px){.gp-sub2>.gp-card{grid-column:1!important}}
@@ -8642,7 +8642,7 @@ var GPUI = (function () {
       o += '<tr class="grp"><td colspan="' + cols + '">' + DIR[d][0] + ' · ' + X.length + ' ' + (unit || 'xe') + ['LOG', 'NF', 'XN'].map(function (g) { var n = X.filter(function (t) { return t.grp === g; }).length; return n ? ' · ' + (g === 'XN' ? 'xe ngoài' : g) + ' ' + n : ''; }).join('') + '</td></tr>' + X.map(fn).join(''); });
     return o || '<tr><td colspan="' + cols + '" class="sm">Không có xe</td></tr>';
   }
-  function tbl(head, body) { return '<div class="tw"><table class="gt">' + head + body + '</table></div>'; }
+  function tbl(head, body, cls) { return '<div class="tw"><table class="gt' + (cls ? ' ' + cls : '') + '">' + head + body + '</table></div>'; }
   function pt(t) { return t.op ? ' · <span title="Phụ trách: ' + e(t.op) + '">PT ' + e(ptShort(t.op)) + '</span>' : ''; }   // person in charge, LOG trucks
   function xeB(t) { return '<button class="xe" data-gx="' + e(t.xe) + '">' + e(t.xe) + '</button>'; }
 
@@ -8904,10 +8904,10 @@ var GPUI = (function () {
   function d2(ms) { var x = fdt(ms).split(' '); return '<b>' + x[1] + '</b><div class="sm">' + x[0] + '</div>'; }   // date on top, time below
   /** Route of the whole trip: running / resting per section above the line, passing times and km left under the nodes. */
   function tripBar(t, g, S) {
-    var N = S.nodes, n = N.length, over = !!g.arv, x = function (i) { return n > 1 ? 45 + i / (n - 1) * 310 : 200; }, gate = {}, tx, at = -1;
+    var N = S.nodes, n = N.length, over = !!g.arv, x = function (i) { return n > 1 ? 45 + i / (n - 1) * 310 : 200; }, gate = {}, tx, at = -1, hi = n > 3;
     var up = S.sec.map(function (s) {
       if (s.k === 'gate') { gate[s.i] = (s.b - s.a) / H; return ''; }
-      return '<div class="up" style="left:' + (x(s.fi) + x(s.i)) / 2 + 'px"><div style="color:var(--pos)">Chạy ' + hG(s.run) + '</div><div style="color:var(--pri)">Nghỉ ' + hG(s.stop) + '</div></div>';
+      return '<div class="up" style="left:' + (x(s.fi) + x(s.i)) / 2 + 'px"><span style="color:var(--pos)">Chạy ' + hG(s.run) + '</span>' + (hi ? '<br>' : ' · ') + '<span style="color:var(--pri)">Nghỉ ' + hG(s.stop) + '</span></div>';
     }).join('');
     N.forEach(function (q, i) { if (q.st === 'at') at = i; });
     if (over) tx = x(n - 1); else if (at >= 0) tx = x(at); else {   // by distance inside the section the truck is in
@@ -8916,16 +8916,15 @@ var GPUI = (function () {
       tx = x(fi) + (a && b && t.lat ? da / (da + db || 1) : .5) * (x(ti) - x(fi));
     }
     var nodes = N.map(function (q, i) {
-      var L = ['<b>' + e(q.c) + '</b>'];
-      if (i && i === n - 1) L.push(over ? 'đến ' + fdt(g.end) : q.km !== null ? 'còn ' + Math.round(q.km) + ' km' : '');
-      else if (i) {
-        if (i in gate && q.in !== null) L.push('đến ' + (q.ai ? '≈ ' : '') + fdt(q.in));
-        L.push(q.st === 'at' ? 'đang ở CK' : q.st === 'ahead' ? q.km !== null ? 'còn ' + Math.round(q.km) + ' km' : '' : q.out !== null ? (i in gate ? 'rời ' : 'qua ') + (q.ap ? '≈ ' : '') + fdt(q.out) : '');
-        if (i in gate) L.push('ở CK ' + hG(gate[i]));
-      }
+      var L = ['<b>' + e(q.c) + '</b>'], left = q.km !== null ? 'còn ' + Math.round(q.km) + ' km' : '', ti = function (v, ap) { return (ap ? '≈ ' : '') + fdt(v); };
+      if (i && i === n - 1) L.push(over ? 'đến ' + fdt(g.end) : left);
+      else if (i in gate) {   // name and hours at the gate, then in → out
+        L[0] += ' · ' + (q.st === 'at' ? 'đang ở CK ' : 'ở CK ') + hG(gate[i]);
+        L.push(q.st === 'at' ? 'đến ' + ti(q.in, q.ai) : ti(q.in, q.ai) + (hi ? '<br>' : '') + ' → ' + ti(q.out, q.ap));
+      } else if (i) L.push(q.st === 'ahead' ? left : q.st === 'at' ? 'đang ở đây' : q.out !== null ? 'qua ' + ti(q.out, q.ap) : '');
       return '<div class="nd' + (q.st === 'ahead' ? '' : ' ok') + '" style="left:' + x(i) + 'px"></div><div class="lb" style="left:' + x(i) + 'px">' + L.filter(Boolean).join('<br>') + '</div>';
     }).join('');
-    return '<div class="gp-route gp-trip"><div class="ln"></div><div class="done" style="width:' + Math.max(0, tx - 45) + 'px"></div>' + up + nodes + '<div class="tk" style="left:' + tx + 'px">🚚</div></div>';
+    return '<div class="gp-route gp-trip' + (hi ? ' hi' : '') + '"><div class="ln"></div><div class="done" style="width:' + Math.max(0, tx - 45) + 'px"></div>' + up + nodes + '<div class="tk" style="left:' + tx + 'px">🚚</div></div>';
   }
   function vTrip(box) {
     var done = F.gpTs === 'done', D = done ? doneTrips() : [];
@@ -8934,8 +8933,9 @@ var GPUI = (function () {
       + tbl('<tr><th>Xe</th><th>Đơn · tuyến · KH</th><th class="num">Xuất phát</th><th>Tiến độ tuyến</th><th class="num">Chạy</th><th class="num">Dừng</th><th class="num">Ở CK</th><th class="num">Tổng trình</th><th class="num">TB km/h</th><th class="num">Kết thúc</th><th>Hiện tại</th></tr>', grpRows(R, 11, function (x) {
         var t = x.t, g = x.g, m = g.max, q = t.eta;
         var fig = function (kind, h, style) { return '<button type="button" class="dvb" data-gt="' + e(t.xe + '|' + t.wo + '|' + kind) + '"' + (style ? ' style="' + style + '"' : '') + '><b>' + hG(h) + '</b></button>'; };
-        var end = g.arv ? d2(g.end) + '<span class="pill ' + (g.arv.src === 'GPS' ? 'p-grn' : 'p-gry') + '">' + g.arv.src + '</span>' + (g.wait > 0 ? '<div class="sm">chờ trả ' + hG(g.wait) + '</div>' : '') : q ? d2(q.at) + '<span class="pill p-amb">ETA</span>' : '–';
-        return '<tr><td>' + xeB(t) + '<div class="sm">' + [t.nx, t.drv].filter(Boolean).map(e).join(' · ') + pt(t) + '</div></td><td>' + e(t.wo) + '<div class="sm">' + e(t.rt) + ' · ' + e(t.kh) + '</div></td><td class="num">' + d2(t.t0) + '</td><td>' + tripBar(t, g, g.S) + (g.miss ? '<div class="sm">' + missT(g) + '</div>' : '') + '</td><td class="num">' + fig('run', g.run, 'color:var(--pos)') + '</td><td class="num">' + fig('stop', g.stop) + '<div class="sm" style="white-space:nowrap">' + g.n + ' lần' + (m ? ' · lâu nhất ' + hG(m.h) : '') + '</div></td><td class="num">' + (g.ck ? fig('ck', g.ck, 'color:var(--sub)') : '–') + (g.lost ? '<div class="sm" style="white-space:nowrap">mất GPS ' + hG(g.lost) + '</div>' : '') + '</td><td class="num">' + fig('all', g.h) + '</td><td class="num">' + kmT(g.v, g.ap) + '</td><td class="num">' + end + '</td><td class="sm">' + (done ? 'Đã trả ' + fdt(dayMs(t.un)).split(' ')[1] : nowT(t) + '<div>' + e(t.addr.slice(0, 40)) + '</div>') + '</td></tr>'; }, done ? 'chuyến' : 'xe')) + '</div>';
+        var dl = function (ms, c, l) { return d2(ms).replace('</div>', ' <span class="pill ' + c + '">' + l + '</span></div>').replace('class="sm"', 'class="sm" style="white-space:nowrap"'); };
+        var end = g.arv ? dl(g.end, g.arv.src === 'GPS' ? 'p-grn' : 'p-gry', g.arv.src) + (g.wait > 0 ? '<div class="sm" style="white-space:nowrap">chờ trả ' + hG(g.wait) + '</div>' : '') : q ? dl(q.at, 'p-amb', 'ETA') : '–';
+        return '<tr><td>' + xeB(t) + '<div class="sm">' + [t.nx, t.drv].filter(Boolean).map(e).join(' · ') + pt(t) + '</div></td><td>' + e(t.wo) + '<div class="sm">' + e(t.rt) + ' · ' + e(t.kh) + '</div></td><td class="num">' + d2(t.t0) + '</td><td>' + tripBar(t, g, g.S) + (g.miss ? '<div class="sm">' + missT(g) + '</div>' : '') + '</td><td class="num">' + fig('run', g.run, 'color:var(--pos)') + '</td><td class="num">' + fig('stop', g.stop) + '<div class="sm" style="white-space:nowrap">' + g.n + ' lần' + (m ? ' · lâu nhất ' + hG(m.h) : '') + '</div></td><td class="num">' + (g.ck ? fig('ck', g.ck, 'color:var(--sub)') : '–') + (g.lost ? '<div class="sm" style="white-space:nowrap">mất GPS ' + hG(g.lost) + '</div>' : '') + '</td><td class="num">' + fig('all', g.h) + '</td><td class="num">' + kmT(g.v, g.ap) + '</td><td class="num">' + end + '</td><td class="sm">' + (done ? 'Đã trả ' + fdt(dayMs(t.un)).split(' ')[1] : nowT(t) + '<div>' + e(t.addr.slice(0, 40)) + '</div>') + '</td></tr>'; }, done ? 'chuyến' : 'xe'), 'gp-tt') + '</div>';
   }
   /* ---------- side panel: the list behind Chạy / Dừng / Tổng trình ---------- */
   var DW = null;   // {key: 'xe|wo|run/stop/ck/all', done}
