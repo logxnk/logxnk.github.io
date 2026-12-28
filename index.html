@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.ico?v=1" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
-<script src="sbweb.js?v=1798482368693"></script>
+<script src="sbweb.js?v=1798483342371"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3310,7 +3310,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"29/12/2026 01:26","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"29/12/2026 01:42","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -6592,6 +6592,8 @@ var KDCalc = {
     });
     return out;
   },
+  /** Rank row of a customer code as the reports write it: debts are kept under the base code (AHM2 -> AHM, not AQU2: same rule as kdwCnKh_ in KdWeb.gs); undefined = no KDVC debt (TRT, LEX). */
+  cnRankOf: function (rk, kh) { return rk[kh === 'AQU2' ? kh : String(kh).replace(/^([A-Z]{3})2$/, '$1')]; },
   kdCnPlan: function (P, Q) {
     var C = KDCalc, EPS = C.CN_EPS, ym = Q.ym, y = (ym / 100) | 0, m = ym % 100;
     var A = ym * 100 + 1, B = ym * 100 + C.dim(y, m), at = Math.min(Q.asOf, B), atDn = C.dnum(at), aDn = C.dnum(A);
@@ -7735,27 +7737,29 @@ function kdVcSpec(F, P, t, ys) {
   if (R.old) return { spec: spec, top: top, html: h + '<div class="card" style="padding:14px">Dữ liệu chưa có cột FARE_TOT / cước vendor — chờ lần cập nhật dữ liệu tới.</div>' };
   h += '<div class="vcln"><b class="t">Báo cáo KDVC</b><span>' + esc(txt) + ' · ' + fmt.i(R.days) + ' ngày · Phụ trách: ' + esc(F.vcOps.length ? F.vcOps.join(', ') : 'Tất cả') + ' · theo ' + (F.vcBy === 'tra' ? 'ngày trả hàng' : 'Billing date') + ' · nghìn đồng' +
     (hid.length ? ' · <i>không có đơn xe ' + hid.join(', ') + ' (đã ẩn)</i>' : '') + '</span><span class="sp"></span><button class="btn sm" id="kdReload">Làm mới dữ liệu</button></div>';
+  // customer rank (user 28/12/2026): same as Thu nợ Weekly of the last month of the period; no payment data = no column (every debt would look unpaid)
+  var rkD = Math.min(to, t.ymd), RK = P.cnPay ? KDCalc.cnRank(P, { ym: Math.floor(rkD / 100), asOf: t.ymd, terms: P.cnTerms || {}, pays: P.cnPay }) : null;
   function bq(v) { return (Math.round(v * 10) / 10).toLocaleString('vi-VN'); }
   // column groups (user 13/12/2026): each truck group has its own tint, a thick divider on its left and a centred coloured title
   var GC = [['g0', 'TỔNG CỘNG'], ['g1', 'NF'], ['g2', 'Vendor'], ['g3', 'LOG']];
   function td(v, g, first, extra) { return '<td class="n ' + g + (first ? ' gl' : '') + (extra ? ' ' + extra : '') + '">' + v + '</td>'; }
   function grp(o, k, g) { var x = o[k]; return td(fmt.i(x.n), g, 1) + td(fmt.k(x.dt), g) + td(fmt.k(x.cf), g) + td(fmt.k(x.lai), g, 0, 'lai') + td(fmt.k(x.bq), g, 0, 'bqd'); }
-  function row(o, stt, cls) {
-    return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="c">' + stt + '</td><td class="st"><b>' + esc(o.name) + '</b></td>' +
+  function row(o, stt, cls, rk) {
+    return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="c">' + stt + '</td><td class="st"><b>' + esc(o.name) + '</b></td>' + (rk ? '<td class="rk">' + (stt ? kdCnRk(KDCalc.cnRankOf(RK, o.name)) || '–' : '') + '</td>' : '') +
       td(fmt.i(o.n), 'g0', 1) + td(fmt.k(o.dt), 'g0') + td(bq(o.bqNgay), 'g0') +
       (has.nf ? grp(o, 'nf', 'g1') : '') + (has.v ? grp(o, 'v', 'g2') : '') + (has.log ? td(fmt.i(o.log.n), 'g3', 1) + td(fmt.k(o.log.dt), 'g3') : '') + '</tr>';
   }
   function th(t, g, first) { return '<th class="n ' + g + (first ? ' gl' : '') + '">' + t + '</th>'; }
-  function table(first, rows) {
+  function table(first, rows, rk) {
     function sub(g) { return th('SL', g, 1) + th('DT TT', g) + th('CF Cước', g) + th('Lãi gộp', g) + th('BQ/đơn', g); }
-    var t2 = '<div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl vct"><thead><tr><th rowspan="2" class="c">STT</th><th rowspan="2" class="st">' + first + '</th>' +
+    var t2 = '<div class="card pl"><div class="tbox"><table class="tbl pltbl bct kd-tbl vct"><thead><tr><th rowspan="2" class="c">STT</th><th rowspan="2" class="st">' + first + '</th>' + (rk ? '<th rowspan="2" class="rk" title="Hạng A / B / C theo doanh thu và thói quen trả nợ, như tab Thu nợ Weekly">Hạng</th>' : '') +
       [[3, 0, 1], [5, 1, has.nf], [5, 2, has.v], [2, 3, has.log]].filter(function (a) { return a[2]; }).map(function (a) { return '<th colspan="' + a[0] + '" class="vg ' + GC[a[1]][0] + ' gl">' + GC[a[1]][1] + '</th>'; }).join('') + '</tr>' +
       '<tr>' + th('SL', 'g0', 1) + th('DT TT', 'g0') + th('BQ đơn/ngày', 'g0') + (has.nf ? sub('g1') : '') + (has.v ? sub('g2') : '') + (has.log ? th('SL', 'g3', 1) + th('DT TT', 'g3') : '') + '</tr></thead><tbody>';
-    t2 += row(R.tot, '', 'b tot') + rows.map(function (o, i) { return row(o, i + 1, ''); }).join('');
-    if (!rows.length) t2 += '<tr><td colspan="17" class="c" style="width:auto">Không có đơn trong kỳ này</td></tr>';
+    t2 += row(R.tot, '', 'b tot', rk) + rows.map(function (o, i) { return row(o, i + 1, '', rk); }).join('');
+    if (!rows.length) t2 += '<tr><td colspan="' + (rk ? 18 : 17) + '" class="c" style="width:auto">Không có đơn trong kỳ này</td></tr>';
     return t2 + '</tbody></table></div></div>';
   }
-  h += '<style>' +
+  h += (RK ? CN_RKCSS : '') + '<style>.vct td.rk,.vct th.rk{text-align:center!important;width:52px}' +
     '.vct{--vg0:59,130,246;--vg1:16,163,127;--vg2:217,119,6;--vg3:124,58,237}' +
     '.vct .g0{background:rgba(var(--vg0),.05)}.vct .g1{background:rgba(var(--vg1),.06)}.vct .g2{background:rgba(var(--vg2),.07)}.vct .g3{background:rgba(var(--vg3),.06)}' +
     '.vct tr.tot .g0{background:rgba(var(--vg0),.12)}.vct tr.tot .g1{background:rgba(var(--vg1),.13)}.vct tr.tot .g2{background:rgba(var(--vg2),.14)}.vct tr.tot .g3{background:rgba(var(--vg3),.13)}' +
@@ -7768,10 +7772,11 @@ function kdVcSpec(F, P, t, ys) {
     '.vct td.lai{font-weight:600}.vct td.bqd{font-weight:700}' +
     '</style>';
   h += table('Phân nhóm', R.pt);
-  h += '<div class="sec">Theo Khách hàng (DT giảm dần)</div>' + table('Khách hàng', R.kh);
+  h += '<div class="sec">Theo Khách hàng (DT giảm dần)</div>' + table('Khách hàng', R.kh, !!RK);
   h += '<div class="foot">Chỉ đơn KDVC (WO_DEPT_CD = LOG) đã trả hàng, bỏ đơn chưa có Phân tuyến. Theo ngày "Billing date" = tháng ghi nhận doanh thu (Billing date; không có thì ngày trả, sau 17h ngày cuối tháng sang tháng sau); "Trả hàng" = ngày trả hàng. ' +
     'Nhóm xe theo TRUCKER_CD: NF, LOG, còn lại là Vendor. DT TT = FARE_TOT (cước trước thuế). CF Cước = TT_DONGIA_VENDOR; Lãi gộp = FARE_TOT − TT_DONGIA_VENDOR; hai cột này và BQ/đơn (= Lãi gộp ÷ số đơn) chỉ tính đơn có đủ cả hai ô. ' +
-    'BQ đơn/ngày = SL ÷ số ngày của kỳ (kỳ đang chạy: tính đến hôm nay).</div>';
+    'BQ đơn/ngày = SL ÷ số ngày của kỳ (kỳ đang chạy: tính đến hôm nay).' +
+    (RK ? ' <b>Hạng</b> A / B / C = doanh thu bình quân × số ngày trả chậm, tính cho T' + Math.floor(rkD / 100) % 100 + '/' + Math.floor(rkD / 10000) + ', trên mọi đơn KDVC của khách, không đổi theo bộ lọc Phụ trách. Rê chuột vào hạng để xem lý do; bảng nguyên tắc ở cuối tab Thu nợ Weekly. "Mới" = chưa có nợ đến hạn; "–" = không theo dõi công nợ KDVC.' : '') + '</div>';
   // orders lacking FARE_TOT / vendor fare (error: delivered or billed orders must have both)
   S.vcErrLast = R.err;
   h += '<div class="sec">Đơn chưa có cước hoặc DT TT — ' + fmt.i(R.err.length) + ' đơn' + (R.err.length ? ' <button class="btn sm" id="vcErrCsv">Tải CSV</button>' : '') + '</div>';
