@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.ico?v=1" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
-<script src="sbweb.js?v=1798424786122"></script>
+<script src="sbweb.js?v=1798427240526"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3310,7 +3310,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"28/12/2026 09:26","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"28/12/2026 10:07","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -8929,7 +8929,7 @@ var GPUI = (function () {
   }
   function vTrip(box) {
     var done = F.gpTs === 'done', D = done ? doneTrips() : [];
-    var R = (done ? D.filter(match) : rows().filter(trip)).map(function (t) { return { dir: t.dir, grp: t.grp, t: t, g: whole(t) }; }).filter(function (x) { return x.g; }).sort(function (a, b) { return done ? b.t.t0 - a.t.t0 : a.t.t0 - b.t.t0; });   // by departure (user 28/12/2026): on the way = oldest first, finished = newest first
+    var R = (done ? D.filter(match) : rows().filter(trip)).map(function (t) { return { dir: t.dir, grp: t.grp, t: t, g: whole(t) }; }).filter(function (x) { return x.g; }).sort(function (a, b) { return b.t.t0 - a.t.t0; });   // by departure, newest first (user 28/12/2026)
     box.innerHTML = '<div class="gp-card"><h3>Tổng quan trình <span>' + (done ? 'trình đã trả hàng, xuất phát trong 10 ngày gần nhất' + (D.hid ? ' · không hiện ' + D.hid + ' trình thiếu GPS quá nửa' : '') : 'xe đang trên trình') + ' · Dừng từ 15 phút · Tổng trình = Chạy + Dừng + Ở CK · bấm vào số giờ để xem danh sách · bấm số xe để xem từng chặng</span></h3>'
       + tbl('<tr><th>Xe</th><th>Đơn · tuyến · KH</th><th class="num">Xuất phát</th><th>Tiến độ tuyến</th><th class="num">Chạy</th><th class="num">Dừng</th><th class="num">Ở CK</th><th class="num">Tổng trình</th><th class="num">TB km/h</th><th class="num">Kết thúc</th><th>Hiện tại</th></tr>', grpRows(R, 11, function (x) {
         var t = x.t, g = x.g, m = g.max, q = t.eta;
