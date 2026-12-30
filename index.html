@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.ico?v=1" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
-<script src="sbweb.js?v=1798493072927"></script>
+<script src="sbweb.js?v=1795492800000"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3310,7 +3310,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"29/12/2026 04:24","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"24/11/2026 11:00","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -8041,6 +8041,9 @@ button.dx-c{cursor:pointer}button.dx-c:hover{border-color:var(--c)}.dx-c>*{white
 .dx-r.h{position:sticky;top:var(--kdPin);z-index:4;background:var(--card);height:28px}.dx-r.h .dx-k span{position:absolute;font-size:11px;color:var(--sub);top:7px}
 .dx-fc{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.dx-fc>*{min-width:0}.dx-bars{display:flex;align-items:flex-end;gap:8px;height:170px;margin:12px 0 4px}.dx-bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}.dx-bars i{width:100%;max-width:44px;background:var(--c)}.dx-bars i.v{opacity:.4}.dx-bars small{color:var(--sub);font-size:11px;margin-top:4px}
 .dx-dr{position:fixed;right:0;top:0;bottom:0;width:min(680px,100vw);background:var(--card);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.2);z-index:70;padding:0 18px 16px;overflow:auto}.dx-drh{position:sticky;top:0;z-index:2;margin:0 -18px;padding:14px 18px 10px;background:var(--card);border-bottom:1px solid var(--line)}.dx-od td,.dx-od th{padding-left:6px!important;padding-right:6px!important}.dx-od .ot{background:var(--waS);font-weight:600}.dx-cs td{background:var(--waS)}.dx-cs i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}.dx-dr h2{margin:0;font-size:21px}.dx-dr .x{float:right}
+.dx-sum .st{min-width:120px}.dx-sum thead tr:nth-child(2) th{top:33px}.dx-sum th.g{text-align:center;border-left:1px solid var(--line)}.dx-sum th.sl,.dx-sum td.sl{border-left:1px solid var(--line)}.dx-sum th.L,.dx-sum th.C{color:var(--c)}.dx-sum td.n{width:9%}
+.dx-num{border:0;background:none;color:inherit;font:inherit;font-variant-numeric:tabular-nums;min-width:34px;padding:1px 8px;border-radius:6px;cursor:pointer;text-align:right}.dx-num:hover{background:var(--pri2);color:#fff}.dx-num.b{background:var(--baS);color:var(--ba);font-weight:600}
+.dx-dr.wide{width:min(860px,100vw)}.dx-dr tr.cap td{background:var(--s);color:var(--c);font-weight:700}.dx-dr a{color:var(--pri);text-decoration:none;white-space:nowrap}.dx-dr a:hover{text-decoration:underline}
 .dx-stp{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:12px 0}.dx-stp div{border-top:4px solid var(--line);padding-top:5px;font-size:11.5px;color:var(--sub)}.dx-stp .on{border-color:var(--c);color:var(--ink)}.dx-stp b{display:block}
 @media(max-width:1000px){.dx-heads,.dx-fc{grid-template-columns:1fr}.dx-cols{grid-template-columns:1fr 1fr}.dx-scr{overflow-x:auto}.dx-scr>.in{min-width:800px}.dx-r.h{position:static}}
 @media(max-width:700px){.dx-ch{min-height:0}.dx-g{grid-template-columns:minmax(0,1fr)}.dx .filters>.f:first-child{grid-column:1/-1;flex:0 0 100%;max-width:none}.dx-bars{gap:3px}.dx-bars small{font-size:9px}}
@@ -8165,6 +8168,19 @@ var DXCalc = {
   bySan: function (a, b) { var p = (a.vn ? '2' : a.off ? '1' + a.off : '0') + '|' + a.rd, q = (b.vn ? '2' : b.off ? '1' + b.off : '0') + '|' + b.rd; return p < q ? -1 : p > q ? 1 : a.xe < b.xe ? -1 : 1; },
   /** May the truck take a new outbound order on its eta? Not when one is assigned, when it is gone for long, back for the trucker's own reasons (vn), or an outside truck past its norm. */
   free: function (t) { return t.col !== 'OLD' && !t.vn && t.st !== 'NHAN' && !t.nxt && !(t.ext && t.late); },
+  /** Is the truck on a trip now (user 30/12/2026)? From its departure until the outbound cargo is delivered; own trucks (LOG, NF) and trucks with a return order: until the
+   *  return cargo is delivered. Not: still loading, released ("thả xe"), back, gone for long. */
+  onTrip: function (t) { return t.col === 'DI' || t.col === 'VE' || t.col === 'TRA' && !t.tha; },
+  /** Trucks behind one number of the table Xe trên trình: nx ('*' = all), ln ('' = both), kind F = regular (LOG + the user's list), H = one-off hire, '' = both, X = not on a trip, B = on a trip past its limit, A = all. */
+  pick: function (A, nx, ln, kind) {
+    return A.filter(function (t) {
+      if (nx !== '*' && t.nx !== nx || ln && t.ln !== ln) return false;
+      var on = DXCalc.onTrip(t);
+      return kind === 'A' || (kind === 'X' ? !on : on && (!kind || (kind === 'B' ? t.bad : kind === 'H' ? !!t.hd : !t.hd)));
+    });
+  },
+  /** Phone of the truck's current driver: the newest order he drove that has one. */
+  telOf: function (t) { for (var i = t.t.length - 1; i >= 0; i--) if (t.t[i].tel && t.t[i].drv === t.drv) return t.t[i].tel; return ''; },
   /** Lane totals over trucks L (already filtered): n, own (LOG + NF) = running the lane now, all but "lâu chưa quay lại"; ready / soon = trucks expected to serve it next: soon = free within 2 days, not ready yet; gap = ready + soon − orders without truck. */
   lane: function (L, pend, ln, now) {
     var A = L.filter(function (t) { return t.ln === ln && t.col !== 'OLD'; }), F = L.filter(function (t) { return t.home === ln && DXCalc.free(t); }), r = { n: A.length, log: 0, nf: 0, st: {}, pend: 0 };
@@ -8176,7 +8192,7 @@ var DXCalc = {
   }
 };
 // </dxcalc>
-var DX_LN = { L: 'Lào', C: 'CPC' }, DX_VIEWS = [['bang', 'Bảng điều phối'], ['gio', 'Dòng thời gian'], ['nha', 'Theo nhà xe'], ['ds', 'Danh sách xe'], ['dubao', 'Dự báo xe']];
+var DX_LN = { L: 'Lào', C: 'CPC' }, DX_VIEWS = [['bang', 'Bảng điều phối'], ['gio', 'Dòng thời gian'], ['nha', 'Theo nhà xe'], ['ds', 'Xe trên trình'], ['dubao', 'Dự báo xe']];
 var DX_ST = { NHAN: ['Nhận hàng đi', 'ngày đã ghép đơn'], DI: ['Đang đi', 'ngày từ lúc xuất phát'], TRA: ['Đã trả, chưa có chuyến về', 'ngày từ lúc trả hàng'], VE: ['Đang về có hàng', 'ngày từ lúc bốc hàng'], SAN: ['Đã trả hàng về / Về không', 'số ngày đã về'], OLD: ['Lâu chưa quay lại', 'trên 20 ngày'] };
 var DX_IC = { NHAN: '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>', DI: '<path d="M2 6h12v10H2zM14 9h4l4 4v3h-8"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>', TRA: '<path d="M12 3v11M7 9l5 5 5-5M4 16v5h16v-5"/>',
   VE: '<g transform="matrix(-1 0 0 1 24 0)"><path d="M2 6h12v10H2zM14 9h4l4 4v3h-8M5 11h6"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></g>', SAN: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>', OLD: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' };
@@ -8247,12 +8263,11 @@ function renderDx(el, tabs, F) {
   el.querySelector('#dxQ').oninput = function () { S.dxQ = this.value; dxBody(F); };
   el.querySelector('#dxRe').onclick = function () { S.dxPack = null; render(); };
   el.firstChild.onclick = function (e) {
-    var b = e.target.closest('[data-dxv],[data-dxx],[data-dxn],[data-dxs]'); if (!b) return;
+    var b = e.target.closest('[data-dxv],[data-dxx],[data-dxg]'); if (!b || e.target.closest('a')) return;
     var d = b.dataset;
-    if (d.dxx) { dxDetail(d.dxx); return; }
-    if (d.dxs) { S.dxSort = { k: d.dxs, d: S.dxSort && S.dxSort.k === d.dxs ? -S.dxSort.d : 1 }; dxBody(F); return; }
+    if (d.dxx) { if (!b.closest('.dx-dr')) S.dxG = ''; dxDetail(d.dxx); return; }
+    if (d.dxg) { dxGroup(d.dxg); return; }
     if (d.dxv) F.dxV = d.dxv;
-    if (d.dxn) { F.dxNx = d.dxn; F.dxV = 'ds'; }
     store('dv_F', F); render();
   };
   dxBody(F);
@@ -8293,6 +8308,7 @@ function dxBody(F) {
   var B = S.dxB, q = String(S.dxQ || '').trim().toLowerCase(), box = document.getElementById('dxBody'); if (!box) return;
   var N = B.X.filter(function (t) { return (!F.dxNx || (F.dxNx === '*' ? t.ext : F.dxNx === '+' ? !t.ext : t.nx === F.dxNx)) && (!q || (t.xe + ' ' + t.drv).toLowerCase().indexOf(q) >= 0); });
   var A = N.filter(function (t) { return !F.dxLn || t.ln === F.dxLn; }), lns = F.dxLn ? [F.dxLn] : ['L', 'C'];
+  S.dxA = A;   // what the side lists are taken from
   box.innerHTML = { bang: dxBoard, gio: dxTime, nha: dxNha, ds: dxList, dubao: dxFc }[F.dxV](A, lns, B, N);
   document.getElementById('dxAt').textContent = dxD(S.dxPack.built);
   kdCnFit();
@@ -8357,7 +8373,7 @@ function dxNha(A, lns, B) {
   var m = dxBy(A), mh = dxBy(Hd); Object.keys(mh).forEach(function (k) { m[k] = m[k] || []; });
   var K = dxNx(m);
   function row(n, L, tot) {
-    var h = '<tr class="' + (tot ? 'b tot' : 'k') + '"' + (tot ? '' : ' data-dxn="' + esc(n) + '"') + '><td class="st"><b>' + esc(n) + '</b></td><td class="n b2">' + L.length + '</td>';
+    var h = '<tr class="' + (tot ? 'b tot' : 'k') + '"' + (tot ? '' : ' data-dxg="' + esc(n) + '||A"') + '><td class="st"><b>' + esc(n) + '</b></td><td class="n b2">' + L.length + '</td>';
     lns.forEach(function (l) {
       var Q = L.filter(function (t) { return t.ln === l && t.col !== 'OLD'; }), c = function (a) { return dxN(Q, function (t) { return a.indexOf(t.st) >= 0; }) || ''; };
       h += '<td class="n">' + (Q.length ? '<span class="dx-t ' + l + '">' + Q.length + '</span>' : '') + '</td><td class="n">' + c(['NHAN', 'DI']) + '</td><td class="n">' + c(['TRA', 'VE']) + '</td><td class="n">' + c(['SAN']) + '</td>';
@@ -8369,16 +8385,43 @@ function dxNha(A, lns, B) {
   }
   var hd = '<th class="st">Nhà xe</th><th class="n">Số xe</th>' + lns.map(function (l) { return '<th class="n ' + l + '">Tuyến ' + DX_LN[l] + '</th><th class="n">Đang đi</th><th class="n">Chờ về, đang về</th><th class="n">Sẵn sàng</th>'; }).join('') + '<th class="n">Cần chú ý</th><th class="n">Lâu chưa quay lại</th>' +
     [B.cur, B.prev].map(function (ym) { return lns.map(function (l) { return '<th class="n">Chuyến ' + DX_LN[l] + ' ' + dxMon(ym) + '</th>'; }).join(''); }).join('');
-  return dxTable(hd, row('Tổng cộng', A, true) + K.map(function (k) { return row(k, m[k]); }).join('')) + '<div class="foot">Bấm vào nhà xe để xem danh sách biển số. Số xe theo tuyến không gồm xe lâu chưa quay lại. Số xe không gồm xe huy động đã trả hàng; số chuyến thì có.</div>';
+  return dxTable(hd, row('Tổng cộng', A, true) + K.map(function (k) { return row(k, m[k]); }).join('')) + '<div class="foot">Bấm vào nhà xe để xem danh sách xe, lái xe, số điện thoại. Số xe theo tuyến không gồm xe lâu chưa quay lại. Số xe không gồm xe huy động đã trả hàng; số chuyến thì có.</div>';
 }
+/** Xe trên trình (user 30/12/2026): trucks on a trip now, per trucker and lane, regular / one-off hire. Every number opens its trucks in the side panel. */
 function dxList(A, lns, B) {
-  var C = [['xe', 'Biển số'], ['nx', 'Nhà xe'], ['ln', 'Tuyến'], ['fix', 'Được phân'], ['col', 'Trạng thái'], ['o', 'Xuất phát đi', 1], ['days', 'Số ngày', 1], ['wn', 'Cảnh báo khi quá', 1], ['eta', 'Dự kiến về', 1], ['L', 'Lào ' + dxMon(B.cur), 1], ['C', 'CPC ' + dxMon(B.cur), 1], ['pL', 'Lào ' + dxMon(B.prev), 1], ['pC', 'CPC ' + dxMon(B.prev), 1], ['ci', 'Check-in LOG'], ['drv', 'Tài xế']];
-  var s = S.dxSort || { k: 'days', d: -1 }, val = function (t) { return s.k in t.m ? t.m[s.k] : s.k === 'col' ? DXCalc.ST.indexOf(t.col) : s.k === 'ci' ? (t.ci ? t.ci[0] : '') : s.k === 'wn' ? t.wn || 0 : t[s.k]; };
-  var L = A.slice().sort(function (a, b) { var p = val(a), q = val(b); return (p < q ? -1 : p > q ? 1 : 0) * s.d || (a.xe < b.xe ? -1 : 1); });
-  return dxTable(C.map(function (c, i) { return '<th class="' + (i ? c[2] ? 'n' : '' : 'st') + '"><button data-dxs="' + c[0] + '">' + c[1] + (s.k === c[0] ? (s.d < 0 ? ' ▼' : ' ▲') : '') + '</button></th>'; }).join(''), L.map(function (t) {
-    return '<tr class="k" data-dxx="' + esc(t.xe) + '"><td class="st"><b>' + esc(t.xe) + '</b></td><td>' + esc(t.nx) + '</td><td>' + dxTag(t.ln) + '</td><td>' + (t.fix ? DX_LN[t.fix] : '') + '</td><td>' + (t.tha && t.col !== 'OLD' ? 'Thả xe, đếm từ ngày trả hàng' : DX_ST[t.col][0]) + (dxNghi(t.xe, 7).length ? ' · tài ' + esc(dxNghi(t.xe, 7).join(', ').replace(/^tài /, '')) : '') + '</td><td class="n">' + dxD(t.o) + '</td><td class="n"><span class="dx-p ' + (t.bad ? 'b' : '') + '">' + t.days + '</span></td><td class="n">' + (t.wn !== undefined ? t.wn : t.st === 'SAN' ? '' : DXCalc.GHEP) + '</td><td class="n">' +
-      (t.col === 'OLD' ? '' : t.st === 'SAN' ? (t.vn ? 'về việc nhà xe' : t.off ? '<span class="dx-p w">nghỉ, từ ' + dxDm(t.eta) + '</span>' : '<span class="dx-p g">đã về</span>') : t.late ? 'quá hạn' : dxDm(t.eta)) + '</td>' + ['L', 'C', 'pL', 'pC'].map(function (k) { return '<td class="n">' + (t.m[k] || '') + '</td>'; }).join('') + '<td>' + (t.ci ? esc(t.ci[0]) + ' ' + dxD(t.ci[1]) : '') + '</td><td>' + esc(t.drv) + '</td></tr>';
-  }).join('') || '<tr><td colspan="15" class="c" style="width:auto">Không có xe trong bộ lọc này</td></tr>');
+  var by = {}, nxs = dxBy(A); Object.keys(nxs).forEach(function (n) { by[n] = DXCalc.pick(A, n, '', '').length; });
+  function num(nx, ln, kind, cls) { var n = DXCalc.pick(A, nx, ln, kind).length; return n ? '<button class="dx-num ' + (cls || '') + '" data-dxg="' + esc(nx + '|' + ln + '|' + kind) + '" title="Xem danh sách ' + n + ' xe">' + n + '</button>' : ''; }
+  function row(nx) {
+    var tot = nx === '*';
+    return '<tr class="' + (tot ? 'b tot' : 'k') + '" data-dxg="' + esc(nx) + '||' + (by[nx] || tot ? '' : 'X') + '"><td class="st"><b>' + (tot ? 'Tổng cộng' : esc(nx)) + '</b></td>' +
+      lns.map(function (l) { return '<td class="n sl">' + num(nx, l, 'F') + '</td><td class="n">' + num(nx, l, 'H') + '</td><td class="n b2">' + num(nx, l, '') + '</td>'; }).join('') +
+      '<td class="n sl b2">' + num(nx, '', '') + '</td><td class="n">' + num(nx, '', 'B', 'b') + '</td><td class="n sl">' + num(nx, '', 'X') + '</td></tr>';
+  }
+  var K = dxNx(by);
+  if (!K.length) return '<p class="sub">Không có xe trong bộ lọc này</p>';
+  return dxTable('<th class="st" rowspan="2">Nhà xe</th>' + lns.map(function (l) { return '<th class="g ' + l + '" colspan="3">Đi ' + DX_LN[l] + '</th>'; }).join('') + '<th class="g" colspan="2">Đang trên trình</th><th class="n sl" rowspan="2" title="Đang nhận hàng, thả xe, đã về, lâu chưa quay lại">Không trên trình</th></tr><tr>' +
+    lns.map(function (l) { return '<th class="n sl">Cố định</th><th class="n">Huy động</th><th class="n">Cộng</th>'; }).join('') + '<th class="n sl">Tổng xe</th><th class="n">Quá mốc ngày</th>', row('*') + K.map(row).join('')).replace('kd-tbl', 'kd-tbl dx-sum') +
+    '<div class="foot"><b>Bấm vào số hoặc tên nhà xe</b> để xem từng xe: trạng thái, số ngày, lái xe, số điện thoại. <b>Đang trên trình:</b> từ lúc xuất phát đến khi trả hàng đi; xe LOG, NF và xe ngoài đã gán đơn về thì đến khi trả xong hàng về. Xe ngoài đã trả hàng, không có đơn về (thả xe) không tính. <b>Cố định:</b> xe LOG và xe trong danh sách "DS xe cố định CPC - Lào". <b>Huy động:</b> xe còn lại. Tuyến đếm theo chuyến xe đang chạy.</div>';
+}
+function dxTel(p) { return p ? '<a href="tel:' + esc(p) + '">' + esc(p.replace(/^(\d{4})(\d{3})(\d{3})$/, '$1 $2 $3')) + '</a>' : ''; }
+function dxStT(t) { return t.boc ? 'Đang bốc hàng về' : t.vn ? 'Về việc nhà xe' : t.emp && t.col === 'SAN' ? 'Đã về không' : t.col === 'SAN' ? 'Đã trả hàng về' : t.col === 'TRA' && t.tha ? 'Thả xe, đã trả hàng' : t.col === 'TRA' && t.back ? 'Đã trả, có đơn về' : DX_ST[t.col][0]; }
+/** Side panel with the trucks behind a number: key = 'trucker|lane|kind' (DXCalc.pick). */
+function dxGroup(key) {
+  var k = key.split('|'), box = document.getElementById('dxDr'); if (!box) return;
+  var L = DXCalc.pick(S.dxA, k[0], k[1], k[2]), all = k[0] === '*', g = {}, od = { L: 0, C: 1 };
+  S.dxG = key;
+  L.forEach(function (t) { var i = od[t.ln] + (t.hd ? '1' : '0') + t.ln; (g[i] = g[i] || []).push(t); });
+  var nT = { F: 'xe cố định đang trên trình', H: 'xe huy động đang trên trình', X: 'xe không trên trình', B: 'xe trên trình quá mốc ngày', A: 'xe', '': 'xe đang trên trình' }[k[2]], nc = all ? 8 : 7;
+  box.innerHTML = '<aside class="dx-dr wide" role="dialog" aria-label="Danh sách xe"><div class="dx-drh"><button class="btn sm x" id="dxX">Đóng</button><h2>' + (all ? 'Tất cả nhà xe' : esc(k[0])) + (k[1] ? ' · ' + DX_LN[k[1]] : '') + '</h2><div class="sub"><b>' + L.length + '</b> ' + nT + '. Bấm vào xe để xem chi tiết và các đơn gần nhất.</div></div>' +
+    '<div class="dx-scr" style="margin-top:8px"><table class="tbl dx-od" style="width:100%"><thead><tr><th>Biển số</th>' + (all ? '<th>Nhà xe</th>' : '') + '<th>Trạng thái</th><th class="n" title="Số ngày ở trạng thái này. Đỏ: quá mốc cảnh báo">Số ngày</th><th class="n">Xuất phát</th><th class="n" title="Số ngày từ lúc xuất phát đi">Cả trình</th><th>Lái xe</th><th>Số điện thoại</th></tr></thead><tbody>' +
+    (Object.keys(g).sort().map(function (i) {
+      var Q = g[i].sort(function (a, b) { return DXCalc.ST.indexOf(a.col) - DXCalc.ST.indexOf(b.col) || b.days - a.days || (a.xe < b.xe ? -1 : 1); });
+      return '<tr class="cap ' + Q[0].ln + '"><td colspan="' + nc + '">' + DX_LN[Q[0].ln] + ' · ' + (Q[0].hd ? 'Huy động' : 'Cố định') + ' · ' + Q.length + ' xe</td></tr>' + Q.map(function (t) {
+        var ng = dxNghiT(t.ng).join(', '), old = t.col === 'OLD';
+        return '<tr class="k" data-dxx="' + esc(t.xe) + '"><td><b>' + esc(t.xe) + '</b></td>' + (all ? '<td>' + esc(t.nx) + '</td>' : '') + '<td>' + esc(dxStT(t)) + (ng ? ' <span class="dx-p ' + (t.hit ? 'b' : 'w') + '">' + esc(ng) + '</span>' : '') + '</td><td class="n"><span class="dx-p ' + (t.bad && !old ? 'b' : '') + '">' + (old ? t.inact : t.days) + '</span></td><td class="n">' + (t.st === 'NHAN' ? 'chưa đi' : dxD(t.o)) + '</td><td class="n">' + (DXCalc.onTrip(t) ? t.age : '') + '</td><td>' + esc(t.drv) + '</td><td>' + dxTel(DXCalc.telOf(t)) + '</td></tr>';
+      }).join('');
+    }).join('') || '<tr><td colspan="' + nc + '">Không có xe</td></tr>') + '</tbody></table></div><p class="sub" style="margin:8px 0 0">Số ngày: đang đi tính từ lúc xuất phát, đã trả tính từ lúc trả hàng, đang về tính từ lúc bốc hàng về. Đỏ là quá mốc cảnh báo.' + (L.some(function (t) { return !DXCalc.telOf(t); }) ? ' Ô điện thoại trống: ELSA chưa có số.' : '') + '</p></aside>';
+  var x = document.getElementById('dxX'); x.onclick = function () { dxDetail(''); }; x.focus();
 }
 function dxFc(A, lns, B, N) {
   var D = DXCalc.DAY;
@@ -8400,9 +8443,9 @@ function dxCsNm(k) { return DX_CS[k] || 'Check-in ' + k; }
 function dxSpan(a, b) { return a === b ? dxD(a) : dxD(a) + '–' + dxD(b); }
 function dxDetail(xe) {
   var box = document.getElementById('dxDr'), B = S.dxB; if (!box || !B) return;
-  var t = B.X.filter(function (x) { return x.xe === xe; })[0]; if (!t) { box.innerHTML = ''; return; }
+  var t = B.X.filter(function (x) { return x.xe === xe; })[0]; if (!t) { box.innerHTML = ''; S.dxG = ''; return; }
   var c = t.t.filter(function (o) { return o.wo === t.cur; })[0], hd = t.t.slice(-12).some(function (o) { return o.drv; });   // hd: driver column
-  box.innerHTML = '<aside class="dx-dr ' + t.ln + '" role="dialog" aria-label="Chi tiết xe"><div class="dx-drh"><button class="btn sm x" id="dxX">Đóng</button><h2>' + esc(t.xe) + '</h2><div class="sub">' + esc(t.nx) + (t.drv ? ' · ' + esc(t.drv) : '') + (t.nx === 'LOG' && t.ci && t.ci[2] ? ' · phụ trách <b title="' + esc(t.ci[2]) + '">' + esc(ptShort(t.ci[2])) + '</b>' : '') + (t.ci ? ' · check-in ' + dxD(t.ci[1]) + ': ' + esc(t.ci[0]) : '') + (t.fix ? '<br>Được phân tuyến ' + DX_LN[t.fix] + (t.ss ? ' · web Xe sẵn sàng: ' + esc(t.ss) : '') : '') + '</div></div><p>' + dxTag(t.ln) + ' ' + DX_ST[t.col][0] +
+  box.innerHTML = '<aside class="dx-dr ' + t.ln + '" role="dialog" aria-label="Chi tiết xe"><div class="dx-drh"><button class="btn sm x" id="dxX">Đóng</button>' + (S.dxG ? '<button class="btn sm x" style="margin-right:6px" data-dxg="' + esc(S.dxG) + '">← Danh sách</button>' : '') + '<h2>' + esc(t.xe) + '</h2><div class="sub">' + esc(t.nx) + (t.drv ? ' · ' + esc(t.drv) : '') + (DXCalc.telOf(t) ? ' · ' + dxTel(DXCalc.telOf(t)) : '') + (t.nx === 'LOG' && t.ci && t.ci[2] ? ' · phụ trách <b title="' + esc(t.ci[2]) + '">' + esc(ptShort(t.ci[2])) + '</b>' : '') + (t.ci ? ' · check-in ' + dxD(t.ci[1]) + ': ' + esc(t.ci[0]) : '') + (t.fix ? '<br>Được phân tuyến ' + DX_LN[t.fix] + (t.ss ? ' · web Xe sẵn sàng: ' + esc(t.ss) : '') : '') + '</div></div><p>' + dxTag(t.ln) + ' ' + DX_ST[t.col][0] +
     (t.wn !== undefined ? ', ' + { DI: 'xuất phát ' + dxD(t.o), TRA: 'trả hàng ' + dxD((t.t.filter(function (o) { return o.wo === t.cur; })[0].un || '').slice(0, 10)), VE: 'bốc hàng về ' + dxD((c.arr || c.dep).slice(0, 10)) }[t.st] + ', đã <span class="dx-p ' + (t.bad ? 'b' : '') + '">' + t.days + ' ngày</span>' + (t.st === 'TRA' ? dxWaitT(t, t.days) : '') + (t.boc ? ', chưa xuất phát về' : '') + (t.st === 'TRA' && t.back ? '. Đã gán đơn về ' + esc(t.back) + ', chưa bốc hàng' : '') + '. Tổng ' + t.age + ' ngày từ lúc xuất phát đi' + (t.late ? '' : ', dự kiến về ' + dxDm(t.eta)) : t.st === 'SAN' ? ', đã chờ ' + t.idle + ' ngày' + (t.emp ? ' (về không, tính từ 1 ngày sau ngày trả hàng)' : t.vn ? ' (về việc nhà xe, tính từ 1 ngày sau ngày trả hàng, <b>không tính là sẵn sàng</b>)' : '') + dxWaitT(t, t.idle) : t.st === 'NHAN' ? (t.gh ? ', đã ghép <span class="dx-p ' + (t.bad ? 'b' : '') + '">' + t.gh + ' ngày</span> chưa xuất phát' : ', ghép hôm nay') + (t.hit ? '. <span class="dx-p b">Vướng lịch nghỉ của lái xe, cần đổi tài hoặc đổi xe</span>' : '') : '') + (t.st !== 'NHAN' && t.nxt ? '. Đã gán đơn đi ' + esc(t.nxt) : '') + '</p>' + dxPos(t) + (dxNghi(t.xe, 60).length ? '<p><span class="dx-p w">Lái xe ' + esc(dxNghi(t.xe, 60).join('; ')) + '</span></p>' : '') +
     '<b>Đơn gần nhất: ' + esc(c.wo) + '</b> <span class="sub">' + esc(c.kh + ' · ' + c.rt + ' · ' + c.pt) + '</span><div class="dx-stp">' + [['Nhận hàng', c.arr], ['Xuất phát', c.dep], ['Cửa khẩu', c.ck], ['Điểm trả', c.dt], ['Trả hàng', c.un]].map(function (s) { return '<div class="' + (s[1] ? 'on' : '') + '"><b>' + s[0] + '</b>' + (dxD(s[1]) || 'chưa có') + '</div>'; }).join('') + '</div>' +
     '<div class="dx-kv" style="margin-bottom:12px"><span>' + dxMon(B.cur) + ': Lào <b>' + t.m.L + '</b> · CPC <b>' + t.m.C + '</b></span><span>' + dxMon(B.prev) + ': Lào <b>' + t.m.pL + '</b> · CPC <b>' + t.m.pC + '</b></span></div><table class="tbl dx-od"><thead><tr><th>Đơn</th>' + (hd ? '<th>Lái xe</th>' : '') + '<th>Phân tuyến</th><th>Tuyến</th><th class="n">Xuất phát</th><th class="n">Trả hàng</th></tr></thead><tbody>' +
