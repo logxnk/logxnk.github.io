@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.ico?v=1" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
-<script src="sbweb.js?v=1798692718669"></script>
+<script src="sbweb.js?v=1798757639113"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1004,7 +1004,9 @@ var MODULES = [
     { id: 'dv', name: 'Điều vận', icon: 'route', render: function (el, P) { if (typeof renderDV === 'function') renderDV(el, P); else el.innerHTML = '<div class="err">Thiếu KdUi.html.</div>'; } },
     { id: 'raw', name: 'Dữ liệu gốc KD–DV', icon: 'table', render: renderRaw }] },
   { id: 'pkte', name: 'Phòng Kế toán', pages: [{ id: 'cn', name: 'Công nợ & dòng tiền', icon: 'coin', render: renderTCKT }] },
-  { id: 'hcns', name: 'Phòng HCNS', soon: true, pages: [{ id: 'home', name: 'Nhân sự & lái xe', icon: 'people', soon: true }] },
+  { id: 'hcns', name: 'Phòng HCNS', pages: [   // HcUi.html + HcCalc.html (data: Hcns.gs packs hc / hcl, docs/60); two pages so that pay is granted on its own
+    { id: 'home', name: 'Nhân sự lái xe', icon: 'people', render: function (el, P) { if (typeof renderHcHome === 'function') renderHcHome(el, P); else el.innerHTML = '<div class="err">Thiếu HcUi.html.</div>'; } },
+    { id: 'luong', name: 'Lương & thưởng lái xe', icon: 'coin', render: function (el, P) { if (typeof renderHcPay === 'function') renderHcPay(el, P); else el.innerHTML = '<div class="err">Thiếu HcUi.html.</div>'; } }] },
   { id: 'ai', name: 'Trợ lý (AI)', pages: [{ id: 'chat', name: 'Hỏi AI', icon: 'ai', render: renderAI }] },
   { id: 'cbt', name: 'CBT', pages: [{ id: 'ln', name: 'CBT', icon: 'cbt', render: function (el, P) { if (typeof renderCbt === 'function') renderCbt(el, P); else el.innerHTML = '<div class="err">Thiếu CbtUi.html.</div>'; } }] }   // CbtUi.html (data: Cbt.gs pack cbt); not tied to S.ai
 ];
@@ -3310,7 +3312,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"31/12/2026 11:51","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"01/01/2027 05:53","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -10824,6 +10826,660 @@ function cbsClick(e) {
     lb.innerHTML = '<div><button type="button" class="btn" data-cbs="lbx">Đóng ảnh</button></div><div class="s"><img alt="Ảnh báo giá gốc, cỡ lớn" src="' + esc(CBS.view) + '"></div>';
     document.getElementById('cbsRoot').appendChild(lb); lb.querySelector('button').focus();
   } else if (a === 'lbx') { var l2 = document.getElementById('cbsLb'); if (l2) l2.parentNode.removeChild(l2); }
+}
+</script>
+<script>
+/* HcCalc.html: maths of the HR driver pages (docs/60-hcns-lai-xe.md). Packs: hc (profiles + working days), hcl (pay, thousand VND). Pure, tested in tests/hcns.test.js. */
+// <calc>
+var HCCalc = (function () {
+  var DAY = 86400000, ms = function (d) { return Date.parse(d + 'T00:00:00Z'); };
+  function days(a, b) { return Math.round((ms(b) - ms(a)) / DAY); }               // b - a in days
+  function years(a, b) { return a && b ? Math.max(0, days(a, b) / 365.25) : null; }
+  function addDays(d, n) { return new Date(ms(d) + n * DAY).toISOString().slice(0, 10); }
+  function sum(a, f) { return a.reduce(function (s, x) { return s + (f ? f(x) : x || 0); }, 0); }
+  function group(list, f) { var o = {}; list.forEach(function (x) { var k = f(x); o[k] = (o[k] || 0) + 1; }); return o; }
+  function ym(y, m) { return y + '-' + (m < 10 ? '0' : '') + m; }
+
+  var SEN = [['<1 năm', 1], ['1 – <3 năm', 3], ['3 – <5 năm', 5], ['5 – <10 năm', 10], ['10 – <15 năm', 15], ['15 năm trở lên', 1e9]];
+  var AGE = [['Dưới 30', 30], ['30 – 39', 40], ['40 – 49', 50], ['50 – 54', 55], ['55 trở lên', 1e9]];
+  function band(B, v) { if (v === null) return 'Chưa ghi'; for (var i = 0; i < B.length; i++) if (v < B[i][1]) return B[i][0]; }
+  /** [[label, count]] in band order; "Chưa ghi" last when present. */
+  function bands(B, list, f) { var g = group(list, function (x) { return band(B, f(x)); }); return B.map(function (b) { return [b[0], g[b[0]] || 0]; }).concat(g['Chưa ghi'] ? [['Chưa ghi', g['Chưa ghi']]] : []); }
+  /** Drivers: code LX-…; KTH… is dropped in Hcns.gs, any other code is reported in problems() and never counted. */
+  function drivers(hc) { return hc.drv.filter(function (d) { return /^LX-\d+$/.test(d.id); }); }
+  function working(hc) { return drivers(hc).filter(function (d) { return d.on; }); }
+
+  /**
+   * Movement of a payroll year, from working days (the profile file has no leaving date):
+   *  on the job in month m = has working days in m, or is on that payroll with 0 days and still "Working" (on leave).
+   *  joined = joining date in the month. Left = status Out → the last month with working days (none in the year → left before it).
+   */
+  function moves(hc, y) {
+    var A = hc.att[y], by = {}, ds = drivers(hc);
+    if (!A) return { y: y, months: [], joins: [], leaves: [] };
+    ds.forEach(function (d) { by[d.id] = d; });
+    var joins = ds.filter(function (d) { return d.join.slice(0, 4) === String(y); }).map(function (d) { return { d: d, ym: d.join.slice(0, 7) }; });
+    var leaves = [];
+    Object.keys(A.d).forEach(function (id) {
+      var d = by[id], last = 0;
+      A.d[id].forEach(function (v, i) { if (v > 0) last = A.months[i]; });
+      if (d && !d.on && last) leaves.push({ d: d, ym: ym(y, last) });
+    });
+    var rows = A.months.map(function (m, i) {
+      var k = ym(y, m), n = 0, dy = 0, act = 0;
+      Object.keys(A.d).forEach(function (id) { var v = A.d[id][i]; if (v > 0) { act++; dy += v; } if (v > 0 || (v === 0 && by[id] && by[id].on)) n++; });
+      var J = joins.filter(function (x) { return x.ym === k; }).length, L = leaves.filter(function (x) { return x.ym === k; }).length;
+      return { m: m, ym: k, n: n, act: act, days: dy, avg: act ? dy / act : 0, join: J, leave: L, end: n - L };
+    });
+    var avgN = rows.length ? sum(rows, function (r) { return r.n; }) / rows.length : 0;
+    var byYm = function (a, b) { return a.ym < b.ym ? 1 : a.ym > b.ym ? -1 : a.d.id < b.d.id ? -1 : 1; };
+    return { y: y, months: rows, joins: joins.sort(byYm), leaves: leaves.sort(byYm), avgN: avgN, turn: avgN ? leaves.length / avgN : 0 };
+  }
+
+  /** State of a date: {k: 'none' | 'over' | 'soon' | 'ok', n: days left}. */
+  function due(d, today, warn) { if (!d) return { k: 'none', n: null }; var n = days(today, d); return { k: n < 0 ? 'over' : n <= (warn || 60) ? 'soon' : 'ok', n: n }; }
+  /** One driver with every derived figure used on the pages. */
+  function info(d, hc, warn) {
+    var T = hc.today, miss = hc.docs.filter(function (x) { return d.doc[x[0]] === 0; }), unk = hc.docs.filter(function (x) { return d.doc[x[0]] === null; });
+    var lack = [['sdt', 'Số điện thoại'], ['cccd', 'Số CCCD'], ['mst', 'Mã số thuế'], ['bhxh', 'Số BHXH'], ['stk', 'Tài khoản lương']].filter(function (x) { return !d.inf[x[0]]; });
+    return { d: d, sen: years(d.join, T), age: years(d.bd, T), lic: due(d.le, T, warn), con: d.ct === 'KXD' ? { k: 'ok', n: null } : due(d.ce, T, warn), tr: due(d.te, T, warn), miss: miss, unk: unk, lack: lack, has: hc.docs.length - miss.length - unk.length };
+  }
+  function infos(hc, warn) { return working(hc).map(function (d) { return info(d, hc, warn); }); }
+
+  /** Problems in the source files HR has to correct: [{t: title, why, ids: [[id, name, detail]]}]. hcl optional. */
+  function problems(hc) {
+    var W = working(hc), T = hc.today, out = [], vn = function (d) { return d ? d.slice(8) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : ''; };
+    function add(t, why, list) { if (list.length) out.push({ t: t, why: why, ids: list }); }
+    var row = function (f) { return function (d) { return [d.id, d.n, f ? f(d) : '']; }; };
+    add('Mã không phải lái xe', 'Mã không theo dạng LX-…, không tính vào số liệu.', hc.drv.filter(function (d) { return !/^LX-\d+$/.test(d.id); }).map(row(function (d) { return d.on ? 'Working' : 'Out'; })));
+    add('GPLX quá hạn theo hồ sơ mà vẫn đang làm', 'Có thể đã đổi bằng nhưng chưa cập nhật ngày hết hạn. Cần kiểm tra bằng gốc.', W.filter(function (d) { return d.le && d.le < T; }).map(row(function (d) { return 'hết hạn ' + vn(d.le); })));
+    add('HĐLĐ xác định thời hạn đã quá ngày kết thúc', 'Cần ký tiếp hoặc cập nhật hợp đồng mới vào hồ sơ.', W.filter(function (d) { return d.ct !== 'KXD' && d.ce && d.ce < T; }).map(row(function (d) { return 'hết hạn ' + vn(d.ce); })));
+    add('HĐLĐ xác định thời hạn không ghi ngày kết thúc', '', W.filter(function (d) { return d.ct === 'XD' && !d.ce; }).map(row()));
+    add('Thiếu ngày GPLX', '', W.filter(function (d) { return !d.le; }).map(row()));
+    var li = {}; W.forEach(function (d) { if (d.xe) (li[d.xe] || (li[d.xe] = [])).push(d); });
+    add('Một xe có hơn một Tài 1', 'Hồ sơ gắn cùng biển số cho nhiều Tài 1.', Object.keys(li).filter(function (x) { return li[x].filter(function (d) { return d.pos === 1; }).length > 1; }).map(function (x) { return [x, li[x].filter(function (d) { return d.pos === 1; }).map(function (d) { return d.n; }).join(', '), '']; }));
+    Object.keys(hc.att).forEach(function (y) {
+      var A = hc.att[y], L = A.months[A.months.length - 1], i = A.months.length - 1, by = {};
+      drivers(hc).forEach(function (d) { by[d.id] = d; });
+      add('Đang làm nhưng không có trong bảng lương T' + L + '/' + y, '', W.filter(function (d) { return !A.d[d.id] || A.d[d.id][i] === null; }).map(row()));
+      add('Đã nghỉ nhưng chưa ghi lý do (' + y + ')', '', moves(hc, y).leaves.filter(function (x) { return !x.d.rg; }).map(function (x) { return [x.d.id, x.d.n, 'nghỉ ' + x.ym.slice(5) + '/' + y]; }));
+      add('Có trong bảng lương nhưng không có hồ sơ', '', Object.keys(A.d).filter(function (id) { return !by[id]; }).map(function (id) { return [id, '', '']; }));
+    });
+    return out;
+  }
+
+  // ---------- pay (thousand VND) ----------
+  function ix(hcl, k) { return hcl.cols.indexOf(k); }
+  /** Totals of one month: every pay column + n (paid people), act (people with working days), avg pay and avg pay per working day of those. */
+  function payMonth(hcl, y, m) {
+    var Y = hcl.y[y], o = { m: m, n: 0, act: 0 }, tnA = 0;
+    hcl.cols.forEach(function (c) { o[c] = 0; });
+    Object.keys(Y.d).forEach(function (id) {
+      var r = Y.d[id][m]; if (!r) return;
+      hcl.cols.forEach(function (c, i) { o[c] += r[i]; });
+      if (r[ix(hcl, 'tn')]) o.n++;
+      if (r[ix(hcl, 'cong')] > 0) { o.act++; tnA += r[ix(hcl, 'tn')]; }
+    });
+    o.avg = o.act ? tnA / o.act : 0; o.avgTrip = o.act ? o.chuyen / o.act : 0; o.avgDay = o.act ? o.cong / o.act : 0; o.perTrip = o.chuyen ? o.khoan / o.chuyen : 0;
+    o.kt = o.vp + o.lenh + o.coc + o.nobh;                                             // recoveries
+    return o;
+  }
+  /** Rows of one month for the table, highest pay first. */
+  function payRows(hc, hcl, y, m) {
+    var by = {}; hc.drv.forEach(function (d) { by[d.id] = d; });
+    return Object.keys(hcl.y[y].d).filter(function (id) { return hcl.y[y].d[id][m]; }).map(function (id) {
+      var r = hcl.y[y].d[id][m], o = { id: id, n: hcl.y[y].name[id], d: by[id] || null };
+      hcl.cols.forEach(function (c, i) { o[c] = r[i]; });
+      o.kt = o.vp + o.lenh + o.coc + o.nobh;
+      return o;
+    }).sort(function (a, b) { return b.tn - a.tn; });
+  }
+  /** One driver over the year for a metric: {id, n, d, v: [per month | null], tot, k (months with days), avg}. metric = pay column. */
+  function yearRows(hc, hcl, y, metric) {
+    var by = {}, Y = hcl.y[y], i = ix(hcl, metric), c = ix(hcl, 'cong'); hc.drv.forEach(function (d) { by[d.id] = d; });
+    return Object.keys(Y.d).map(function (id) {
+      var v = Y.months.map(function (m) { return Y.d[id][m] ? Y.d[id][m][i] : null; }), k = 0, tk = 0;
+      Y.months.forEach(function (m, j) { if (Y.d[id][m] && Y.d[id][m][c] > 0) { k++; tk += v[j]; } });
+      var p = Y.prev && Y.prev.d[id];
+      return { id: id, n: Y.name[id], d: by[id] || null, v: v, tot: sum(v), k: k, avg: k ? tk / k : 0, prev: p ? p[3] : null };
+    }).sort(function (a, b) { return b.tot - a.tot; });
+  }
+  /** Year totals: this year (months available) against last year, as monthly averages of the pay fund. */
+  function yearTotals(hcl, y) {
+    var Y = hcl.y[y], M = Y.months.map(function (m) { return payMonth(hcl, y, m); }), o = { n: M.length, months: M };
+    ['chuyen', 'khoan', 'cong', 'cung', 'dc', 'tn', 'bhxh', 'thue', 'vp', 'kt', 'quy', 'net', 'act'].forEach(function (k) { o[k] = sum(M, function (r) { return r[k]; }); });
+    o.avg = o.act ? sum(M, function (r) { return r.avg * r.act; }) / o.act : 0;           // per driver-month worked
+    if (Y.prev) { var p = Object.keys(Y.prev.d).map(function (id) { return Y.prev.d[id]; }), f = function (i) { return sum(p, function (r) { return r[i]; }); }; o.prev = { y: Y.prev.y, n: p.length, khoan: f(0), cung: f(1), tham: f(2), tn: f(3), net: f(4) }; }
+    return o;
+  }
+  /**
+   * This year against last year on the same people only: last year's list has no one who left during that year, so the two funds cannot be compared.
+   * People = joined before last year, in last year's list, with working days in every month of this year. Monthly averages: {n, now, was} or null.
+   */
+  function likeForLike(hc, hcl, y) {
+    var Y = hcl.y[y]; if (!Y.prev || !Y.months.length) return null;
+    var L = yearRows(hc, hcl, y, 'tn').filter(function (r) { return r.prev && r.d && r.d.join && r.d.join < Y.prev.y + '-01-01' && r.k === Y.months.length; });
+    return L.length ? { n: L.length, now: sum(L, function (r) { return r.tot; }) / L.length / Y.months.length, was: sum(L, function (r) { return r.prev; }) / L.length / 12 } : null;
+  }
+  /**
+   * Year-end bonus, HR proposal: performance = hq × (year's pay ÷ months of the payroll year so far) + seniority = rate × months of seniority,
+   * for the people of the bonus list; excellent = exc × a number of people; tenY = amount × people with ≥ 10 years at the cut date.
+   * o = {hq (0.7), rate, excN, exc, tenY}. rows sorted by total.
+   */
+  function bonus(hc, hcl, y, o) {
+    var Y = hcl.y[y], B = Y.bonus, nM = Y.months.length, t = ix(hcl, 'tn'), by = {};
+    hc.drv.forEach(function (d) { by[d.id] = d; });
+    var C = candidates(hcl, y), rows = Object.keys(B.d).map(function (id) {
+      var tn = Y.months.reduce(function (s, m) { return s + (Y.d[id] && Y.d[id][m] ? Y.d[id][m][t] : 0); }, 0), b = B.d[id], ten = years(b[0], B.cut) >= 10;
+      var bq = tn / nM, h = bq * o.hq, s = b[1] * o.rate;
+      return { id: id, n: Y.name[id], d: by[id] || null, from: b[0], mon: b[1], tn: tn, bq: bq, hq: h, tn2: s, ten: ten ? o.tenY : 0, tot: h + s + (ten ? o.tenY : 0), file: b[2] + b[3], cand: C.ok[id] ? 1 : 0 };
+    }).sort(function (a, b) { return b.tot - a.tot; });
+    var f = function (k) { return sum(rows, function (r) { return r[k]; }); };
+    var T = { n: rows.length, hq: f('hq'), sen: f('tn2'), ten: f('ten'), tenN: rows.filter(function (r) { return r.ten; }).length, exc: o.excN * o.exc, cand: rows.filter(function (r) { return r.cand; }).length, file: f('file') };
+    T.tot = T.hq + T.sen + T.ten + T.exc;
+    return { rows: rows, tot: T, avgDays: C.avg };
+  }
+  /** "Excellent" criteria that can be computed: > 12 months, working days above the fleet average, no violation recovery. The manager's score is not in the data. */
+  function candidates(hcl, y) {
+    var Y = hcl.y[y], B = Y.bonus, c = ix(hcl, 'cong'), v = ix(hcl, 'vp'), D = {}, V = {}, ids = Object.keys(B.d), ok = {};
+    ids.forEach(function (id) { D[id] = V[id] = 0; Y.months.forEach(function (m) { var r = Y.d[id] && Y.d[id][m]; if (r) { D[id] += r[c]; V[id] += r[v]; } }); });
+    var full = ids.filter(function (id) { return B.d[id][1] > 12; }), avg = full.length ? sum(full, function (id) { return D[id]; }) / full.length : 0;
+    full.forEach(function (id) { if (D[id] > avg && !V[id]) ok[id] = 1; });
+    return { ok: ok, avg: avg, days: D };
+  }
+  return { days: days, years: years, addDays: addDays, SEN: SEN, AGE: AGE, band: band, bands: bands, group: group, drivers: drivers, working: working, moves: moves, due: due, info: info, infos: infos, problems: problems,
+    payMonth: payMonth, payRows: payRows, yearRows: yearRows, yearTotals: yearTotals, likeForLike: likeForLike, bonus: bonus, candidates: candidates };
+})();
+// </calc>
+</script>
+<style>
+/* HcUi.html: HR pages of truck drivers (docs/60-hcns-lai-xe.md). Packs S.hcPack (webHc) and S.hclPack (webHcl). Maths: HCCalc (HcCalc.html). */
+.hc{font-size:13px;line-height:1.4}
+.hc .sub{color:var(--sub);font-size:12px}
+.hc .neg{color:var(--neg)}.hc .warn{color:var(--yellowTx)}.hc .pos{color:var(--pos)}
+.hc .tiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:10px}
+.hc .tile[role=button]{cursor:pointer}.hc .tile[role=button]:hover{border-color:var(--pri)}
+.hc .filters{margin-bottom:8px}
+.hc .f input,.hc .f select{box-sizing:border-box;background-color:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;font-size:12.5px;max-width:100%}
+.hc .f select{padding-right:26px}
+.hc .f input.hc-as{width:110px;border:2px solid var(--orange);background:var(--yellow)}
+.hc-seg{display:inline-flex;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:2px}
+.hc-seg button{border:0;background:none;color:var(--ink2);padding:4px 11px;border-radius:6px;cursor:pointer;font:inherit}
+.hc-seg button.on{background:var(--priSoft);color:var(--pri);font-weight:700}
+.hc-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.hc .card{margin-bottom:10px}.hc-grid .card{margin-bottom:0}
+.hc table.tbl td,.hc table.tbl th{white-space:nowrap}
+.hc table.tbl th.wr{white-space:normal;vertical-align:bottom;min-width:64px}
+.hc th button{border:0;background:none;padding:0;font:inherit;font-weight:500;color:inherit;cursor:pointer}.hc th button.on{color:var(--pri);font-weight:700}
+.hc tr.k{cursor:pointer}.hc tr.k:hover td{background:var(--priSoft)}
+.hc-h{margin:14px 2px 6px;font-size:13.5px;font-weight:600}
+.hc-note{margin:8px 0;padding:8px 12px;border-radius:8px;background:var(--yellow);color:var(--yellowTx)}
+.hc details.card summary{cursor:pointer;font-weight:600}.hc details.card[open] summary{margin-bottom:6px}
+.hc details.card .tbox{max-height:340px}
+.hc-rules li{margin:3px 0}
+.hc-foot{margin:10px 2px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.hc-foot .sp{flex:1}
+.hc-dr{position:fixed;right:0;top:0;bottom:0;width:min(600px,100vw);background:var(--card);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.2);z-index:70;padding:0 18px 16px;overflow:auto}
+.hc-drh{position:sticky;top:0;z-index:4;margin:0 -18px;padding:14px 18px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.hc-drh .x{float:right}.hc-dr h2{margin:0 0 2px;font-size:19px}.hc-dr h4{margin:14px 0 4px;font-size:13px}.hc-dr table{width:100%}
+.hc-kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:3px 10px;margin:0}.hc-kv dt{color:var(--sub)}.hc-kv dd{margin:0}
+@media(max-width:900px){.hc-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.hc .f{flex:1 1 44%}.hc .f input,.hc .f select{width:100%}.hc-dr{padding:0 12px 12px}.hc-drh{margin:0 -12px;padding:12px}}
+</style>
+<script>
+/* HcUi.html: pages "Nhân sự lái xe" (hcns/home, no money) and "Lương & thưởng lái xe" (hcns/luong). All business maths in HCCalc. */
+var HC_TABS = [['tq', 'Tổng quan'], ['ds', 'Danh sách'], ['han', 'Hạn & giấy tờ'], ['bd', 'Biến động'], ['dl', 'Dữ liệu cần sửa']];
+var HCP_TABS = [['thang', 'Theo tháng'], ['nam', 'Báo cáo năm'], ['thuong', 'Thưởng cuối năm']];
+var HC_CT = { KXD: 'Không xác định', XD: 'Xác định', TV: 'Thử việc' };
+var HC_METRICS = [['tn', 'Tổng thu nhập'], ['net', 'Thực lĩnh'], ['khoan', 'Lương chuyến'], ['chuyen', 'Số chuyến'], ['cong', 'Ngày công'], ['vp', 'Thu hồi vi phạm']];
+var HC_BONUS = { hq: 70, rate: 200, excN: 20, exc: 5000, ten: 2000 };
+
+/* ---------- formats and small helpers ---------- */
+function hcN(v) { return v === null || v === undefined || !isFinite(v) ? '—' : fmt.i(v); }          // money: thousand VND
+function hcMil(v) { return fmt.i(v / 1000) + ' triệu'; }
+function hc1(v) { return v === null || v === undefined ? '—' : fmt.d1(v); }
+function hcD(d) { return d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '—'; }
+function hcYears(v) { return v === null ? '—' : fmt.d1(v) + ' năm'; }
+function hcSg(v) { return (v > 0 ? '+' : '') + fmt.i(v); }
+function hcKey(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); }
+function hcHit(q, parts) { var k = hcKey(q).trim(); return !k || hcKey(parts.join(' ')).indexOf(k) >= 0; }
+function hcLeftTxt(x) { return x.n === null ? '—' : x.n < 0 ? '<span class="neg">quá ' + fmt.i(-x.n) + ' ngày</span>' : '<span' + (x.k === 'soon' ? ' class="warn"' : '') + '>còn ' + fmt.i(x.n) + ' ngày</span>'; }
+function hcPos(p) { return p ? 'Tài ' + p : '—'; }
+function hcOn() { return S.page === 'hcns/home' || S.page === 'hcns/luong'; }
+function hcData() { return S.page === 'hcns/luong' ? S.hclPack.hc : S.hcPack; }
+function hcYearsOf(o) { return Object.keys(o).sort().reverse(); }
+function hcState(k, key, def) {
+  if (!S[k]) { var s = store(key) || {}; Object.keys(def).forEach(function (x) { if (s[x] === undefined || s[x] === null) s[x] = def[x]; }); S[k] = s; }
+  return S[k];
+}
+function hcF() { return hcState('hcF', 'hc_F', { tab: 'tq', year: '', st: 'on', pos: '', sen: '', tinh: '', hs: '', q: '', seg: 'lic', warn: 60, sort: {} }); }
+function hcpF() {
+  var F = hcState('hcpF', 'hc_P', { tab: 'thang', year: '', month: '', metric: 'tn', st: '', q: '', bf: '', b: {}, sort: {} });
+  Object.keys(HC_BONUS).forEach(function (k) { if (typeof F.b[k] !== 'number') F.b[k] = HC_BONUS[k]; });
+  return F;
+}
+function hcSave() { if (S.hcF) store('hc_F', S.hcF); if (S.hcpF) store('hc_P', S.hcpF); }
+function hcCur() { return S.page === 'hcns/luong' ? hcpF() : hcF(); }
+
+/* ---------- HTML pieces ---------- */
+/** list = [[label, value, sub, neg, attrs]]; a tile with attrs is a button. */
+function hcTiles(list) {
+  return '<div class="tiles">' + list.map(function (t) {
+    return '<div class="tile"' + (t[4] ? ' role="button" tabindex="0" ' + t[4] : '') + '><div class="h">' + esc(t[0]) + '</div><div class="v' + (t[3] ? ' neg' : '') + '">' + esc(t[1]) + '</div><div class="d">' + esc(t[2]) + '</div></div>';
+  }).join('') + '</div>';
+}
+/** cols = [{t, n: numeric, v: row → sort value, c: row → html, th: header class}]. o = {key, F, top: rows above, attr: row → attributes, limit, empty}. */
+function hcTable(cols, rows, o) {
+  var s = o.key && o.F.sort[o.key];
+  if (s && cols[s[0]]) {
+    var v = cols[s[0]].v;
+    rows = rows.slice().sort(function (a, b) {
+      var x = v(a), y = v(b), nx = x === null || x === '' || x === undefined, ny = y === null || y === '' || y === undefined;
+      return nx || ny ? nx - ny : (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'vi')) * s[1];
+    });
+  }
+  var head = cols.map(function (c, i) {
+    var on = s && s[0] === i, cls = (c.n ? 'n ' : '') + (c.th || '');
+    return '<th' + (cls ? ' class="' + cls + '"' : '') + (o.key ? ' aria-sort="' + (on ? (s[1] > 0 ? 'ascending' : 'descending') : 'none') + '"><button data-sort="' + o.key + ':' + i + ':' + (c.n ? -1 : 1) + '"' + (on ? ' class="on"' : '') + '>' + esc(c.t) + (on ? (s[1] > 0 ? ' ▲' : ' ▼') : '') + '</button>' : '>' + esc(c.t)) + '</th>';
+  }).join('');
+  var body = (o.limit ? rows.slice(0, o.limit) : rows).map(function (r) {
+    var a = o.attr ? o.attr(r) : '';
+    return '<tr' + (a ? ' class="k" tabindex="0" ' + a : '') + '>' + cols.map(function (c) { return '<td' + (c.n ? ' class="n"' : '') + '>' + (c.c ? c.c(r) : esc(c.v(r))) + '</td>'; }).join('') + '</tr>';
+  }).join('');
+  return '<div class="card pl"><div class="tbox"><table class="tbl"><thead><tr>' + head + '</tr></thead><tbody>' + (o.top || '') + (body || '<tr><td colspan="' + cols.length + '" class="sub">' + esc(o.empty || 'Không có dòng nào.') + '</td></tr>') + '</tbody></table></div></div>';
+}
+function hcSel(label, key, opts, val) {
+  return '<div class="f"><label for="hc-' + key + '">' + esc(label) + '</label><select id="hc-' + key + '" data-f="' + key + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(val) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></div>';
+}
+function hcSearch(F, ph) { return '<div class="f"><label for="hcQ">Tìm</label><input id="hcQ" type="search" data-f="q" placeholder="' + esc(ph) + '" value="' + esc(F.q) + '"></div>'; }
+function hcBarCard(title, id, h) { return '<div class="card"><h3>' + esc(title) + '</h3><div class="chart"' + (h ? ' style="height:' + h + 'px"' : '') + '><canvas id="' + id + '" role="img" aria-label="' + esc(title) + '"></canvas></div></div>'; }
+/** Click on a bar of the chart drawn last → fn(index). */
+function hcClick(id, fn) {
+  var c = S.charts[S.charts.length - 1]; if (!c || c.canvas.id !== id) return;
+  c.options.onClick = function (e, els) { if (els.length) fn(els[0].index); };
+  c.options.onHover = function (e, els) { e.native.target.style.cursor = els.length ? 'pointer' : ''; };
+  c.update('none');
+}
+function hcIdCols(d) {   // d = row → driver
+  return [{ t: 'Mã', v: function (r) { return d(r).id; } }, { t: 'Họ tên', v: function (r) { return d(r).n; } }];
+}
+
+/* ---------- frame shared by both pages ---------- */
+function hcPage(el, pg) {
+  var F = pg.F, tabs = typeof tabsFor === 'function' ? tabsFor(pg.pid, pg.tabs) : pg.tabs;
+  if (tabs.length && !tabs.some(function (t) { return t[0] === F.tab; })) F.tab = tabs[0][0];
+  var th = '<div class="tctabs" role="tablist">' + tabs.map(function (t) { return '<button role="tab" data-tab="' + t[0] + '" class="' + (F.tab === t[0] ? 'on' : '') + '" aria-selected="' + (F.tab === t[0]) + '">' + esc(t[1]) + '</button>'; }).join('') + '</div>';
+  var pack = S[pg.pack], err = S[pg.pack + 'Err'];
+  el.innerHTML = '<div class="hc">' + th + (pack ? '<div id="hcFl"></div><div id="hcBody"></div><div class="hc-foot" id="hcFoot"></div><div id="hcDr"></div>' :
+    err ? '<div class="err" role="alert">Không tải được dữ liệu HCNS: ' + esc(err) + '</div><p><button class="btn sm" data-retry="1">Thử lại</button></p>' : '<div class="load"><div class="spin"></div>Đang tải dữ liệu HCNS…</div>') + '</div>';
+  var root = el.firstChild;
+  root.addEventListener('click', function (e) { hcClickEv(e, pg); });
+  root.addEventListener('change', function (e) { hcChange(e, pg); });
+  root.addEventListener('input', function (e) { hcInput(e, pg); });
+  root.addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr.k,[role="button"]')) { e.preventDefault(); e.target.click(); }
+  });
+  if (!window.__hcKey) { window.__hcKey = 1; document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && hcOn()) hcClose(); }); }
+  if (!pack) { if (!err) hcLoad(pg); return; }
+  S.hcOpen = null;
+  hcDraw(pg, true);
+}
+function hcLoad(pg) {
+  var k = pg.pack;
+  if (S[k + 'Busy']) return;
+  S[k + 'Busy'] = true;
+  gs(pg.fn).then(function (p) {
+    S[k + 'Busy'] = false;
+    if (!pg.ok(p)) S[k + 'Err'] = 'Gói dữ liệu trống hoặc sai định dạng.'; else { S[k] = p; S[k + 'Err'] = ''; }
+    if (hcOn()) render();
+  }, function (e) { S[k + 'Busy'] = false; S[k + 'Err'] = (e && e.message) || String(e); if (hcOn()) render(); });
+}
+/** full = redraw the filter bar too (not while typing, the focus would be lost). */
+function hcDraw(pg, full) {
+  var fl = document.getElementById('hcFl'), box = document.getElementById('hcBody'); if (!box) return;
+  S.charts.forEach(function (c) { c.destroy(); }); S.charts = [];
+  S.hcLists = {};
+  var v = pg.view(pg.F);   // {fl, body, foot, charts}
+  if (full) fl.innerHTML = v.fl ? '<div class="filters">' + v.fl + '</div>' : '';
+  box.innerHTML = v.body;
+  document.getElementById('hcFoot').innerHTML = '<span class="sub">' + v.foot + '</span><span class="sp"></span><button class="btn sm" data-refresh="1">Làm mới dữ liệu</button>';
+  if (v.charts) v.charts();
+}
+function hcClickEv(e, pg) {
+  var t = e.target.closest('[data-tab],[data-retry],[data-refresh],[data-sort],[data-id],[data-list],[data-go],[data-seg],[data-hq],[data-more],[data-reset],[data-pay],[data-close]'), F = pg.F;
+  if (!t) return;
+  var d = t.dataset;
+  if (d.tab) { F.tab = d.tab; hcSave(); render(); }
+  else if (d.retry) { S[pg.pack + 'Err'] = ''; render(); }
+  else if (d.refresh) { S[pg.pack] = null; if (pg.pack === 'hclPack') S.hcPack = null; else S.hclPack = null; render(); }
+  else if (d.sort) { var p = d.sort.split(':'), c = +p[1], s = F.sort[p[0]]; F.sort[p[0]] = [c, s && s[0] === c ? -s[1] : +p[2]]; hcSave(); hcDraw(pg); var b = document.querySelector('[data-sort="' + d.sort + '"]'); if (b) b.focus(); }
+  else if (d.id) hcDriver(d.id, t);
+  else if (d.list) hcList(d.list, t);
+  else if (d.go) { F.tab = d.go; hcSave(); render(); }
+  else if (d.seg) { F.seg = d.seg; hcSave(); hcDraw(pg, true); }
+  else if (d.hq) { F.b.hq = +d.hq; hcSave(); hcDraw(pg, true); }
+  else if (d.more) { S.hcLim += 200; hcDraw(pg); }
+  else if (d.reset) { F.b = {}; Object.keys(HC_BONUS).forEach(function (k) { F.b[k] = HC_BONUS[k]; }); hcSave(); hcDraw(pg, true); }
+  else if (d.pay) hcPay(d.pay);
+  else if (d.close) hcClose();
+}
+function hcChange(e, pg) {
+  var t = e.target; if (t.tagName !== 'SELECT' || !t.dataset.f) return;
+  var k = t.dataset.f; pg.F[k] = k === 'warn' ? +t.value : t.value; S.hcLim = 200; hcSave(); hcDraw(pg, true);
+  var n = document.getElementById('hc-' + k); if (n) n.focus();
+}
+function hcInput(e, pg) {
+  var t = e.target, F = pg.F; if (t.tagName !== 'INPUT') return;
+  if (t.dataset.f) F[t.dataset.f] = t.value;
+  else if (t.dataset.b) { var v = parseFloat(t.value.replace(',', '.')); F.b[t.dataset.b] = isFinite(v) && v >= 0 ? v : 0; }
+  else return;
+  S.hcLim = 200; hcSave(); hcDraw(pg);
+}
+
+/* ---------- side panel ---------- */
+function hcShow(label, head, body, from) {
+  var box = document.getElementById('hcDr'); if (!box) return;
+  if (!S.hcOpen) S.hcOpen = from || document.activeElement;
+  box.innerHTML = '<aside class="hc-dr" role="dialog" aria-label="' + esc(label) + '"><div class="hc-drh"><button class="btn sm x" data-close="1">Đóng</button>' + head + '</div>' + body + '</aside>';
+  box.querySelector('[data-close]').focus();
+}
+function hcClose() {
+  var box = document.getElementById('hcDr'); if (!box || !box.innerHTML) return;
+  box.innerHTML = '';
+  var f = S.hcOpen; S.hcOpen = null;
+  if (f && document.contains(f)) f.focus();
+}
+/** Panel with the people behind a tile or bar (registered in S.hcLists while drawing: {t, rows: [[driver, note]]}). */
+function hcList(key, from) {
+  var L = S.hcLists[key]; if (!L) return;
+  var cols = hcIdCols(function (r) { return r[0]; }).concat([{ t: 'Vị trí', v: function (r) { return hcPos(r[0].pos); } }, { t: 'Xe', v: function (r) { return r[0].xe; } }, { t: L.h || 'Ghi chú', v: function (r) { return r[1]; } }]);
+  hcShow(L.t, '<h2>' + esc(L.t) + '</h2><div class="sub">' + fmt.i(L.rows.length) + ' người</div>', hcTable(cols, L.rows, { attr: function (r) { return 'data-id="' + esc(r[0].id) + '"'; } }), from);
+}
+function hcKv(list) { return '<dl class="hc-kv">' + list.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + x[1] + '</dd>'; }).join('') + '</dl>'; }
+function hcDriver(id, from) {
+  var hc = hcData(), d = hc.drv.filter(function (x) { return x.id === id; })[0]; if (!d) return;
+  var F = hcF(), x = HCCalc.info(d, hc, F.warn), left = hcLeftMap(hc)[id];
+  var head = '<h2>' + esc(d.n) + '</h2><div class="sub">' + esc([d.id, hcPos(d.pos), d.xe || 'chưa gắn xe', d.on ? 'Đang làm' : 'Đã nghỉ'].join(' · ')) + '</div>';
+  var days = hcYearsOf(hc.att).map(function (y) {
+    var A = hc.att[y], v = A.d[id]; if (!v) return '';
+    return '<div class="scroll"><table class="tbl"><tr><th>' + y + '</th>' + A.months.map(function (m) { return '<th class="n">T' + m + '</th>'; }).join('') + '</tr><tr><td>Công</td>' + v.map(function (n) { return '<td class="n">' + (n === null ? '—' : hcNum(n)) + '</td>'; }).join('') + '</tr></table></div>';
+  }).join('');
+  var body = '<h4>Thông tin cá nhân</h4>' + hcKv([['Điện thoại', esc(d.ph || '—')], ['Ngày sinh', hcD(d.bd) + (x.age === null ? '' : ' (' + Math.floor(x.age) + ' tuổi)')], ['Quê quán', esc(d.tinh || '—')], ['Người phụ thuộc', d.npt === null ? '—' : d.npt], ['Sổ BHXH', d.so === 1 ? 'Đã nộp' : d.so === 0 ? 'Chưa nộp' : 'Chưa ghi']]) +
+    '<h4>Hợp đồng</h4>' + hcKv([['Ngày vào', hcD(d.join)], ['Thâm niên', d.on ? hcYears(x.sen) : left ? hcYears(HCCalc.years(d.join, left + '-28')) + ' (khi nghỉ)' : '—'], ['Loại HĐ', esc(HC_CT[d.ct] || '—')], ['Hiệu lực từ', hcD(d.cf)], ['Hạn HĐ', d.ct === 'KXD' ? 'Không thời hạn' : hcD(d.ce) + (d.on && d.ce ? ' · ' + hcLeftTxt(x.con) : '')]].concat(d.on ? [] : [['Nghỉ việc', (left ? 'tháng ' + left.slice(5) + '/' + left.slice(0, 4) + ' · ' : '') + esc(d.rg || 'Chưa ghi lý do')]])) +
+    '<h4>Giấy phép lái xe, tập huấn</h4>' + hcKv([['Ngày cấp GPLX', hcD(d.li)], ['Hạn GPLX', hcD(d.le) + (d.on && d.le ? ' · ' + hcLeftTxt(x.lic) : '')], ['Hạn tập huấn', hcD(d.te) + (d.on && d.te ? ' · ' + hcLeftTxt(x.tr) : '')]]) +
+    '<h4>Giấy tờ (' + x.has + '/' + hc.docs.length + ')</h4>' + hcKv(hc.docs.map(function (c) { var v = d.doc[c[0]]; return [c[1], v === 1 ? '<span class="pos">Có</span>' : v === 0 ? '<span class="neg">Thiếu</span>' : '<span class="sub">Chưa ghi</span>']; })) +
+    '<h4>Thông tin còn thiếu</h4><div>' + (x.lack.length ? esc(x.lack.map(function (c) { return c[1]; }).join(', ')) : 'Không thiếu') + '</div>' +
+    '<h4>Ngày công theo tháng</h4>' + (days || '<div class="sub">Không có trong bảng lương.</div>') +
+    (canSee('hcns/luong') ? '<h4>Lương theo tháng</h4><div id="hcPayBox"><button class="btn sm" data-pay="' + esc(id) + '">Xem lương</button></div>' : '');
+  hcShow('Hồ sơ lái xe ' + d.id, head, body, from);
+}
+function hcNum(v) { return Number(v).toLocaleString('vi-VN', { maximumFractionDigits: 1 }); }
+/** Pay block of the panel, loaded on demand (only for users with hcns/luong). */
+function hcPay(id) {
+  var box = document.getElementById('hcPayBox'); if (!box || !canSee('hcns/luong')) return;
+  function show(p) {
+    if (document.getElementById('hcPayBox') !== box) return;
+    var h = hcYearsOf(p.hcl.y).map(function (y) {
+      var R = ['chuyen', 'cong', 'tn', 'net'].map(function (k) { return HCCalc.yearRows(p.hc, p.hcl, y, k).filter(function (r) { return r.id === id; })[0]; });
+      if (!R[0]) return '';
+      var row = function (label, f, cls) { return '<tr' + (cls || '') + '><td>' + label + '</td>' + R.map(function (r, i) { var v = f(r); return '<td class="n">' + (v === null ? '—' : i === 1 ? hcNum(v) : hcN(v)) + '</td>'; }).join('') + '</tr>'; };
+      return '<table class="tbl"><tr><th>' + y + '</th><th class="n">Chuyến</th><th class="n">Công</th><th class="n">Thu nhập</th><th class="n">Thực lĩnh</th></tr>' +
+        p.hcl.y[y].months.map(function (m, j) { return row('T' + m, function (r) { return r.v[j]; }); }).join('') + row('Tổng', function (r) { return r.tot; }, ' class="sum"') + '</table>';
+    }).join('');
+    box.innerHTML = h ? h + '<div class="sub">Tiền: nghìn đồng.</div>' : '<div class="sub">Không có trong bảng lương.</div>';
+  }
+  if (S.hclPack) { show(S.hclPack); return; }
+  box.innerHTML = '<div class="load"><div class="spin"></div>Đang tải lương…</div>';
+  gs('webHcl').then(function (p) { if (!p || !p.hc || !p.hcl) throw new Error('Gói dữ liệu trống'); S.hclPack = p; show(p); }).catch(function (e) {
+    box.innerHTML = '<div class="err" role="alert">Không tải được lương: ' + esc((e && e.message) || e) + '</div><button class="btn sm" data-pay="' + esc(id) + '">Thử lại</button>';
+  });
+}
+
+/* ========================== PAGE hcns/home (no money) ========================== */
+function renderHcHome(el) {
+  S.hcLim = 200;
+  hcPage(el, { pid: 'hcns/home', tabs: HC_TABS, F: hcF(), pack: 'hcPack', fn: 'webHc', ok: function (p) { return p && p.drv && p.att; }, view: hcHomeView });
+}
+/** id → 'yyyy-mm' of the last month worked, for drivers who left. */
+function hcLeftMap(hc) {
+  var o = {}; Object.keys(hc.att).sort().forEach(function (y) { HCCalc.moves(hc, y).leaves.forEach(function (x) { o[x.d.id] = x.ym; }); });
+  return o;
+}
+function hcHomeView(F) {
+  var hc = S.hcPack, years = hcYearsOf(hc.att);
+  if (years.indexOf(String(F.year)) < 0) F.year = years[0];
+  var v = { tq: hcTq, ds: hcDs, han: hcHan, bd: hcBd, dl: hcDl }[F.tab](F, hc);
+  v.foot = 'Nguồn: Google Sheet DATA_PROFILE_LX (tab Data_driver) và ngày công trong bảng lương của HCNS. Số liệu ngày <b>' + hcD(hc.today) + '</b>. Đơn vị: người, ngày công.';
+  return v;
+}
+function hcYearSel(F) { return hcSel('Năm', 'year', hcYearsOf(S.hcPack.att).map(function (y) { return [y, y]; }), F.year); }
+
+function hcTq(F, hc) {
+  var W = HCCalc.working(hc), I = HCCalc.infos(hc, F.warn), M = HCCalc.moves(hc, F.year), last = M.months[M.months.length - 1] || { avg: 0, m: '' };
+  var avg = function (k) { var a = I.filter(function (x) { return x[k] !== null; }); return a.length ? a.reduce(function (s, x) { return s + x[k]; }, 0) / a.length : null; };
+  var todo = I.filter(function (x) { return /over|soon/.test(x.lic.k) || /over|soon/.test(x.con.k); });
+  var reg = function (key, t, rows, h) { S.hcLists[key] = { t: t, rows: rows, h: h }; return 'data-list="' + key + '"'; };
+  var senNote = function (d) { return hcYears(HCCalc.years(d.join, hc.today)); };
+  var joinRows = function (a) { return a.map(function (x) { return [x.d, hcD(x.d.join)]; }); }, leaveRows = function (a) { return a.map(function (x) { return [x.d, x.ym.slice(5) + '/' + x.ym.slice(0, 4)]; }); };
+  var byPos = HCCalc.group(W, function (d) { return d.pos; });
+  var tiles = hcTiles([
+    ['Đang làm', fmt.i(W.length), 'đến ' + hcD(hc.today) + ' · Tài 1: ' + (byPos[1] || 0) + ' · Tài 2: ' + (byPos[2] || 0), false, reg('on', 'Đang làm', W.map(function (d) { return [d, senNote(d)]; }), 'Thâm niên')],
+    ['Vào mới ' + F.year, fmt.i(M.joins.length), 'theo ngày vào', false, reg('in', 'Vào mới ' + F.year, joinRows(M.joins), 'Ngày vào')],
+    ['Nghỉ việc ' + F.year, fmt.i(M.leaves.length), 'tháng nghỉ = tháng cuối có công', false, reg('out', 'Nghỉ việc ' + F.year, leaveRows(M.leaves), 'Tháng nghỉ')],
+    ['Tỷ lệ nghỉ', fmt.p(M.turn), 'trên số lái xe BQ ' + hc1(M.avgN), false],
+    ['Thâm niên BQ', hcYears(avg('sen')), 'người đang làm, đến nay', false],
+    ['Tuổi BQ', hc1(avg('age')), 'người đang làm', false],
+    ['Ngày công BQ', hc1(last.avg), 'tháng ' + last.m + '/' + F.year, false],
+    ['Cần xử lý', fmt.i(todo.length), 'người đang làm có GPLX, HĐ quá hạn hoặc còn ≤ ' + F.warn + ' ngày', todo.length > 0, 'data-go="han"']]);
+  var sen = HCCalc.bands(HCCalc.SEN, I, function (x) { return x.sen; }), age = HCCalc.bands(HCCalc.AGE, I, function (x) { return x.age; });
+  var tinh = HCCalc.group(W, function (d) { return d.tinh || 'Chưa ghi'; }), top = Object.keys(tinh).sort(function (a, b) { return tinh[b] - tinh[a]; }).slice(0, 10);
+  return { fl: hcYearSel(F), body: tiles + '<div class="hc-grid">' + hcBarCard('Số lái xe theo tháng ' + F.year, 'hcC1') + hcBarCard('Vào mới / nghỉ việc ' + F.year, 'hcC2') +
+      hcBarCard('Cơ cấu thâm niên (đang làm)', 'hcC3') + hcBarCard('Cơ cấu tuổi (đang làm)', 'hcC4') + '</div>' + hcBarCard('Quê quán theo tỉnh (10 tỉnh nhiều nhất)', 'hcC5', 280),
+    charts: function () {
+      var mm = M.months.map(function (r) { return 'T' + r.m; }), c = cssv('--pri2');
+      bar('hcC1', mm, [['Số lái xe', M.months.map(function (r) { return r.n; }), c]]);
+      bar('hcC2', mm, [['Vào', M.months.map(function (r) { return r.join; }), cssv('--teal')], ['Nghỉ', M.months.map(function (r) { return r.leave; }), cssv('--orange')]]);
+      hcClick('hcC2', function (i) {
+        var k = M.months[i].ym, t = 'T' + M.months[i].m + '/' + F.year;
+        reg('m', 'Vào mới và nghỉ việc ' + t, M.joins.filter(function (x) { return x.ym === k; }).map(function (x) { return [x.d, 'Vào']; }).concat(M.leaves.filter(function (x) { return x.ym === k; }).map(function (x) { return [x.d, 'Nghỉ']; })));
+        hcList('m');
+      });
+      [['hcC3', sen, HCCalc.SEN, 'sen', 'Thâm niên '], ['hcC4', age, HCCalc.AGE, 'age', 'Tuổi ']].forEach(function (g) {
+        bar(g[0], g[1].map(function (b) { return b[0]; }), [['Số người', g[1].map(function (b) { return b[1]; }), c]]);
+        hcClick(g[0], function (i) {
+          var label = g[1][i][0];
+          reg('b', g[4] + label, I.filter(function (x) { return HCCalc.band(g[2], x[g[3]]) === label; }).map(function (x) { return [x.d, g[3] === 'sen' ? hcYears(x.sen) : x.age === null ? '—' : Math.floor(x.age) + ' tuổi']; }));
+          hcList('b');
+        });
+      });
+      bar('hcC5', top, [['Số người', top.map(function (t) { return tinh[t]; }), c]], { horiz: true });
+      hcClick('hcC5', function (i) {
+        reg('t', 'Quê quán: ' + top[i], W.filter(function (d) { return (d.tinh || 'Chưa ghi') === top[i]; }).map(function (d) { return [d, senNote(d)]; }), 'Thâm niên');
+        hcList('t');
+      });
+    } };
+}
+
+function hcDs(F, hc) {
+  var left = hcLeftMap(hc);
+  var all = HCCalc.drivers(hc).map(function (d) {
+    var x = HCCalc.info(d, hc, F.warn);
+    x.at = d.on ? x.sen : left[d.id] ? HCCalc.years(d.join, left[d.id] + '-28') : null;   // seniority at leaving when known
+    return x;
+  });
+  var tinh = Object.keys(HCCalc.group(all, function (x) { return x.d.tinh; })).filter(Boolean).sort(function (a, b) { return a.localeCompare(b, 'vi'); });
+  var L = all.filter(function (x) {
+    var d = x.d;
+    return (F.st === '' || (F.st === 'on') === !!d.on) && (F.pos === '' || String(d.pos) === F.pos) && (F.sen === '' || HCCalc.band(HCCalc.SEN, x.at) === F.sen) && (F.tinh === '' || d.tinh === F.tinh) &&
+      (F.hs === '' || (F.hs === 'miss' ? x.miss.length > 0 : F.hs === 'lic' ? x.lic.k === 'over' : x.con.k === 'over')) && hcHit(F.q, [d.n, d.id, d.xe, d.ph]);
+  }).sort(function (a, b) { return a.d.id.localeCompare(b.d.id, 'vi', { numeric: true }); });
+  var g = function (f) { return function (x) { return f(x.d); }; };
+  var cols = hcIdCols(function (x) { return x.d; }).concat([
+    { t: 'Vị trí', v: g(function (d) { return d.pos ? hcPos(d.pos) : ''; }) }, { t: 'Xe', v: g(function (d) { return d.xe; }) }, { t: 'Điện thoại', v: g(function (d) { return d.ph; }) },
+    { t: 'Ngày vào', n: 1, v: g(function (d) { return d.join; }), c: g(function (d) { return hcD(d.join); }) },
+    { t: 'Thâm niên', n: 1, v: function (x) { return x.at; }, c: function (x) { return hcYears(x.at); } },
+    { t: 'Tuổi', n: 1, v: function (x) { return x.age; }, c: function (x) { return x.age === null ? '—' : Math.floor(x.age); } },
+    { t: 'Tỉnh', v: g(function (d) { return d.tinh; }) }, { t: 'Loại HĐ', v: g(function (d) { return HC_CT[d.ct] || ''; }) },
+    { t: 'Hạn HĐ', n: 1, v: g(function (d) { return d.ce; }), c: function (x) { return x.d.ct === 'KXD' ? '—' : '<span' + (x.d.on && x.con.k === 'over' ? ' class="neg"' : '') + '>' + hcD(x.d.ce) + '</span>'; } },
+    { t: 'Hạn GPLX', n: 1, v: g(function (d) { return d.le; }), c: function (x) { return '<span' + (x.d.on && x.lic.k === 'over' ? ' class="neg"' : '') + '>' + hcD(x.d.le) + '</span>'; } },
+    { t: 'Giấy tờ', n: 1, v: function (x) { return x.has; }, c: function (x) { return x.has + '/' + hc.docs.length; } }]);
+  var fl = hcSel('Trạng thái', 'st', [['on', 'Đang làm'], ['off', 'Đã nghỉ'], ['', 'Tất cả']], F.st) +
+    hcSel('Vị trí', 'pos', [['', 'Tất cả'], ['1', 'Tài 1'], ['2', 'Tài 2']], F.pos) +
+    hcSel('Thâm niên', 'sen', [['', 'Tất cả']].concat(HCCalc.SEN.map(function (b) { return [b[0], b[0]]; })), F.sen) +
+    hcSel('Tỉnh', 'tinh', [['', 'Tất cả']].concat(tinh.map(function (t) { return [t, t]; })), F.tinh) +
+    hcSel('Hồ sơ', 'hs', [['', 'Tất cả'], ['miss', 'Thiếu giấy tờ'], ['lic', 'Quá hạn GPLX'], ['con', 'Quá hạn HĐ']], F.hs) + hcSearch(F, 'Tên, mã, biển số, SĐT');
+  var more = L.length > S.hcLim ? '<p><button class="btn sm" data-more="1">Hiện thêm (còn ' + fmt.i(L.length - S.hcLim) + ')</button></p>' : '';
+  return { fl: fl, body: '<div class="sub hc-h">' + fmt.i(L.length) + ' lái xe, đang hiện ' + fmt.i(Math.min(L.length, S.hcLim)) + '</div>' +
+    hcTable(cols, L, { key: 'ds', F: F, limit: S.hcLim, attr: function (x) { return 'data-id="' + esc(x.d.id) + '"'; }, empty: 'Không có lái xe nào khớp bộ lọc.' }) + more };
+}
+
+function hcHan(F, hc) {
+  var I = HCCalc.infos(hc, F.warn), segs = [['lic', 'GPLX'], ['con', 'Hợp đồng'], ['tr', 'Tập huấn'], ['doc', 'Giấy tờ thiếu']];
+  if (!segs.some(function (s) { return s[0] === F.seg; })) F.seg = 'lic';
+  var fl = '<div class="f"><label>Loại</label><div class="hc-seg">' + segs.map(function (s) { return '<button data-seg="' + s[0] + '"' + (F.seg === s[0] ? ' class="on"' : '') + ' aria-pressed="' + (F.seg === s[0]) + '">' + s[1] + '</button>'; }).join('') + '</div></div>' +
+    (F.seg === 'doc' ? '' : hcSel('Cảnh báo trước', 'warn', [[30, '30 ngày'], [60, '60 ngày'], [90, '90 ngày']], F.warn));
+  var attr = function (x) { return 'data-id="' + esc(x.d.id) + '"'; };
+  var base = hcIdCols(function (x) { return x.d; }).concat([{ t: 'Xe', v: function (x) { return x.d.xe; } }]);
+  if (F.seg === 'doc') {
+    var L = I.slice().sort(function (a, b) { return b.miss.length - a.miss.length || b.unk.length - a.unk.length; });
+    var cols = base.concat(hc.docs.map(function (c) {
+      var val = function (x) { var v = x.d.doc[c[0]]; return v === null || v === undefined ? null : v; };
+      return { t: c[1], n: 1, th: 'wr', v: val, c: function (x) { var v = val(x); return v === 1 ? '<span class="pos">✓</span>' : v === 0 ? '<span class="neg">thiếu</span>' : '<span class="sub">–</span>'; } };
+    }));
+    var tot = '<tr class="sum"><td colspan="3">Số người thiếu</td>' + hc.docs.map(function (c) { return '<td class="n">' + L.filter(function (x) { return x.d.doc[c[0]] === 0; }).length + '</td>'; }).join('') + '</tr>';
+    var miss = L.filter(function (x) { return x.miss.length; }).length, unk = L.filter(function (x) { return x.unk.length; }).length, full = L.filter(function (x) { return x.has === hc.docs.length; }).length;
+    return { fl: fl, body: hcTiles([['Người thiếu giấy tờ', fmt.i(miss), 'có ít nhất 1 giấy ghi thiếu', miss > 0], ['Người có giấy chưa ghi', fmt.i(unk), 'ô trống hoặc mã không rõ'], ['Đủ hồ sơ', fmt.i(full), 'đủ ' + hc.docs.length + ' giấy']]) +
+      '<div class="sub hc-h">✓ có · thiếu · – chưa ghi</div>' + hcTable(cols, L, { key: 'doc', F: F, attr: attr, top: tot }) };
+  }
+  var k = F.seg, field = { lic: 'le', con: 'ce', tr: 'te' }[k], g = HCCalc.group(I, function (x) { return x[k].k; });
+  var rows = I.slice().sort(function (a, b) { var x = a[k].n, y = b[k].n; return x === null || y === null ? (x === null) - (y === null) : x - y; });
+  var cols2 = base.concat([{ t: 'Điện thoại', v: function (x) { return x.d.ph; } },
+    { t: 'Ngày hết hạn', n: 1, v: function (x) { return x.d[field]; }, c: function (x) { return k === 'con' && x.d.ct === 'KXD' ? 'Không thời hạn' : hcD(x.d[field]); } },
+    { t: 'Còn lại', n: 1, v: function (x) { return x[k].n; }, c: function (x) { return hcLeftTxt(x[k]); } }]);
+  return { fl: fl, body: hcTiles([['Quá hạn', fmt.i(g.over || 0), 'người', g.over > 0], ['Sắp hết hạn', fmt.i(g.soon || 0), 'trong ' + F.warn + ' ngày'], ['Còn hạn', fmt.i(g.ok || 0), k === 'con' ? 'gồm HĐ không thời hạn' : 'người'], ['Chưa ghi ngày', fmt.i(g.none || 0), 'người']]) +
+    (k === 'lic' ? '<div class="hc-note">Ngày hết hạn lấy theo hồ sơ. Nhiều người vẫn đang chạy xe nên có thể đã đổi bằng mà chưa cập nhật.</div>' : '') +
+    hcTable(cols2, rows, { key: 'han-' + k, F: F, attr: attr }) };
+}
+
+function hcBd(F, hc) {
+  var M = HCCalc.moves(hc, F.year), sen = function (x) { return HCCalc.years(x.d.join, x.ym + '-28'); };
+  var num = function (t, k, f) { return { t: t, n: 1, v: function (r) { return r[k]; }, c: function (r) { return f ? f(r[k]) : fmt.i(r[k]); } }; };
+  var tbl = hcTable([{ t: 'Tháng', v: function (r) { return 'T' + r.m; } }, num('Số lái xe', 'n'), num('Vào', 'join'), num('Nghỉ', 'leave'), num('Cuối tháng', 'end'), num('Tổng công', 'days', hcNum), num('Công BQ', 'avg', hc1)], M.months, {});
+  var why = HCCalc.group(M.leaves, function (x) { return x.d.rg || 'Chưa ghi'; }), reasons = Object.keys(why).sort(function (a, b) { return why[b] - why[a]; });
+  var bands = HCCalc.bands(HCCalc.SEN, M.leaves, sen);
+  var list = function (title, rows, cols) { return '<div><div class="hc-h">' + title + ' (' + rows.length + ')</div>' + hcTable(cols, rows, { attr: function (x) { return 'data-id="' + esc(x.d.id) + '"'; } }) + '</div>'; };
+  var base = hcIdCols(function (x) { return x.d; }), month = function (x) { return x.ym.slice(5) + '/' + x.ym.slice(0, 4); };
+  return { fl: hcYearSel(F), body: tbl + '<div class="hc-grid">' + hcBarCard('Vào mới / nghỉ việc ' + F.year, 'hcB1') + hcBarCard('Lý do nghỉ (nhóm)', 'hcB2') + hcBarCard('Thâm niên của người nghỉ, tính đến lúc nghỉ', 'hcB3') + '</div>' +
+      '<div class="hc-grid">' + list('Vào mới', M.joins, base.concat([{ t: 'Ngày vào', v: function (x) { return hcD(x.d.join); } }])) +
+      list('Nghỉ việc', M.leaves, base.concat([{ t: 'Tháng', v: month }, { t: 'Thâm niên', n: 1, v: function (x) { return hcYears(sen(x)); } }, { t: 'Nhóm lý do', v: function (x) { return x.d.rg || 'Chưa ghi'; } }])) + '</div>',
+    charts: function () {
+      bar('hcB1', M.months.map(function (r) { return 'T' + r.m; }), [['Vào', M.months.map(function (r) { return r.join; }), cssv('--teal')], ['Nghỉ', M.months.map(function (r) { return r.leave; }), cssv('--orange')]]);
+      bar('hcB2', reasons, [['Số người', reasons.map(function (r) { return why[r]; }), cssv('--pri2')]], { horiz: true });
+      bar('hcB3', bands.map(function (b) { return b[0]; }), [['Số người', bands.map(function (b) { return b[1]; }), cssv('--pri2')]]);
+    } };
+}
+
+function hcDl(F, hc) {
+  var P = HCCalc.problems(hc);
+  var cards = P.map(function (p) {
+    var cols = [{ t: 'Mã / biển số', v: function (r) { return r[0]; } }, { t: 'Họ tên', v: function (r) { return r[1]; } }, { t: 'Chi tiết', v: function (r) { return r[2]; } }];
+    return '<details class="card"><summary>' + esc(p.t) + ' (' + p.ids.length + ')</summary>' + (p.why ? '<div class="sub">' + esc(p.why) + '</div>' : '') + hcTable(cols, p.ids, {}) + '</details>';
+  }).join('');
+  var rules = ['Lái xe = mã LX-…; đang làm = trạng thái “Working” trong hồ sơ tại ngày cập nhật. Mã KTH… là nhân sự Kỹ thuật, không đưa vào.',
+    'File hồ sơ không có ngày nghỉ việc: tháng nghỉ = tháng cuối có ngày công trong bảng lương, với người trạng thái “Out”. Chỉ có từ 2026.',
+    'Số lái xe tháng = có ngày công trong tháng, cộng người đang làm có tên trong bảng lương nhưng 0 công (nghỉ dài).',
+    'Tỷ lệ nghỉ việc = số người nghỉ ÷ số lái xe bình quân các tháng.',
+    'Hạn GPLX, hợp đồng, tập huấn tính lại theo ngày hôm nay (cột “DL Validity Status” trong Sheet là chữ cũ, không dùng).'];
+  return { fl: '', body: (cards || '<div class="card">Không phát hiện lỗi nào.</div>') + '<div class="card"><h3>Nguyên tắc tính</h3><ul class="hc-rules">' + rules.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul></div>' };
+}
+
+/* ========================== PAGE hcns/luong ========================== */
+function renderHcPay(el) {
+  S.hcLim = 200;
+  hcPage(el, { pid: 'hcns/luong', tabs: HCP_TABS, F: hcpF(), pack: 'hclPack', fn: 'webHcl', ok: function (p) { return p && p.hc && p.hcl && p.hcl.y; }, view: hcPayView });
+}
+function hcPayView(F) {
+  var p = S.hclPack, years = hcYearsOf(p.hcl.y);
+  if (years.indexOf(String(F.year)) < 0) F.year = years[0];
+  var v = { thang: hcThang, nam: hcNam, thuong: hcThuong }[F.tab](F, p.hc, p.hcl);
+  var Y = p.hcl.y[F.year], upd = String(Y.upd || '');
+  v.foot = 'Nguồn: <b>' + esc(Y.file) + '</b> (cập nhật ' + hcD(upd) + esc(upd.slice(10)) + ') và Google Sheet DATA_PROFILE_LX. Đơn vị tiền: nghìn đồng (ô tổng lớn: triệu đồng).';
+  return v;
+}
+function hcPayYear(F) { return hcSel('Năm', 'year', hcYearsOf(S.hclPack.hcl.y).map(function (y) { return [y, y]; }), F.year); }
+/** "+3,2% so T10" */
+function hcDelta(now, was, label) { return was ? (now >= was ? '+' : '') + fmt.p((now - was) / Math.abs(was)) + ' so ' + label : 'không có số ' + label; }
+function hcMoneyCol(t, k, f) { return { t: t, n: 1, v: function (r) { return r[k]; }, c: function (r) { return (f || hcN)(r[k]); } }; }
+var HC_PAY = [['chuyen', 'Chuyến'], ['khoan', 'Lương chuyến'], ['cong', 'Công'], ['cung', 'Lương ngày công'], ['dc', 'Phát sinh'], ['tn', 'Tổng thu nhập'], ['bhxh', 'BHXH'], ['thue', 'Thuế'], ['kt', 'Thu hồi'], ['quy', 'Quỹ AT'], ['net', 'Còn được lĩnh'], ['giu', 'Giữ lương']];
+function hcParts(r) { return 'Vi phạm ' + hcN(r.vp) + ' · Lệnh ' + hcN(r.lenh) + ' · Đặt cọc ' + hcN(r.coc) + ' · Nợ BHXH ' + hcN(r.nobh); }
+function hcPayCell(k, r) { var t = k === 'chuyen' || k === 'cong' ? hcNum(r[k]) : hcN(r[k]); return k === 'kt' ? '<span title="' + esc(hcParts(r)) + '">' + t + '</span>' : t; }
+
+function hcThang(F, hc, hcl) {
+  var Y = hcl.y[F.year], months = Y.months;
+  if (months.indexOf(+F.month) < 0) F.month = months[months.length - 1];
+  var m = +F.month, i = months.indexOf(m), o = HCCalc.payMonth(hcl, F.year, m), pm = i > 0 ? HCCalc.payMonth(hcl, F.year, months[i - 1]) : null, lb = pm ? 'T' + pm.m : 'tháng trước';
+  var d = function (k) { return hcDelta(o[k], pm && pm[k], lb); };
+  var tiles = hcTiles([
+    ['Tổng thu nhập', hcMil(o.tn), d('tn')], ['Thực lĩnh', hcMil(o.net), d('net')], ['Số người', fmt.i(o.n), d('n')], ['BQ người/tháng', hcN(o.avg), d('avg')],
+    ['Số chuyến', hcNum(o.chuyen), 'BQ ' + hc1(o.avgTrip) + ' chuyến/người · ' + d('chuyen')], ['Ngày công BQ', hc1(o.avgDay), d('avgDay')],
+    ['Thuế + BHXH', hcMil(o.thue + o.bhxh), hcDelta(o.thue + o.bhxh, pm && pm.thue + pm.bhxh, lb)], ['Thu hồi', hcMil(o.kt), d('kt')]]);
+  var rows = HCCalc.payRows(hc, hcl, F.year, m).filter(function (r) { return hcHit(F.q, [r.n, r.id, r.d ? r.d.xe : '']); });
+  var cols = hcIdCols(function (r) { return r; }).concat(HC_PAY.map(function (c) { return { t: c[1], n: 1, v: function (r) { return r[c[0]]; }, c: function (r) { return hcPayCell(c[0], r); } }; }));
+  var top = '<tr class="sum"><td colspan="2">Tổng cả tháng (' + o.n + ' người)</td>' + HC_PAY.map(function (c) { return '<td class="n">' + hcPayCell(c[0], o) + '</td>'; }).join('') + '</tr>';
+  return { fl: hcPayYear(F) + hcSel('Tháng', 'month', months.slice().reverse().map(function (x) { return [x, 'T' + x]; }), m) + hcSearch(F, 'Tên, mã, biển số'),
+    body: tiles + hcTable(cols, rows, { key: 'thang', F: F, top: top, attr: function (r) { return r.d ? 'data-id="' + esc(r.id) + '"' : ''; } }) };
+}
+
+function hcNam(F, hc, hcl) {
+  var Y = hcl.y[F.year], T = HCCalc.yearTotals(hcl, F.year), M = T.months, k = T.n + ' tháng';
+  if (!HC_METRICS.some(function (x) { return x[0] === F.metric; })) F.metric = 'tn';
+  var per = T.n ? T.tn / T.n : 0, same = HCCalc.likeForLike(hc, hcl, F.year);
+  var tiles = hcTiles([
+    ['Tổng thu nhập ' + k, hcMil(T.tn), hcN(T.tn) + ' nghìn'], ['Thực lĩnh ' + k, hcMil(T.net), hcN(T.net) + ' nghìn'],
+    ['Quỹ lương BQ/tháng', hcMil(per), 'tổng thu nhập ÷ ' + T.n + ' tháng'],
+    ['BQ người/tháng', hcN(T.avg), 'người có ngày công'],
+    ['So năm trước, cùng người', same ? (same.now >= same.was ? '+' : '') + fmt.p((same.now - same.was) / same.was) : '—', same ? same.n + ' người vào trước ' + T.prev.y + ', đủ công ' + k + ': ' + hcN(same.was) + ' → ' + hcN(same.now) + '/tháng' : 'không có số năm trước'], ['Số chuyến ' + k, hcNum(T.chuyen), 'cộng các tháng'], ['Ngày công ' + k, hcN(T.cong), 'cộng các tháng'], ['Thu hồi vi phạm ' + k, hcMil(T.vp), hcN(T.vp) + ' nghìn']]);
+  var cols = [['n', 'Số người'], ['chuyen', 'Chuyến'], ['cong', 'Công'], ['khoan', 'Lương chuyến'], ['cung', 'Lương ngày công'], ['dc', 'Phát sinh'], ['tn', 'Tổng thu nhập'], ['net', 'Thực lĩnh'], ['avg', 'BQ người']];
+  var cell = function (c, r) { return c === 'chuyen' || c === 'cong' ? hcNum(r[c]) : hcN(r[c]); };
+  var mt = [{ t: 'Tháng', v: function (r) { return 'T' + r.m; } }].concat(cols.map(function (c) { return { t: c[1], n: 1, v: function (r) { return r[c[0]]; }, c: function (r) { return cell(c[0], r); } }; }));
+  var top = '<tr class="sum"><td>Cả ' + k + '</td>' + cols.map(function (c) { return '<td class="n">' + (c[0] === 'n' ? '—' : cell(c[0], T)) + '</td>'; }).join('') + '</tr>';
+  var rows = HCCalc.yearRows(hc, hcl, F.year, F.metric).filter(function (r) {
+    return (F.st === '' || (r.d && (F.st === 'on') === !!r.d.on)) && hcHit(F.q, [r.n, r.id, r.d ? r.d.xe : '']);
+  });
+  var f = F.metric === 'chuyen' || F.metric === 'cong' ? function (v) { return v === null ? '—' : hcNum(v); } : hcN;
+  var yc = hcIdCols(function (r) { return r; }).concat(Y.months.map(function (m, j) { return { t: 'T' + m, n: 1, v: function (r) { return r.v[j]; }, c: function (r) { return f(r.v[j]); } }; }),
+    [hcMoneyCol('Cả năm', 'tot', f), { t: 'Số tháng', n: 1, v: function (r) { return r.k; } }, hcMoneyCol('BQ tháng', 'avg', f)], F.metric === 'tn' && Y.prev ? [hcMoneyCol('Năm ' + Y.prev.y, 'prev')] : []);
+  var name = HC_METRICS.filter(function (x) { return x[0] === F.metric; })[0][1];
+  return { fl: hcPayYear(F) + hcSel('Chỉ tiêu', 'metric', HC_METRICS, F.metric) + hcSel('Trạng thái', 'st', [['', 'Tất cả'], ['on', 'Đang làm'], ['off', 'Đã nghỉ']], F.st) + hcSearch(F, 'Tên, mã, biển số'),
+    body: tiles + '<div class="hc-grid">' + hcBarCard('Quỹ thu nhập theo tháng (triệu đồng)', 'hcN1') + hcBarCard('BQ người/tháng (nghìn đồng)', 'hcN2') + '</div>' +
+      '<div class="hc-h">Tổng hợp theo tháng</div>' + hcTable(mt, M, { top: top }) +
+      '<div class="hc-h">' + esc(name) + ' theo lái xe (' + rows.length + ')</div>' + hcTable(yc, rows, { key: 'nam', F: F, attr: function (r) { return r.d ? 'data-id="' + esc(r.id) + '"' : ''; } }),
+    charts: function () {
+      var mm = M.map(function (r) { return 'T' + r.m; }), mil = function (c) { return M.map(function (r) { return Math.round(r[c] / 1000); }); };
+      bar('hcN1', mm, [['Lương chuyến', mil('khoan'), cssv('--pri2')], ['Lương ngày công', mil('cung'), cssv('--teal')], ['Phát sinh', mil('dc'), cssv('--orange')]], { stack: true });
+      line('hcN2', mm, [['BQ người/tháng', M.map(function (r) { return Math.round(r.avg); }), cssv('--pri2')]]);
+    } };
+}
+
+function hcThuong(F, hc, hcl) {
+  var years = hcYearsOf(hcl.y).filter(function (y) { return hcl.y[y].bonus; });
+  if (!years.length) return { fl: '', body: '<div class="card">Chưa có bảng tổng hợp đề xuất thưởng.</div>' };
+  if (years.indexOf(String(F.year)) < 0) F.year = years[0];
+  var Y = hcl.y[F.year], b = F.b, R = HCCalc.bonus(hc, hcl, F.year, { hq: b.hq / 100, rate: b.rate, excN: b.excN, exc: b.exc, tenY: b.ten }), T = R.tot, sheetHq = Math.round(Y.bonus.hq * 100);
+  var inp = function (label, k, step) { return '<div class="f"><label for="hc-b-' + k + '">' + label + '</label><input id="hc-b-' + k + '" class="hc-as" type="number" min="0" step="' + step + '" data-b="' + k + '" value="' + b[k] + '"></div>'; };
+  var quick = function (v, label) { return '<button data-hq="' + v + '"' + (b.hq === v ? ' class="on"' : '') + ' aria-pressed="' + (b.hq === v) + '">' + label + '</button>'; };
+  var fl = hcSel('Năm', 'year', years.map(function (y) { return [y, y]; }), F.year) + inp('% hiệu quả', 'hq', 1) +
+    '<div class="f"><label>Chọn nhanh</label><div class="hc-seg">' + quick(70, '70% (tờ trình)') + quick(sheetHq, sheetHq + '% (bảng tính HCNS)') + '</div></div>' +
+    inp('Thâm niên (nghìn/tháng)', 'rate', 10) + inp('Số người xuất sắc', 'excN', 1) + inp('Mức xuất sắc (nghìn)', 'exc', 500) + inp('Thưởng 10 năm (nghìn)', 'ten', 500) +
+    '<div class="f"><button class="btn sm" data-reset="1">Về mặc định</button></div>' + hcSel('Danh sách', 'bf', [['', 'Tất cả'], ['ten', 'Từ 10 năm'], ['cand', 'Ứng viên xuất sắc']], F.bf);
+  var diff = T.hq + T.sen - T.file, k = function (v) { return hcN(v) + ' nghìn'; };
+  var tiles = hcTiles([['Tổng dự kiến', hcMil(T.tot), k(T.tot)], ['Hiệu quả', hcMil(T.hq), k(T.hq)], ['Thâm niên', hcMil(T.sen), k(T.sen)], ['Xuất sắc', hcMil(T.exc), b.excN + ' người × ' + hcN(b.exc) + ' · ' + T.cand + ' ứng viên'],
+    ['Gắn bó 10 năm (' + T.tenN + ' người)', hcMil(T.ten), k(T.ten)], ['Chênh so với bảng tính HCNS', hcSg(diff), 'nghìn đồng; hiệu quả + thâm niên', diff < 0]]);
+  var rows = R.rows.filter(function (r) { return F.bf === '' || (F.bf === 'ten' ? r.ten : r.cand); });
+  var cols = hcIdCols(function (r) { return r; }).concat([{ t: 'Tính thâm niên từ', n: 1, v: function (r) { return r.from; }, c: function (r) { return hcD(r.from); } }, hcMoneyCol('Số tháng', 'mon'), hcMoneyCol('BQ thu nhập', 'bq'),
+    hcMoneyCol('Hiệu quả', 'hq'), hcMoneyCol('Thâm niên', 'tn2'), hcMoneyCol('10 năm', 'ten'), hcMoneyCol('Tổng', 'tot'), { t: 'Đủ điều kiện XS', n: 1, v: function (r) { return r.cand; }, c: function (r) { return r.cand ? '●' : ''; } }]);
+  var n = Y.months.length, rest = n < 12 ? ', chưa có ' + (n === 11 ? 'T12' : 'T' + (n + 1) + '–T12') : '';
+  return { fl: fl, body: tiles + '<div class="hc-note">BQ thu nhập = tổng thu nhập ÷ số tháng đã có bảng lương (đang là ' + n + ')' + rest + '.<br>Ứng viên xuất sắc mới xét 3 điều kiện có số liệu: trên 12 tháng, ngày công trên bình quân, không bị thu hồi vi phạm. Chưa có điểm đánh giá của Phụ trách.</div>' +
+    '<div class="sub hc-h">' + rows.length + ' lái xe</div>' + hcTable(cols, rows, { key: 'thuong', F: F, attr: function (r) { return r.d ? 'data-id="' + esc(r.id) + '"' : ''; } }) };
 }
 </script>
 </body>

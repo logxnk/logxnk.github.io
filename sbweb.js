@@ -206,6 +206,13 @@
     webCbt: function () {
       return getPacks(['cbt']).then(function (p) { if (!p.cbt) throw err('Chưa có dữ liệu CBT hoặc không có quyền xem.'); return p.cbt; });
     },
+    /** HCNS pages (docs/60): pack 'hc' without money (pages hcns/home, hcns/luong), pack 'hcl' = pay (page hcns/luong only). */
+    webHc: function () {
+      return getPacks(['hc']).then(function (p) { if (!p.hc) throw err('Chưa có hồ sơ lái xe hoặc không có quyền xem.'); return p.hc; });
+    },
+    webHcl: function () {
+      return getPacks(['hc', 'hcl']).then(function (p) { if (!p.hc || !p.hcl) throw err('Chưa có dữ liệu lương lái xe hoặc không có quyền xem.'); return { hc: p.hc, hcl: p.hcl }; });
+    },
     /** Check-in page (docs/29): pack 'bcc' (RLS: page pvt/checkin). */
     webCheckin: function () {
       return getPacks(['bcc']).then(function (p) {
