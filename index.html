@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.ico?v=1" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
-<script src="sbweb.js?v=1798759557513"></script>
+<script src="sbweb.js?v=1798760905370"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVT — Báo cáo vận hành</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3312,7 +3312,7 @@ function aiBlocks(P, A, xeIdx) {
 // ---------- Ngôn ngữ (VI / EN) + chế độ sáng / tối + phiên bản ----------
 // English mode translates what is on screen: text nodes and title / placeholder / aria-label, longest phrase first, whole words only.
 // Option values, data keys and AI answers (.msgs) are never changed. Elements with [data-nt] are skipped (brand name).
-var BUILD = {"ver":"web","dep":0,"at":"01/01/2027 06:25","note":"Bản web logxnk.github.io"};
+var BUILD = {"ver":"web","dep":0,"at":"01/01/2027 06:48","note":"Bản web logxnk.github.io"};
 var UI = { lang: store('lang') === 'en' ? 'en' : 'vi', theme: store('theme') || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'), re: null };
 function trs(s) {
   if (UI.lang !== 'en' || s === null || s === undefined || typeof s !== 'string' || !/[^\x00-\x7F]/.test(s)) return s;
@@ -10985,9 +10985,10 @@ var HCCalc = (function () {
   /**
    * "Excellent driver" criteria of HR's proposal that have data, for the people of HR's list (att[y].ev), no money needed:
    *  c[0] seniority > 12 months; c[1] working days above the average of the people > 12 months (= fewer days off); c[2] no month with a violation recovery.
-   * Not in the data: company rules, manager's score. rows sorted: pass first, then working days. null = no list for that year.
+   * rev = {id: {noiquy: 0 | 1 | null, diem: 0-10 | null}} typed on the web: c[3] no breach of company rules; c[4] score above the average of the scored people (null = not entered).
+   * pass = the first three; st: 'ok' all five, 'no' at least one failed, 'wait' the rest. rows sorted: pass first, then working days. null = no list for that year.
    */
-  function evaluate(hc, y) {
+  function evaluate(hc, y, rev) {
     var A = hc.att[y], E = A && A.ev, by = {}; if (!E) return null;
     hc.drv.forEach(function (d) { by[d.id] = d; });
     var rows = Object.keys(E.d).map(function (id) {
@@ -10995,8 +10996,16 @@ var HCCalc = (function () {
     });
     var full = rows.filter(function (r) { return r.mon > 12; }), avg = full.length ? sum(full, function (r) { return r.days; }) / full.length : 0, ok = {};
     rows.forEach(function (r) { r.c = [r.mon > 12, r.days > avg, !r.vp.length]; r.pass = r.c[0] && r.c[1] && r.c[2]; if (r.pass) ok[r.id] = 1; });
+    var val = function (r, k) { var v = rev && rev[r.id] && rev[r.id][k]; return v === undefined || v === null ? null : +v; };
+    rows.forEach(function (r) { r.rule = val(r, 'noiquy'); r.score = val(r, 'diem'); });
+    var sc = rows.filter(function (r) { return r.score !== null; }), avgS = sc.length ? sum(sc, function (r) { return r.score; }) / sc.length : null;
+    rows.forEach(function (r) {
+      r.c.push(r.rule === null ? null : r.rule === 1, r.score === null ? null : r.score > avgS + 1e-9);
+      r.st = r.c.indexOf(false) >= 0 ? 'no' : r.c.indexOf(null) >= 0 ? 'wait' : 'ok';
+    });
+    var cnt = function (s) { return rows.filter(function (r) { return r.st === s; }).length; };
     rows.sort(function (a, b) { return b.pass - a.pass || b.days - a.days || (a.id < b.id ? -1 : 1); });
-    return { y: y, cut: E.cut, months: A.months, rows: rows, avg: avg, ok: ok, full: full.length, n: [0, 1, 2].map(function (i) { return rows.filter(function (r) { return r.c[i]; }).length; }), pass: Object.keys(ok).length, ten: rows.filter(function (r) { return r.ten; }).length };
+    return { y: y, cut: E.cut, months: A.months, rows: rows, avg: avg, ok: ok, full: full.length, avgS: avgS, scored: sc.length, ruled: rows.filter(function (r) { return r.rule !== null; }).length, st: { ok: cnt('ok'), wait: cnt('wait'), no: cnt('no') }, n: [0, 1, 2, 3, 4].map(function (i) { return rows.filter(function (r) { return r.c[i]; }).length; }), pass: Object.keys(ok).length, ten: rows.filter(function (r) { return r.ten; }).length };
   }
 
   /** Warnings of one driver for the side panel: [{k: 'neg' overdue | 'warn', t: title, s: detail}], overdue first. */
@@ -11053,6 +11062,10 @@ var HCCalc = (function () {
 .hc details.card .tbox{max-height:340px}
 .hc-rules li{margin:3px 0}
 .hc .hc-dgr td{white-space:normal;vertical-align:top}
+.hc-rvb{margin:0 2px 8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hc .hc-rv{box-sizing:border-box;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:3px 6px;font:inherit}.hc input.hc-rv{width:70px;text-align:right}
+.hc .hc-rv.sv{opacity:.55}.hc .hc-rv.er{border-color:var(--neg);outline:1px solid var(--neg)}
+.hc-mk{display:inline-block;width:14px}
 .hc-find{position:relative}.hc .hc-find input{width:250px}
 .hc-pop{position:absolute;left:0;top:100%;margin-top:4px;width:max(100%,340px);max-width:calc(100vw - 32px);max-height:min(380px,60vh);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);z-index:30;padding:4px}
 .hc-pop[hidden]{display:none}
@@ -11160,12 +11173,14 @@ function hcPage(el, pg) {
   root.addEventListener('focusin', function (e) { if (e.target.id === 'hcFind') hcFindShow(e.target.value); else if (!e.target.closest('.hc-find')) hcFindShow(''); });
   root.addEventListener('keydown', function (e) {
     if (e.target.id === 'hcFind') { hcFindKey(e); return; }
+    if (e.key === 'Enter' && e.target.matches('input.hc-rv')) { e.preventDefault(); var L = [].slice.call(root.querySelectorAll('input.hc-rv')), nx = L[L.indexOf(e.target) + 1]; if (nx) { nx.focus(); nx.select(); } else e.target.blur(); return; }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr.k,[role="button"]')) { e.preventDefault(); e.target.click(); }
   });
   if (!window.__hcKey) { window.__hcKey = 1; document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && hcOn()) hcClose(); }); }
   if (!pack) { if (!err) hcLoad(pg); return; }
   S.hcOpen = null;
   hcDraw(pg, true);
+  if (pg.pid === 'hcns/home') hcRevLoad(pg);
 }
 function hcLoad(pg) {
   var k = pg.pack;
@@ -11190,12 +11205,14 @@ function hcDraw(pg, full) {
 }
 function hcClickEv(e, pg) {
   if (!e.target.closest('.hc-find')) hcFindShow('');
+  if (e.target.closest('.hc-rv')) return;   // typing in a row must not open the panel
+  if (e.target.closest('[data-rvall]')) { hcRevAll(); return; }
   var t = e.target.closest('[data-tab],[data-retry],[data-refresh],[data-sort],[data-id],[data-list],[data-go],[data-seg],[data-hq],[data-more],[data-reset],[data-pay],[data-close]'), F = pg.F;
   if (!t) return;
   var d = t.dataset;
   if (d.tab) { F.tab = d.tab; hcSave(); render(); }
   else if (d.retry) { S[pg.pack + 'Err'] = ''; render(); }
-  else if (d.refresh) { S[pg.pack] = null; if (pg.pack === 'hclPack') S.hcPack = null; else S.hclPack = null; render(); }
+  else if (d.refresh) { S.hcRev = null; S.hcRevErr = ''; S[pg.pack] = null; if (pg.pack === 'hclPack') S.hcPack = null; else S.hclPack = null; render(); }
   else if (d.sort) { var p = d.sort.split(':'), c = +p[1], s = F.sort[p[0]]; F.sort[p[0]] = [c, s && s[0] === c ? -s[1] : +p[2]]; hcSave(); hcDraw(pg); var b = document.querySelector('[data-sort="' + d.sort + '"]'); if (b) b.focus(); }
   else if (d.id) { var fi = t.closest('.hc-find') && document.getElementById('hcFind'); hcDriver(d.id, fi || t); if (fi) hcFindShow(''); }
   else if (d.list) hcList(d.list, t);
@@ -11208,7 +11225,8 @@ function hcClickEv(e, pg) {
   else if (d.close) hcClose();
 }
 function hcChange(e, pg) {
-  var t = e.target; if (t.tagName !== 'SELECT' || !t.dataset.f) return;
+  var t = e.target; if (t.dataset.rv) { hcRevChange(t); return; }
+  if (t.tagName !== 'SELECT' || !t.dataset.f) return;
   var k = t.dataset.f; pg.F[k] = k === 'warn' ? +t.value : t.value; S.hcLim = 200; hcSave(); hcDraw(pg, true);
   var n = document.getElementById('hc-' + k); if (n) n.focus();
 }
@@ -11284,9 +11302,9 @@ function hcDriver(id, from) {
   }).join('');
   var al = HCCalc.alerts(d, hc, F.warn);
   var warn = '<h4>Cảnh báo (' + al.length + ')</h4>' + (al.length ? '<ul class="hc-al" style="margin-top:0">' + al.map(function (a) { return '<li><b class="' + a.k + '">' + esc(a.t) + '</b>' + (a.s ? '<div class="sub">' + esc(a.s) + '</div>' : '') + '</li>'; }).join('') + '</ul>' : '<div class="pos">Không có cảnh báo.</div>');
-  var y0 = hcYearsOf(hc.att)[0], ev = HCCalc.evaluate(hc, y0), er = ev && ev.rows.filter(function (r) { return r.id === id; })[0];
-  var rate = !er ? '' : '<h4>Đánh giá xuất sắc ' + y0 + '</h4>' + hcKv([['Kết quả', er.pass ? '<b class="pos">Đạt 3/3 điều kiện có số liệu</b>' : '<b>Chưa đạt</b>: ' + esc(hcDgWhy(er, ev))], ['Thâm niên', hcMark(er.c[0]) + ' ' + er.mon + ' tháng'],
-    ['Ngày công', hcMark(er.c[1]) + ' ' + hcNum(er.days) + ' (BQ đội ' + hc1(ev.avg) + ')'], ['Vi phạm', hcMark(er.c[2]) + ' ' + (er.vp.length ? esc(hcMonths(er.vp)) : 'không có')], ['Nội quy, điểm Phụ trách', 'chưa có số liệu'], ['Gắn bó 10 năm', er.ten ? '<span class="pos">Đạt</span>' : 'Chưa']]);
+  var y0 = hcYearsOf(hc.att)[0], ev = HCCalc.evaluate(hc, y0, hcRevOf(y0)), er = ev && ev.rows.filter(function (r) { return r.id === id; })[0];
+  var rate = !er ? '' : '<h4>Đánh giá xuất sắc ' + y0 + '</h4>' + hcKv([['Kết quả', (er.st === 'no' ? '<b>Chưa đạt</b>: ' : '') + hcDgRes(er, ev)], ['Thâm niên', hcMark(er.c[0]) + ' ' + er.mon + ' tháng'],
+    ['Ngày công', hcMark(er.c[1]) + ' ' + hcNum(er.days) + ' (BQ đội ' + hc1(ev.avg) + ')'], ['Vi phạm', hcMark(er.c[2]) + ' ' + (er.vp.length ? esc(hcMonths(er.vp)) : 'không có')], ['Nội quy', er.rule === null ? (S.hcRev ? 'chưa nhập' : 'xem ở tab Đánh giá') : er.rule ? hcMark(true) + ' không vi phạm' : hcMark(false) + ' vi phạm'], ['Điểm Phụ trách', er.score === null ? (S.hcRev ? 'chưa nhập' : 'xem ở tab Đánh giá') : hcMark(er.c[4]) + ' ' + hcNum(er.score) + ' (BQ ' + hcS2(ev.avgS) + ')'], ['Gắn bó 10 năm', er.ten ? '<span class="pos">Đạt</span>' : 'Chưa']]);
   var body = warn + '<h4>Thông tin cá nhân</h4>' + hcKv([['Điện thoại', esc(d.ph || '—')], ['Ngày sinh', hcD(d.bd) + (x.age === null ? '' : ' (' + Math.floor(x.age) + ' tuổi)')], ['Quê quán', esc(d.tinh || '—')], ['Người phụ thuộc', d.npt === null ? '—' : d.npt], ['Sổ BHXH', d.so === 1 ? 'Đã nộp' : d.so === 0 ? 'Chưa nộp' : 'Chưa ghi']]) +
     '<h4>Hợp đồng</h4>' + hcKv([['Ngày vào', hcD(d.join)], ['Thâm niên', d.on ? hcYears(x.sen) : left ? hcYears(HCCalc.years(d.join, left + '-28')) + ' (khi nghỉ)' : '—'], ['Loại HĐ', esc(HC_CT[d.ct] || '—')], ['Hiệu lực từ', hcD(d.cf)], ['Hạn HĐ', d.ct === 'KXD' ? 'Không thời hạn' : hcD(d.ce) + (d.on && d.ce ? ' · ' + hcLeftTxt(x.con) : '')]].concat(d.on ? [] : [['Nghỉ việc', (left ? 'tháng ' + left.slice(5) + '/' + left.slice(0, 4) + ' · ' : '') + esc(d.rg || 'Chưa ghi lý do')]])) +
     '<h4>Giấy phép lái xe, tập huấn</h4>' + hcKv([['Ngày cấp GPLX', hcD(d.li)], ['Hạn GPLX', hcD(d.le) + (d.on && d.le ? ' · ' + hcLeftTxt(x.lic) : '')], ['Hạn tập huấn', hcD(d.te) + (d.on && d.te ? ' · ' + hcLeftTxt(x.tr) : '')]]) +
@@ -11420,31 +11438,106 @@ function hcDs(F, hc) {
 
 function hcMark(ok) { return ok ? '<span class="pos">✓</span>' : '<span class="neg">✗</span>'; }
 function hcMonths(a) { return a.map(function (m) { return 'T' + m; }).join(', '); }
-function hcDgWhy(r, E) { return [r.c[0] ? '' : 'thâm niên ' + r.mon + ' tháng', r.c[1] ? '' : 'ngày công thấp hơn BQ ' + hc1(E.avg - r.days), r.c[2] ? '' : 'thu hồi vi phạm ' + hcMonths(r.vp)].filter(Boolean).join('; '); }
-/** Year-end review: the rules of HR's proposal, then who meets them. */
-function hcDg(F, hc) {
-  var E = HCCalc.evaluate(hc, F.year), fl = hcYearSel(F);
-  if (!E) return { fl: fl, body: '<div class="card">Chưa có danh sách xét thưởng năm ' + esc(F.year) + ' trong file lương của HCNS.</div>' };
-  var n = E.rows.length, per = 'T' + E.months[0] + '–T' + E.months[E.months.length - 1] + '/' + F.year, no = '<span class="sub">chưa có số liệu</span>';
+function hcDgWhy(r, E) {
+  return [r.c[0] ? '' : 'thâm niên ' + r.mon + ' tháng', r.c[1] ? '' : 'ngày công thấp hơn BQ ' + hc1(E.avg - r.days), r.c[2] ? '' : 'thu hồi vi phạm ' + hcMonths(r.vp),
+    r.c[3] === false ? 'vi phạm nội quy' : '', r.c[4] === false ? 'điểm ' + hcNum(r.score) + ' không cao hơn BQ ' + hcS2(E.avgS) : ''].filter(Boolean).join('; ');
+}
+function hcS2(v) { return Number(v).toLocaleString('vi-VN', { maximumFractionDigits: 2 }); }
+function hcDgRes(r, E) {
+  if (r.st === 'ok') return '<b class="pos">Đạt cả 5</b>';
+  if (r.st === 'no') return esc(hcDgWhy(r, E));
+  return '<span class="warn">Đạt 3, chờ ' + [r.c[3] === null ? 'nội quy' : '', r.c[4] === null ? 'điểm' : ''].filter(Boolean).join(' và ') + '</span>';
+}
+/** Entries typed on the web: S.hcRev = {canEdit, y: {year: {id: {noiquy, diem, by: {kind: 'who, when'}}}}}. */
+function hcRevPut(R, x) {
+  var Y = R.y[x.year] || (R.y[x.year] = {}), o = Y[x.drv] || (Y[x.drv] = { by: {} });
+  o[x.kind] = x.val === null ? null : +x.val; o.by[x.kind] = (x.by_email || '') + (x.at ? ', ' + new Date(x.at).toLocaleString('vi-VN') : '');
+}
+function hcRevOf(y) { return S.hcRev ? S.hcRev.y[y] || {} : null; }
+function hcRevLoad(pg) {
+  if (S.hcRev || S.hcRevBusy || S.hcRevErr || !canSee('hcns/home/dg')) return;
+  S.hcRevBusy = true;
+  var done = function () { S.hcRevBusy = false; if (S.page === 'hcns/home' && pg.F.tab === 'dg' && S.hcPack) hcDraw(pg, true); };
+  gs('webHcRev').then(function (p) {
+    if (!p || !p.rows) S.hcRevErr = 'Phần nhập chỉ có trên bản web logxnk.github.io.';
+    else { var R = { canEdit: !!p.canEdit, me: p.me || '', y: {} }; p.rows.forEach(function (x) { hcRevPut(R, x); }); S.hcRev = R; }
+    done();
+  }, function (e) { S.hcRevErr = (e && e.message) || String(e); done(); });
+}
+/** Save entries, then refresh the figures without redrawing the rows (the user keeps typing down the column). */
+function hcRevSave(rows, els) {
+  var mark = function (c, t) { els.forEach(function (e) { e.classList.remove('sv', 'er'); if (c) e.classList.add(c); if (t !== undefined) e.title = t; }); }, R = S.hcRev;
+  mark('sv'); hcRevMsg('Đang lưu…');
+  return gs('webHcRevSave', rows).then(function (p) {
+    if (!p || !p.ok) throw new Error('Máy chủ không xác nhận.');
+    rows.forEach(function (x) { hcRevPut(R, { year: x.year, drv: x.drv, kind: x.kind, val: x.val, by_email: R.me, at: Date.now() }); });
+    mark(''); hcRevMsg('Đã lưu ' + new Date().toLocaleTimeString('vi-VN')); hcDgSync(); return true;
+  }).catch(function (e) {
+    var m = /row-level security|permission denied/i.test(e && e.message) ? 'Bạn không có quyền nhập đánh giá.' : (e && e.message) || String(e);
+    mark('er', 'Chưa lưu: ' + m); hcRevMsg('Chưa lưu được: ' + m, true); return false;
+  });
+}
+function hcRevMsg(t, bad) { var b = document.getElementById('hcRevMsg'); if (b) { b.textContent = t; b.className = bad ? 'neg' : 'sub'; } }
+function hcRevChange(t) {
+  var p = t.dataset.rv.split(':'), y = +hcF().year, v = t.value.trim() === '' ? null : parseFloat(t.value.replace(',', '.')), o = (hcRevOf(y) || {})[p[1]];
+  if ((v !== null && (!isFinite(v) || v < 0 || v > 10)) || (t.validity && t.validity.badInput)) { t.classList.add('er'); t.title = 'Điểm từ 0 đến 10'; hcRevMsg('Chưa lưu: điểm phải từ 0 đến 10.', true); return; }
+  if (v !== null) v = Math.round(v * 100) / 100;
+  if (v === (o && o[p[0]] !== undefined ? o[p[0]] : null)) { t.classList.remove('er'); return; }
+  hcRevSave([{ year: y, drv: p[1], kind: p[0], val: v }], [t]);
+}
+/** "No breach" for everyone of the shown list who has no entry yet. */
+function hcRevAll() {
+  var y = +hcF().year, els = [].slice.call(document.querySelectorAll('#hcBody select[data-rv^="noiquy:"]')).filter(function (e) { return e.value === ''; });
+  if (!els.length) { hcRevMsg('Mọi người trong danh sách này đã có xác nhận nội quy.'); return; }
+  if (!confirm('Ghi "Không vi phạm" nội quy cho ' + els.length + ' người chưa xác nhận trong danh sách đang hiện?')) return;
+  hcRevSave(els.map(function (e) { return { year: y, drv: e.dataset.rv.split(':')[1], kind: 'noiquy', val: 1 }; }), els).then(function (ok) { if (ok) els.forEach(function (e) { e.value = '1'; }); });
+}
+function hcDgSync() {
+  var top = document.getElementById('hcDgTop'), F = hcF(); if (!top || F.tab !== 'dg') return;
+  var E = HCCalc.evaluate(S.hcPack, F.year, hcRevOf(F.year)); top.innerHTML = hcDgTop(E, F);
+  E.rows.forEach(function (r) { var c = document.querySelector('[data-res="' + r.id + '"]'), m = document.querySelector('[data-mk="' + r.id + '"]'); if (c) c.innerHTML = hcDgRes(r, E); if (m) m.innerHTML = hcMark3(r.c[4]); });
+  var s = document.getElementById('hc-dgf'); if (s) hcDgOpts(E).forEach(function (o, i) { s.options[i].textContent = o[1]; });
+}
+function hcMark3(v) { return v === null ? '' : hcMark(v); }
+function hcDgOpts(E) { var n = E.rows.length; return [['pass', 'Đạt 3 tiêu chí đầu (' + E.pass + ')'], ['ok', 'Đạt cả 5 tiêu chí (' + E.st.ok + ')'], ['ten', 'Gắn bó 10 năm (' + E.ten + ')'], ['no', 'Chưa đạt (' + E.st.no + ')'], ['', 'Tất cả (' + n + ')']]; }
+/** Tiles + rules. */
+function hcDgTop(E, F) {
+  var n = E.rows.length, per = 'T' + E.months[0] + '–T' + E.months[E.months.length - 1] + '/' + F.year, part = E.scored < n ? ' (tạm tính, mới chấm ' + E.scored + '/' + n + ')' : '';
+  var none = '<span class="sub">chưa nhập</span>';
   var rules = [['1', 'Thâm niên', 'Làm việc tại Công ty trên 12 tháng', 'Số tháng thâm niên trong bảng của HCNS, chốt ' + hcD(E.cut), E.n[0] + '/' + n],
     ['2', 'Chuyên cần', 'Số ngày nghỉ trong năm thấp hơn bình quân đội xe', 'Ngày công ' + per + ' cao hơn bình quân ' + hc1(E.avg) + ' công của ' + E.full + ' người trên 12 tháng', E.n[1] + '/' + n],
     ['3', 'Kỷ luật vận hành', 'Không có lỗi vi phạm chủ quan (an toàn giao thông, hàng hóa, phương tiện)', 'Không có khoản “Thu hồi vi phạm” trong bảng lương ' + per, E.n[2] + '/' + n],
-    ['4', 'Nội quy', 'Không vi phạm nội quy, quy chế Công ty', 'HCNS xác nhận', no], ['5', 'Năng lực', 'Điểm đánh giá của Phụ trách cao hơn bình quân đội xe', 'Phụ trách chấm điểm', no]];
-  var rt = '<div class="card"><h3>Nguyên tắc xét lái xe xuất sắc ' + esc(F.year) + '</h3><div class="scroll"><table class="tbl hc-dgr"><thead><tr><th>TT</th><th>Tiêu chí</th><th>Quy định trong tờ trình</th><th>Cách xét trên web</th><th class="n">Đạt</th></tr></thead><tbody>' +
+    ['4', 'Nội quy', 'Không vi phạm nội quy, quy chế Công ty', 'HCNS xác nhận ở cột Nội quy, đã xác nhận ' + E.ruled + '/' + n + ' người', E.ruled ? E.n[3] + '/' + n : none],
+    ['5', 'Năng lực', 'Điểm đánh giá của Phụ trách cao hơn bình quân đội xe', 'Phụ trách chấm thang 0–10 ở cột Điểm; ' + (E.scored ? 'bình quân ' + hcS2(E.avgS) + part : 'chưa chấm ai'), E.scored ? E.n[4] + '/' + n : none]];
+  return hcTiles([['Được xét', fmt.i(n), 'theo danh sách của HCNS'], ['Đạt 3 tiêu chí đầu', fmt.i(E.pass), 'thâm niên, chuyên cần, kỷ luật'], ['Đạt cả 5 tiêu chí', fmt.i(E.st.ok), E.st.wait ? E.st.wait + ' người còn chờ nhập' : 'đã nhập đủ'], ['Gắn bó 10 năm', fmt.i(E.ten), 'từ 10 năm trở lên'], ['Đã nhập', E.ruled + ' · ' + E.scored, 'nội quy · điểm, trên ' + n + ' người']]) +
+    '<div class="card"><h3>Nguyên tắc xét lái xe xuất sắc ' + esc(F.year) + '</h3><div class="scroll"><table class="tbl hc-dgr"><thead><tr><th>TT</th><th>Tiêu chí</th><th>Quy định trong tờ trình</th><th>Cách xét trên web</th><th class="n">Đạt</th></tr></thead><tbody>' +
     rules.map(function (r) { return '<tr><td>' + r[0] + '</td><td><b>' + r[1] + '</b></td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td class="n">' + r[4] + '</td></tr>'; }).join('') + '</tbody></table></div>' +
     '<div class="sub" style="margin-top:8px">Phải đạt cả 5 tiêu chí. Riêng danh hiệu <b>Gắn bó 10 năm</b>: thâm niên từ 10 năm trở lên tính đến ' + hcD(E.cut) + '.</div></div>';
-  var tiles = hcTiles([['Được xét', fmt.i(n), 'theo danh sách của HCNS'], ['Đạt 3 tiêu chí có số liệu', fmt.i(E.pass), 'còn chờ tiêu chí 4 và 5'], ['Gắn bó 10 năm', fmt.i(E.ten), 'từ 10 năm trở lên'], ['Chưa đạt', fmt.i(n - E.pass), 'thiếu ít nhất 1 trong 3 tiêu chí']]);
-  var opts = [['pass', 'Đạt 3 tiêu chí (' + E.pass + ')'], ['ten', 'Gắn bó 10 năm (' + E.ten + ')'], ['no', 'Chưa đạt (' + (n - E.pass) + ')'], ['', 'Tất cả (' + n + ')']], k = F.dgf;
-  var rows = E.rows.filter(function (r) { return k === '' || (k === 'pass' ? r.pass : k === 'ten' ? r.ten : !r.pass); });
-  var cols = [{ t: 'TT', n: 1, v: function (r) { return rows.indexOf(r) + 1; } }].concat(hcIdCols(function (r) { return r.d; }), [{ t: 'Vị trí', v: function (r) { return r.d.pos ? hcPos(r.d.pos) : ''; } }, { t: 'Xe', v: function (r) { return r.d.xe; } },
-    { t: 'Tính thâm niên từ', n: 1, v: function (r) { return r.from; }, c: function (r) { return hcD(r.from); } },
-    { t: 'Thâm niên (tháng)', n: 1, v: function (r) { return r.mon; }, c: function (r) { return r.mon + ' ' + hcMark(r.c[0]); } },
+}
+/** Year-end review: the rules of HR's proposal, who meets them, and the two entries typed here (company rules, manager's score). */
+function hcDg(F, hc) {
+  var rev = hcRevOf(F.year), E = HCCalc.evaluate(hc, F.year, rev), fl = hcYearSel(F), edit = !!(S.hcRev && S.hcRev.canEdit);
+  if (!E) return { fl: fl, body: '<div class="card">Chưa có danh sách xét thưởng năm ' + esc(F.year) + ' trong file lương của HCNS.</div>' };
+  var opts = hcDgOpts(E), k = F.dgf; if (!opts.some(function (o) { return o[0] === k; })) k = F.dgf = 'pass';
+  var rows = E.rows.filter(function (r) { return k === '' || (k === 'pass' ? r.pass : k === 'ten' ? r.ten : r.st === k); });
+  var by = function (r, kind) { var o = rev && rev[r.id]; return o && o.by[kind] ? ' title="' + esc(o.by[kind]) + '"' : ''; };
+  var cols = [{ t: 'TT', n: 1, v: function (r) { return rows.indexOf(r) + 1; } }].concat(hcIdCols(function (r) { return r.d; }), [{ t: 'Xe', v: function (r) { return r.d.xe; } },
+    { t: 'Thâm niên (tháng)', n: 1, th: 'wr', v: function (r) { return r.mon; }, c: function (r) { return r.mon + ' ' + hcMark(r.c[0]); } },
     { t: 'Ngày công', n: 1, v: function (r) { return r.days; }, c: function (r) { return hcNum(r.days) + ' ' + hcMark(r.c[1]); } },
     { t: 'So BQ', n: 1, v: function (r) { return r.days - E.avg; }, c: function (r) { return (r.days > E.avg ? '+' : '') + hc1(r.days - E.avg); } },
-    { t: 'Vi phạm', v: function (r) { return r.vp.length; }, c: function (r) { return hcMark(r.c[2]) + (r.vp.length ? ' ' + hcMonths(r.vp) : ''); } }],
-    k === 'pass' ? [] : [{ t: 'Kết quả xuất sắc', v: function (r) { return r.pass ? '' : hcDgWhy(r, E); }, c: function (r) { return r.pass ? '<span class="pos">Đạt 3 tiêu chí</span>' : esc(hcDgWhy(r, E)); } }]);
-  return { fl: fl + hcSel('Danh sách', 'dgf', opts, k), body: tiles + rt + '<div class="hc-h">' + esc(opts.filter(function (o) { return o[0] === k; })[0][1]) + '</div>' +
-    hcTable(cols, rows, { key: 'dg', F: F, attr: function (r) { return 'data-id="' + esc(r.id) + '"'; } }) };
+    { t: 'Thu hồi vi phạm', th: 'wr', v: function (r) { return r.vp.length; }, c: function (r) { return hcMark(r.c[2]) + (r.vp.length ? ' ' + hcMonths(r.vp) : ''); } },
+    { t: 'Nội quy', v: function (r) { return r.rule; }, c: function (r) {
+      if (!edit) return r.rule === null ? '<span class="sub">chưa nhập</span>' : '<span' + by(r, 'noiquy') + '>' + (r.rule ? hcMark(true) : hcMark(false) + ' vi phạm') + '</span>';
+      return '<select class="hc-rv" data-rv="noiquy:' + r.id + '" aria-label="Nội quy, ' + esc(r.d.n) + '"' + by(r, 'noiquy') + '>' + [['', '—'], ['1', 'Không vi phạm'], ['0', 'Vi phạm']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === (r.rule === null ? '' : String(r.rule)) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
+    } },
+    { t: 'Điểm (0–10)', n: 1, v: function (r) { return r.score; }, c: function (r) {
+      return (edit ? '<input class="hc-rv" type="number" inputmode="decimal" min="0" max="10" step="any" data-rv="diem:' + r.id + '" aria-label="Điểm Phụ trách, ' + esc(r.d.n) + '" value="' + (r.score === null ? '' : r.score) + '"' + by(r, 'diem') + '>' : r.score === null ? '<span class="sub">chưa nhập</span>' : '<span' + by(r, 'diem') + '>' + hcNum(r.score) + '</span>') + ' <span class="hc-mk" data-mk="' + r.id + '">' + hcMark3(r.c[4]) + '</span>';
+    } },
+    { t: 'Kết quả xuất sắc', v: function (r) { return { ok: 0, wait: 1, no: 2 }[r.st]; }, c: function (r) { return '<span data-res="' + r.id + '">' + hcDgRes(r, E) + '</span>'; } }]);
+  var help = S.hcRev ? (edit ? '<span class="sub">Nhập xong một ô là tự lưu. Trong cột Điểm, Enter để xuống người kế tiếp.</span> <button class="btn sm" data-rvall="1">Ghi “Không vi phạm” cho người chưa xác nhận</button> <span id="hcRevMsg" class="sub" role="status"></span>' : '<span class="sub">Bạn chỉ có quyền xem phần đánh giá.</span>') :
+    S.hcRevErr ? '<span class="neg">Không tải được điểm và nội quy: ' + esc(S.hcRevErr) + '</span>' : '<span class="sub">Đang tải điểm và nội quy…</span>';
+  return { fl: fl + hcSel('Danh sách', 'dgf', opts, k), body: '<div id="hcDgTop">' + hcDgTop(E, F) + '</div><div class="hc-h">' + esc({ pass: 'Đạt 3 tiêu chí đầu', ok: 'Đạt cả 5 tiêu chí', ten: 'Gắn bó 10 năm', no: 'Chưa đạt', '': 'Tất cả' }[k]) + '</div><div class="hc-rvb">' + help + '</div>' +
+    hcTable(cols, rows, { key: 'dg', F: F, attr: function (r) { return 'data-id="' + esc(r.id) + '"'; }, empty: k === 'ok' ? 'Chưa có ai đạt đủ 5 tiêu chí.' : '' }) };
 }
 
 function hcHan(F, hc) {

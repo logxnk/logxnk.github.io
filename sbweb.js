@@ -210,6 +210,11 @@
     webHc: function () {
       return getPacks(['hc']).then(function (p) { if (!p.hc) throw err('Chưa có hồ sơ lái xe hoặc không có quyền xem.'); return p.hc; });
     },
+    /** Review entries typed on the web (table hr_review, append-only; RLS checks the level again). */
+    webHcRev: function () {
+      return api('GET', '/rest/v1/hr_review_now?select=year,drv,kind,val,by_email,at&limit=1000&order=year.desc,drv,kind').then(function (rows) { return { canEdit: SBW.level('hcns/home/dg') >= 2, me: SBW.user && SBW.user.email, rows: rows || [] }; });
+    },
+    webHcRevSave: function (rows) { return api('POST', '/rest/v1/hr_review', rows, { Prefer: 'return=minimal' }).then(function () { return { ok: true }; }); },
     webHcl: function () {
       return getPacks(['hc', 'hcl']).then(function (p) { if (!p.hc || !p.hcl) throw err('Chưa có dữ liệu lương lái xe hoặc không có quyền xem.'); return { hc: p.hc, hcl: p.hcl }; });
     },
